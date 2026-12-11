@@ -1,0 +1,46 @@
+namespace RadioChatter.Comms{
+ // Stable IDs are separate from audio priority; Auto accommodates older callers.
+ internal enum RadioNet{Auto=0,Command=1,Tactical=2,Air=3,Tower=4}
+ internal static class RadioNetPolicy{
+  internal static RadioNet Step(RadioNet selected,int direction){
+   int n=(int)selected;if(n<1||n>4)n=1;
+   return (RadioNet)(1+(n-1+(direction<0?3:1))%4);
+  }
+  internal static string Name(RadioNet net){switch(net){case RadioNet.Command:return "COMMAND";case RadioNet.Tactical:return "TACTICAL";case RadioNet.Air:return "AIR TO AIR";case RadioNet.Tower:return "LOCAL TOWER";default:return "AUTO";}}
+  internal static RadioNet For(RadioRole role,RadioEventType type){
+   if(FriendlyFireTypes.Speech(type))return RadioNet.Command;
+   if(type==RadioEventType.TowerNuclearPanic)return RadioNet.Command;
+   if(type==RadioEventType.TowerLossCheck)return RadioNet.Tower;
+   if(role==RadioRole.Tower||role==RadioRole.PlayerTower)return RadioNet.Tower;
+   if(role==RadioRole.Awacs||role==RadioRole.PlayerAwacs)return RadioNet.Command;
+   switch(type){
+    case RadioEventType.EasterEggChatter:case RadioEventType.EasterEggControl:case RadioEventType.EasterEggEvent:case RadioEventType.EasterEggEmergency:return RadioNet.Command;
+    case RadioEventType.NavalContact:case RadioEventType.NavalIntercom:case RadioEventType.NavalWarning:case RadioEventType.NavalBrace:case RadioEventType.NavalDamage:case RadioEventType.NavalSinking:return RadioNet.Tactical;
+    case RadioEventType.NavalRequest:case RadioEventType.NavalCoordination:case RadioEventType.NavalSupportAcknowledged:return RadioNet.Command;
+    case RadioEventType.NavalReply:return RadioNet.Tactical;
+    // Actual help requests use Command; routine contact/fighting reports use Tactical.
+    case RadioEventType.GroundSupportHail:case RadioEventType.GroundSupportLead:case RadioEventType.GroundSupportAcknowledged:return RadioNet.Command;
+    case RadioEventType.GroundRoutineChatter:return RadioNet.Tactical;
+    case RadioEventType.GroundSupportCompleted:case RadioEventType.GroundSupportDeclined:case RadioEventType.PostEngagementReport:return RadioNet.Tactical;
+    case RadioEventType.BattlefieldChatter:case RadioEventType.FriendlyWeaponCall:case RadioEventType.FriendlyDefensiveCall:case RadioEventType.FriendlyPilotEvent:case RadioEventType.FriendlyPilotRtb:case RadioEventType.PlayerWeaponCall:case RadioEventType.PlayerDefensiveCall:case RadioEventType.PlayerEjectionCall:return RadioNet.Air;
+    default:return RadioNet.Command;
+   }
+  }
+  internal static bool Direct(RadioEventType type){switch(type){
+   case RadioEventType.TowerGoAround:return true;
+   case RadioEventType.NavalReply:case RadioEventType.NavalSinking:case RadioEventType.NavalSupportAcknowledged:return true;
+   case RadioEventType.VoiceCommandResponse:case RadioEventType.RequestedPicture:case RadioEventType.GroundSupportAcknowledged:case RadioEventType.GroundSupportCompleted:case RadioEventType.GroundSupportDeclined:case RadioEventType.GroundSupportCanceled:case RadioEventType.GroundSupportVector:case RadioEventType.SupportHandoff:case RadioEventType.CasBriefing:case RadioEventType.CasProgress:case RadioEventType.CasSupportComplete:case RadioEventType.CounterBatteryControl:case RadioEventType.PostEngagementRequest:case RadioEventType.PostEngagementReport:case RadioEventType.PostEngagementAck:case RadioEventType.LostContactCheck:case RadioEventType.TowerTakeoff:case RadioEventType.TowerApproach:case RadioEventType.TowerFinal:case RadioEventType.TowerLanded:return true;
+   default:return false;}}
+  internal static bool Receive(bool enabled,RadioNet selected,bool monitorCommand,RadioRole role,RadioEventType type,int priority,bool monitorTactical=false,bool monitorAir=false,bool monitorFullCommand=false,bool monitorTower=false){
+   if(!enabled||RadioRoles.IsPlayerRole(role)||role==RadioRole.System)return true;
+   var net=For(role,type);if(net==selected||Direct(type))return true;
+   if(FriendlyFireTypes.Speech(type)&&monitorCommand)return true;
+   if(type==RadioEventType.TowerNuclearPanic&&monitorCommand)return true;
+   if(net==RadioNet.Command&&(type==RadioEventType.GroundSupportHail||type==RadioEventType.GroundSupportLead||type==RadioEventType.NavalRequest||type==RadioEventType.BrokenArrowCall))return selected==RadioNet.Command||selected==RadioNet.Tactical||monitorFullCommand;
+   if(type==RadioEventType.MissileThreat)return true; // Own-aircraft warning, not passive net monitoring.
+   if(net==RadioNet.Tactical&&monitorTactical||net==RadioNet.Air&&monitorAir||net==RadioNet.Command&&monitorFullCommand||net==RadioNet.Tower&&monitorTower)return true;
+   return monitorCommand&&role==RadioRole.Awacs&&(type==RadioEventType.SupportCoordination||type==RadioEventType.CounterBatteryOffer||type==RadioEventType.NavalCoordination||type==RadioEventType.TowerLossBroadcast||type==RadioEventType.TowerCevRequest||type==RadioEventType.BrokenArrowControl||type==RadioEventType.CriticalThreat||type==RadioEventType.NuclearMassLaunch||type==RadioEventType.NuclearImpactLocations||type==RadioEventType.CommandAuthorization||type==RadioEventType.CommandMission);
+  }
+  internal static RadioNet Transmit(RadioNet selected,VoiceStation addressed){return addressed==VoiceStation.Awacs?RadioNet.Command:addressed==VoiceStation.Tower?RadioNet.Tower:selected;}
+ }
+}

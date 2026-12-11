@@ -1,0 +1,80 @@
+using System;
+using RadioChatter.Game;
+using RadioChatter.Speech;
+using RadioChatter.Audio;
+namespace RadioChatter.Comms {
+ internal sealed partial class CommsDirector {
+  readonly DeckPadProcedureSession _deckPad=new DeckPadProcedureSession();
+  static readonly string[] DeckPadActions={"inbound","continue","hold","depart","land","landed","handoff","waveoff"};
+  internal static string DeckPadText(bool vertical,string action,string callsign){
+   string body;
+   switch(action){
+    case "inbound":body="Inbound acknowledged. Continue approach.";break;
+    case "continue":body=vertical?"Continue approach. Stand by for landing clearance.":"Continue inbound. Stand by for recovery clearance.";break;
+    case "hold":body="Hold position. Stand by for departure.";break;
+    case "depart":body=vertical?"cleared for vertical departure.":"Deck clear. Cleared for launch.";break;
+    case "land":body=vertical?"landing area clear. Cleared for vertical landing.":"Deck clear. Cleared to recover.";break;
+    case "landed":body=vertical?"touchdown confirmed.":"Recovery complete. Welcome aboard.";break;
+    case "handoff":body="Contact Overwatch on Command.";break;
+    case "waveoff":body=vertical?"go around. I say again, go around.":"Wave off. I say again, wave off.";break;
+    default:return null;
+   }
+   return (string.Equals(callsign,"Falcon 1-1",StringComparison.OrdinalIgnoreCase)?"Falcon one-one":callsign)+", "+(vertical?"":"carrier control. ")+body;
+  }
+  string DeckPadVoice(AirbaseInfo home)=>ProductionCast.Current.TowerVoice(home.Name)??(home.IsCarrier?ProductionCast.Current.TowerVoice("Carrier Control"):null);
+  static string DeckPadKey(bool vertical,string action)=>(vertical?"vtol_proc_":"carrier_proc_")+action;
+  System.Collections.Generic.Dictionary<string,string> DeckPadSlots(AirbaseInfo home,string callsign,string action){var slots=VoiceSlots(callsign);slots["tower_station"]=home.IsCarrier?"Carrier Control":home.Name;slots["awacs"]=home.IsCarrier?"Carrier Control":"Tower";slots["recorded_delivery"]=action=="waveoff"?"urgent":"composed";return slots;}
+  bool TryDeckPadBase(Snapshot snapshot,out AirbaseInfo home){
+   home=default;if(!snapshot.Player.Valid||!snapshot.InMission)return false;float best=35000;
+   if(_deckPad.AircraftId==snapshot.Player.AircraftInstanceId&&_deckPad.Stage!=null&&_deckPad.Stage!="landed"&&_deckPad.Stage!="handoff"&&_deckPad.Stage!="waveoff")foreach(var b in snapshot.FriendlyAirbases)if(b.InstanceId==_deckPad.BaseId&&GPos.Distance2D(snapshot.Player.Position,b.Position)<35000){home=b;return true;}
+   foreach(var b in snapshot.FriendlyAirbases){float d=GPos.Distance2D(snapshot.Player.Position,b.Position);if(d<best){best=d;home=b;}}
+   return home.InstanceId!=0;
+  }
+  bool UseDeckPadTower(Snapshot snapshot){
+   if(!_config.ProceduralTower.Value||!_config.RecordedRadioEnabled.Value||!_config.ExpandedCastEnabled.Value||!TryDeckPadBase(snapshot,out var home))return false;
+   bool vertical=snapshot.Player.VerticalOperationsSupported;
+   if(vertical?(home.LandingPads==null||home.LandingPads.Length==0):!home.IsCarrier)return false;
+   string voice=DeckPadVoice(home);if(voice==null)return false;
+   foreach(string action in DeckPadActions)if(!RecordedRadioLibrary.Current.HasMatching(voice,DeckPadKey(vertical&&!home.IsCarrier,action),DeckPadSlots(home,_config.EffectivePlayerCallsign,action)))return false;
+   return true;
+  }
+  bool QueueDeckPad(string action,Snapshot snapshot,AirbaseInfo home,string callsign){
+   if(action==null)return false;string voice=DeckPadVoice(home);
+   if(voice==null||!RecordedRadioLibrary.Current.TryPick(voice,DeckPadKey(snapshot.Player.VerticalOperationsSupported&&!home.IsCarrier,action),DeckPadSlots(home,callsign,action),out var line))return false;
+   string text=line.Text;voice=RecordedRadioLibrary.Current.BindSelected(line);
+   RadioEventType type=action=="waveoff"?RadioEventType.TowerGoAround:action=="land"?RadioEventType.TowerFinal:action=="depart"||action=="hold"?RadioEventType.TowerTakeoff:action=="landed"?RadioEventType.TowerLanded:action=="handoff"?RadioEventType.TowerAirborne:RadioEventType.TowerApproach;
+   if(action=="waveoff"){CancelTransmissions(RadioEventType.TowerFinal);_finalAnnounced=false;}
+   if(!QueueText(RadioRole.Tower,type,text,snapshot.Time,action=="waveoff"?100:VoiceResponsePriority,5,0,action=="waveoff",duplicateWindowSeconds:2,bypassStartupHold:true,recordedVoice:VoicePoolPolicy.Prefix+voice))return false;
+   _deckPad.Commit(action);BindProcedureStation(home);
+   if(action=="depart"){_takeoffClearanceAnnounced=true;_startupGate.NoteTakeoffClearanceQueued(snapshot.Time);}
+   if(action=="land")_finalAnnounced=_approachAnnounced=true;
+   if(action=="landed")_landedAnnounced=true;
+   if(action=="handoff"){_airborneAnnounced=true;_awaitingAwacsCheckIn=_config.RadioCommandsAvailable&&!_checkedInThisSortie;}
+   return true;
+  }
+  void RespondDeckPad(Snapshot snapshot,string callsign,bool arrival,bool landing){
+   if(!TryDeckPadBase(snapshot,out var home))return;
+   if(arrival&&!home.IsCarrier&&TowerControlWorld.Available&&(TowerControlWorld.Current==null||TowerControlWorld.Current.Approach||TowerControlWorld.Current.Site.Id!=home.InstanceId)){
+    _output.ShowSubtitle(RadioRole.System,"Contact "+TowerAirspacePolicy.ApproachName(TowerControlWorld.Layout.Find(home.Name)?.Parent??home.Name)+" before entering local tower control.",6);return;
+   }
+   QueueDeckPad(_deckPad.Request(snapshot.Player,home,arrival,landing),snapshot,home,callsign);
+  }
+  void UpdateDeckPad(Snapshot snapshot){
+   if(!UseDeckPadTower(snapshot))return;
+   if(!TryDeckPadBase(snapshot,out var home))return;
+   if(_deckPad.AircraftId!=snapshot.Player.AircraftInstanceId||_deckPad.BaseId!=home.InstanceId)_deckPad.Reset();
+   if(_deckPad.Stage==null){if(snapshot.Player.Grounded&&!RequestDrivenComms()&&_config.TakeoffCalls.Value)RespondDeckPad(snapshot,_config.EffectivePlayerCallsign,false,false);return;}
+   string action=_deckPad.Next(snapshot.Player,home);
+   if(action==null||action!="waveoff"&&(HasQueuedTransmission(RadioRole.Tower)||_output.HasAudioWork(RadioRole.Tower)))return;
+   if(_deckPad.Arrival?!_config.LandingCalls.Value:!_config.TakeoffCalls.Value)return;
+   QueueDeckPad(action,snapshot,home,_config.EffectivePlayerCallsign);
+  }
+  bool StaleDeckPadClearance(RadioEventType type){
+   if((type!=RadioEventType.TowerFinal&&type!=RadioEventType.TowerTakeoff)||_procedureSnapshot==null||!UseDeckPadTower(_procedureSnapshot))return false;
+   if(type==RadioEventType.TowerFinal&&_deckPad.Stage!="land"||type==RadioEventType.TowerTakeoff&&_deckPad.Stage!="depart")return false;
+   bool valid=TryDeckPadBase(_procedureSnapshot,out var home)&&_deckPad.Surface(_procedureSnapshot.Player,home,out bool clear,out _,out _)&&clear;
+   if(!valid)_deckPad.Commit(type==RadioEventType.TowerFinal?"continue":"hold");
+   return !valid;
+  }
+ }
+}
