@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Player manual
+    url: https://github.com/tommad/OVERWATCH/blob/main/docs/README.md
+    about: Installation, first flight, callsigns, radio procedures and troubleshooting.
+  - name: Public build status
+    url: https://github.com/tommad/OVERWATCH/blob/main/docs/RELEASE-STATUS.md
+    about: Check which fixes are published and which are still staged.
