@@ -13,7 +13,7 @@
 
 Addressing Overwatch or Tower helps the controller route your request; keep your selected net appropriate too. Player Tower voice has local station scope. Some direct replies and own-aircraft/emergency warnings are deliberately audible beyond ordinary monitor rules.
 
-**Public .155 exception:** sinking/abandon-ship dialogue still uses Tactical, with a direct-audibility exception. The .157 candidate moves that dialogue to **Command**. Overwatch's wider loss/support broadcasts already use Command.
+Sinking and abandon-ship calls go out on **Command**, along with Overwatch’s wider loss and support broadcasts.
 
 ## Tune versus monitor
 
@@ -59,7 +59,7 @@ Use **recipient → your callsign → request**, for example:
 
 Hold PTT through the sentence, then release normally. Avoid clipping the first word or releasing before your last syllable. The transcript display lets you distinguish a misheard word from an intent/validation problem.
 
-The local interpreter can help recover context, but it does not authorize invented targets, clearances or game facts. A request can still be declined or need clarification when the context is missing.
+The command parser uses your words, selected net, callsign and current exchange. A request can be declined or need clarification when context is missing.
 
 ### Overwatch examples — Command
 
@@ -108,7 +108,7 @@ Use **Carrier Control** when that is your controller. Carrier/VTOL instructions 
 
 ## Digital radial menu
 
-In **public .155**, the menu provides:
+The menu provides these calls:
 
 - Check in and repeat last.
 - Select a help call to accept or decline.
@@ -116,7 +116,7 @@ In **public .155**, the menu provides:
 
 Tap to open, navigate digitally, confirm to transmit, or back out. Opening/closing alone sends nothing. Disabled entries show why they cannot be used, such as the wrong channel or no valid controller. Requests are validated against the current mission/aircraft; a respawn invalidates an old open menu.
 
-**Staged .157:** a **Requests** submenu adds Mayday and returning for rearm, fuel, repairs or routine RTB on Command. It is not in the public .155 ZIP yet. These use the same voice-command handling rather than a separate task/clearance shortcut.
+Use **Requests** on Command to declare a Mayday or report a return to base for rearm, fuel, repairs, or a routine recovery. Menu and voice calls follow the same validation.
 
 ## Readbacks and prompts
 

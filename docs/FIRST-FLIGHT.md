@@ -12,7 +12,6 @@ Check the service display:
 
 - **Recordings:** the installed bank is indexed.
 - **Recognition:** wait for **READY** before voice commands. **LOADING/WARMING UP** means it is preparing; **FAILED/NOT RESPONDING** needs troubleshooting.
-- **Interpreter:** the local context helper is separate from recognition. Clear supported commands can take the direct route.
 - **Microphone:** a detected input is not proof it captured intelligible speech. A successful transcription verifies that part of the chain.
 
 For a no-mic start, use the digital menu's supported actions. Its default open key is **F10**, arrows select, **Enter** confirms and **Backspace** goes back. [Full controls](RADIO-AND-COMMANDS.md#default-controls) can be remapped for keyboard/HOTAS.
@@ -39,7 +38,7 @@ Read back what you were actually told, for example:
 
 > **You:** “Cleared for takeoff, runway two-four, Falcon one-one.”
 
-Use the real runway. Spoken readbacks are configurable; a correct readback should acknowledge an instruction rather than request a second clearance. Report repeated instructions or stale sequencing with the exact words and time; .155 has known Tower edge cases.
+Use the real runway. Spoken readbacks are configurable; a correct readback should acknowledge an instruction rather than request a second clearance. Report repeated instructions or stale sequencing with the exact words and time.
 
 ## 4. Check in with Overwatch
 
@@ -68,7 +67,7 @@ Listen for **Overwatch's handoff → crew acknowledgement → threat/target info
 - **Naval resupply:** accept an actual requesting ship and deliver useful supplies. Merely arriving overhead is not completion; the game must confirm delivery/ammunition restoration to the assigned ship.
 - **Cancel:** use the task board's cancel action or tell Overwatch to cancel your current task.
 
-If the crew is lost, no longer needs help, or is assigned elsewhere, a request can become unavailable. [Known .155 briefing issue](RELEASE-STATUS.md) can also leave a valid assist without its recorded brief.
+If the crew is lost, no longer needs help, or is assigned elsewhere, a request can become unavailable.
 
 ## 6. Return for rearm or fuel
 
@@ -104,4 +103,4 @@ On Command, address Overwatch clearly:
 
 Overwatch's recovery logic selects a usable **friendly airfield** and can provide vectors. It does not silently turn that into carrier/VTOL-pad recovery, and its vector is not landing clearance. Contact the destination controller for the emergency arrival.
 
-You can later say **“Overwatch, Falcon one-one, cancel my Mayday”** if the emergency is genuinely over. In public .155, Mayday/RTB are voice requests; their new radial **Requests** page is staged for .157.
+You can later say **“Overwatch, Falcon one-one, cancel my Mayday”** if the emergency is genuinely over. The radial **Requests** page also provides Mayday and return-to-base calls.

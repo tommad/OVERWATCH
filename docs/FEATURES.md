@@ -14,7 +14,7 @@ Recorded dialogue and model services are separate. Common supported exchanges ca
 
 **Command's dispatcher** is a distinct voice with identifying tones. It announces supported mission messages, friendly base gains/losses and tactical/strategic authorization changes. These are matched to game events; a mass nuclear-launch warning requires confirmed launch conditions, not merely an authorization message. Supported missile alerts name the threatened friendly base and include an identified aircraft/source track when the game makes that information available.
 
-The public bank includes the recorded mission-message set, but .155 has a known priority/queue problem that can prevent Command announcements playing in a busy net. The repair is staged, not in the public ZIP.
+Command announcements use priority routing. If a supported announcement goes missing in a busy mission, include the mission and approximate time in your report.
 
 ### Types of work
 
@@ -35,7 +35,7 @@ Open the tactical map and select **TASK** beside it. Help calls sort ahead of or
 
 Use the filters for **All**, **Help**, **Missions** and **Assigned**. Select an entry for details, then use the applicable **accept**, **brief**, **cancel** or **locate** action. Locate briefly highlights the requesting friendly unit where appropriate. Check the separate HUD markers for the task you actually accepted.
 
-The status text is the reliable guide; colors and labels can be refined between candidates. In .155 help entries use an amber emphasis rather than a promise of the proposed blue/red redesign.
+Help requests are prioritized on the task board. Use the status text to see whether a task is available or assigned.
 
 ## Ground and aircraft chatter
 
@@ -56,7 +56,7 @@ Large ships use a control-room treatment; smaller boats have boat/engine/gunfire
 - Abandon-ship transmissions are intended to finish. Ships do not use the aircraft/ground mid-transmission death-explosion gag.
 - Overwatch can confirm a loss and request helicopters to search for survivors. This radio request is not a claim that 2.0 AI rescue task execution has been implemented.
 
-Sinking/abandon-ship routing changes from Tactical to Command in staged .157. See [release status](RELEASE-STATUS.md).
+Sinking and abandon-ship calls are broadcast on Command.
 
 ## Tower, Approach, carriers and emergencies
 
@@ -68,7 +68,7 @@ Carrier launch/recovery and VTOL-pad procedures use compatible sites and distinc
 
 Friendly tower losses can produce station-specific threat/impact sequences, radio checks and Command/CEV-response requests. Nuclear destruction has separate panic/confirmation dialogue. These depend on friendly station identity and the actual observed loss, not simply any explosion near a field.
 
-Native traffic can still produce edge cases. The .157 candidate repairs on-runway queue numbering and an intermittent post-takeoff handoff; .155 should not be treated as final ATC validation.
+Report an incorrect sequence number, missed go-around or delayed handoff with the runway, traffic and approximate time.
 
 ## Reception and relays
 
@@ -89,7 +89,7 @@ Poor reception adds the radio-filtered static/breakup treatment and intermittent
 
 The cockpit radio display shows the selected station/net and monitored activity. An expanded view can show more receiving speakers. Styled subtitles identify the speaker/channel, page longer calls and keep yellow actionable instructions/readback prompts in a separate area.
 
-Settings cover radio volume/chirps/filtering, monitor ducking, PTT and menu bindings, microphone, interpreter hardware, HUD position/scale, caption width/position/backdrop, reception, routine congestion and cameo toggles. Select **Apply** after edits. The in-game Tutorial uses your saved bindings.
+Settings cover radio volume/chirps/filtering, monitor ducking, PTT and menu bindings, microphone, optional speech model, HUD position/scale, caption width/position/backdrop, reception, routine congestion and cameo toggles. Select **Apply** after edits. The in-game Tutorial uses your saved bindings.
 
 The NOVR surface shares radio state, captions, prompts and menu behavior with the desktop system. Physical headset readability/input still need a real playtest; implementation is not a claim of verified support for every headset/VR mod version.
 
@@ -104,4 +104,4 @@ The default is one **10% chance roll per mission**, at most one selected special
 
 ## What belongs to 2.0
 
-Coordinated AI flights, an AI accepting and executing your tasks, mission-specific wingmen, autonomous rescue dispatch and a broader AI/logistics overhaul are **2.0 plans**. The 1.0 radio/task foundation must not be mistaken for those AI behaviors already existing.
+Coordinated AI flights, real AI task execution, requested wingmen, autonomous rescue and expanded logistics are planned for 2.0. [What’s next](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.0.0#whats-next)

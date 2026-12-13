@@ -4,9 +4,9 @@
 
 ## Before joining
 
-Both players need the **same OVERWATCH build and complete matching audio bank**, with setup finished. Matching DLL version text alone does not prove the bank matches. The public .155 download and a developer's staged .157 installation are different builds.
+Both players need the **same OVERWATCH build and complete matching audio bank**, with setup finished. Matching DLL version text alone does not prove the bank matches. Both players can start with the same [1.0.0 package](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.0.0).
 
-Start with the same release package. Choose each PC's microphone independently, wait for recognition readiness if using controller voice, and agree on a simple first test. A lighter local interpreter/CPU recognition choice can coexist with another player's heavier hardware path; it does not excuse mismatched shared recordings or radio protocol/build.
+Start with the same release package. Choose each PC's microphone independently, wait for recognition readiness if using controller voice, and agree on a simple first test. One player can use CPU recognition and the other can use the optional NVIDIA model. Both still need the same mod build and recording bank.
 
 The public mod does not need the private tester dashboard, device pairing, a Discord webhook or remote access.
 
@@ -36,7 +36,7 @@ Player voice is carried through the existing game multiplayer connection; the mo
 | Callsigns | Host-authoritative roster. Peers should identify the same unit consistently. |
 | Task reservations/ownership | Shared; another player's accepted task should not look freely available. |
 | Your HUD prompts/settings | Local to your aircraft/settings. Another player does not need to receive your yellow action prompt. |
-| Local recognition/interpreter | Runs on your PC for your input. Hardware choice can differ without changing the shared bank. |
+| Local recognition | Runs on your PC for your input. Hardware choice can differ without changing the shared bank. |
 
 Recorded AI radio primarily shares the event/selected recording or composition plan. It is not simply every AI unit opening a microphone stream. This avoids making prerecorded speech depend on voice-packet delivery, but does not guarantee sample-exact listening under every latency condition.
 

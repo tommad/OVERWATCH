@@ -5,10 +5,11 @@
 <p align="center"><strong>A battlefield you can hear. Crews you can answer. A reason to stay on the net.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v0.1.9.155"><strong>Download the playtest</strong></a> ·
+  <a href="https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.0.0"><strong>Download 1.0.0</strong></a> ·
   <a href="docs/INSTALLATION.md">Install guide</a> ·
   <a href="docs/FIRST-FLIGHT.md">Your first flight</a> ·
   <a href="docs/README.md">Full manual</a> ·
+  <a href="#whats-next">What's next</a> ·
   <a href="docs/TROUBLESHOOTING.md">Get help</a>
 </p>
 
@@ -20,7 +21,7 @@
 
 Answer with your microphone, pick up a named assist, hear the handoff and work the assigned threat. You can also use the digital radio menu and map task board for their supported requests.
 
-> **Public playtest: 0.1.9.155.** This download is an installer/audio delivery test, with known gameplay issues. It is **not the final 1.0 release**. Newer .156/.157 fixes are staged locally and are not included in this download. [Build status →](docs/RELEASE-STATUS.md)
+> **OVERWATCH 1.0.0 is out.** The 1.32 GiB download includes the full recording bank and offline CPU speech recognition. An optional NVIDIA speech model is available in-game. [Release notes →](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.0.0)
 
 ## What it adds
 
@@ -36,19 +37,19 @@ Answer with your microphone, pick up a named assist, hear the handoff and work t
 | **Task board** | A TASK page beside the map with details, locate, accept, brief and cancel actions. |
 | **Radio HUD & captions** | Station/channel activity, reception percentage, speaker-labelled captions and separate yellow instructions/readback prompts. |
 | **Multiplayer radio** | Player PTT with radio treatment, host-assigned callsigns and shared radio/task state for matched builds. |
-| **Local speech tools** | Local recognition and contextual interpretation, with a compact CPU path and NVIDIA options. No player API subscription required. |
+| **Local speech recognition** | Offline CPU speech recognition and a rules-based command parser. Compatible NVIDIA PCs can download an optional speech model. |
 | **Rare special pilots** | Optional character encounters and Overwatch conversations, with individual toggles and music controls. |
 
 [Explore the features and their limits →](docs/FEATURES.md)
 
 ## Start here
 
-1. **[Install the playtest](docs/INSTALLATION.md).** The small setup ZIP downloads the radio/model bank on first launch. Allow about **10.3 GB of downloads** and **15.6 GB free on the chosen data drive**.
+1. **[Install OVERWATCH 1.0.0](docs/INSTALLATION.md).** Download `OVERWATCH-NOMM.zip` from the release and extract it into `BepInEx/plugins/OverwatchRadio` with Nuclear Option closed.
 2. **Open Settings → OVERWATCH.** Choose your microphone, check service readiness, set your bindings and select **Apply**. The **Tutorial** tab uses your saved controls.
 3. **[Get your callsign and fly](docs/FIRST-FLIGHT.md).** Start on Tower, request your callsign, obtain departure clearance, then check in with Overwatch on Command.
 4. **[Listen and respond](docs/RADIO-AND-COMMANDS.md).** Use the actual callsign of the crew requesting help. Listen for acknowledgement and briefing before working the task.
 
-**NOMM status:** stock NOMM is the target manager, but OVERWATCH is **not yet in the default catalog**. Catalog review and the visible Install-button test remain open. Use the documented manual setup route for now. GitHub's “Source code” ZIP is not an installer.
+**NOMM catalog submission is pending.** The GitHub download and manual installation are available now.
 
 ## Know your callsign
 
@@ -69,19 +70,19 @@ Answer with your microphone, pick up a named assist, hear the handoff and work t
 | Learn tasking, naval, reception, HUD and dialogue systems | [Feature guide](docs/FEATURES.md) |
 | Set up a matched-build co-op test | [Multiplayer](docs/MULTIPLAYER.md) |
 | Fix missing audio, recognition, HUD or setup | [Troubleshooting](docs/TROUBLESHOOTING.md) |
-| See public-build limitations and staged changes | [Release status & checklist](docs/RELEASE-STATUS.md) |
+| See what has been tested and what still needs a playtest | [Release status & checklist](docs/RELEASE-STATUS.md) |
+
+## What's next
+
+**2.0** focuses on AI crews that can take and carry out real missions. The plan starts with tasking a single aircraft, then expands to wingmen and coordinated flights, autonomous assistance, pilot rescue, resupply, engineering support, and larger friendly and enemy operations. The map task board will show who is assigned and how the mission is progressing in co-op.
+
+Future work includes a voiced WSO or copilot, naval survivor recovery, more radio and ATC dialogue, improved co-op synchronization, NOVR testing, and performance and installation improvements. [Read the full roadmap →](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.0.0#whats-next)
 
 ## Development & credits
 
 Developed by **[tommad](https://github.com/tommad)**, derived from **[lnenad's RadioChatter](https://github.com/lnenad/radiochatter)**. Substantial AI assistance has been used for code and voice production.
 
-Public source matches the **.155** baseline; documentation also labels staged work. Game source is in `src/`, setup in `setup/`, service entry points in `services/`, and decoder source/notices in `third-party/`.
-
-```powershell
-./Build.ps1 -GameDir "C:/your/Nuclear Option"
-```
-
-Supply your own game/BepInEx reference assemblies. No game-owned DLLs are included in this repository; byte-reproducible builds are not claimed. See [contribution and bug-report guidance](CONTRIBUTING.md).
+The matching 1.0.0 source archive includes the build instructions and MIT code license. Supply your own game and BepInEx reference assemblies. [Download the 1.0.0 source](https://github.com/tommad/OVERWATCH/releases/download/overwatch-v1.0.0/OVERWATCH-1.0.0-Source.zip) · [Contribution and bug-report guidance](CONTRIBUTING.md)
 
 Nuclear Option, BepInEx, NOMM and referenced games/creators are separate projects; no affiliation or endorsement is claimed. NVorbis retains its MIT license. Models, performances and other assets retain their respective terms; source availability does not grant a blanket reuse license. See [NOTICE.md](NOTICE.md).
 
