@@ -81,9 +81,11 @@ Future work includes a voiced WSO or copilot, naval survivor recovery, more radi
 
 ## Development & credits
 
-Developed by **[tommad](https://github.com/tommad)**, derived from **[lnenad's RadioChatter](https://github.com/lnenad/radiochatter)**. Substantial AI assistance has been used for code and voice production.
+OVERWATCH by [tommad](https://github.com/tommad) is based on [RadioChatter](https://github.com/lnenad/radiochatter) by Nenad Lukic (lnenad). Substantial AI assistance has been used for code and voice production.
 
 OVERWATCH is source-available. Both automatic source archives on the 1.0.0 release contain the same source files as the uploaded ZIP. The build instructions require your own game and BepInEx reference assemblies. [Download the 1.0.0 source](https://github.com/tommad/OVERWATCH/releases/download/overwatch-v1.0.0/OVERWATCH-1.0.0-Source.zip) · [Contribution and bug-report guidance](CONTRIBUTING.md)
+
+MIT applies to tommad's original OVERWATCH code contributions. Upstream RadioChatter code, audio, recordings, music, speech models, and bundled third-party dependencies are outside that license scope.
 
 OVERWATCH is an unofficial Nuclear Option mod.
 
