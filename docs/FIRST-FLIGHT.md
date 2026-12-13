@@ -22,7 +22,7 @@ Select **Tower** near your friendly departure field. Follow the yellow instructi
 
 > **You:** “Maris Tower, unassigned aircraft on the apron. Requesting departure clearance and callsign.”
 
-Listen for Tower's assigned callsign and departure instructions. The host normally uses **Falcon 1-1**; other players get unique slots. Do not assume everyone is Falcon 1-1.
+Listen for Tower’s assigned callsign and departure instructions. In co-op, the host uses **Falcon 1-1** and teammates get unique slots. Players on either team can still use [teammate voice radio](MULTIPLAYER.md).
 
 You request this assignment **once per session**, not every respawn. After respawning, use the callsign you already received. [How assignment works](CALLSIGNS.md#player-callsigns).
 

@@ -18,7 +18,8 @@ Use the [first-flight](FIRST-FLIGHT.md) sequence with one clear request before d
 | Quiet monitored channels | Correct monitor enabled; check radio volume and monitored-during-selected volume; note whether selected traffic really is silent. |
 | No Command dispatcher announcements | Command announcements enabled, appropriate receiver or Command monitor enabled. |
 | No assist brief | Request still available, accepted assignment shown on the map task board. |
-| Co-op audio-pack mismatch | Same build **and complete bank** on both PCs, not just matching DLL labels. |
+| Co-op audio-pack mismatch | Confirm every player has the same build and complete matching recordings. |
+| Can’t hear a teammate | Confirm you share a faction, check the transmitter’s PTT and microphone, and tune to or monitor the same net. For Tower, check the station as well. |
 | Crates vanish without completion | Check delivery to the assigned ship, not disappearance alone. Another unit can receive supplies. |
 
 ## Setup or installation fails
@@ -81,6 +82,6 @@ Include:
 2. Mission, host/client/single-player role, callsign, channel and Tower station.
 3. Approximate time and the words you said versus recognized text/response.
 4. Expected behavior, actual behavior and whether it repeats.
-5. Hardware/backend details for performance problems; both builds for co-op problems.
+5. Hardware and recognition backend for performance problems. For co-op, include each player’s build, team, selected channel and Tower station.
 
 Review logs before uploading: they can contain recognized speech, local paths and player names. Leave out API keys, private webhooks, pairing credentials and `local-runtime.json`. Use the [bug-report template](https://github.com/tommad/OVERWATCH/issues/new/choose) so the essential details are not lost.

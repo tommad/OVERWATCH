@@ -8,12 +8,12 @@
 | --- | --- | --- |
 | **Command** | Overwatch, help calls, support coordination, Command's dispatcher and emergency broadcasts | Check-in, tasking, named assists, pictures/vectors, RTB and Overwatch Mayday calls. |
 | **Tactical** | Routine ground/naval movements, contacts, engagements and shipboard combat reports | Following the fight without making all routine reports Command traffic. |
-| **Air-to-Air** | AI aircraft weapons/defensive/RTB chatter and player coordination | Talking to other pilots. The dedicated Air-to-Air PTT does not run AI command recognition. |
+| **Air-to-Air** | AI aircraft weapons/defensive/RTB chatter and player coordination | Talking to teammates on either faction. Dedicated Air-to-Air PTT bypasses controller recognition. |
 | **Tower** | Your local Tower, Approach or Carrier Control | Callsign delivery, departure, approach, landing and local readbacks. |
 
 Addressing Overwatch or Tower helps the controller route your request; keep your selected net appropriate too. Player Tower voice has local station scope. Some direct replies and own-aircraft/emergency warnings are deliberately audible beyond ordinary monitor rules.
 
-Sinking and abandon-ship calls go out on **Command**, along with Overwatch’s wider loss and support broadcasts.
+Sinking and abandon-ship calls go out on **Command**, along with Overwatch’s wider loss and support broadcasts and the special pilots’ final calls.
 
 ## Tune versus monitor
 

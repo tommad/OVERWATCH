@@ -4,7 +4,7 @@
 
 ## Player callsigns
 
-Players and AI aircraft have different naming rules.
+The host assigns these callsigns to players on the host’s team. Players on either team can use teammate voice radio. [Multiplayer radio](MULTIPLAYER.md)
 
 | Player | Assigned radio identity |
 | --- | --- |

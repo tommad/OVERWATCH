@@ -96,12 +96,14 @@ The NOVR surface shares radio state, captions, prompts and menu behavior with th
 <details>
 <summary><strong>Optional special pilots — spoilers</strong></summary>
 
-**Lawnmower One**, **Dominican Papi Six-Niner** and **Solo** have character dialogue, Overwatch exchanges, reactions and optional music. They use eligible existing friendly AI aircraft rather than spawning a new aircraft or changing its AI orders.
+**Lawnmower One**, **Dominican Papi Six-Niner** and **Solo One** have character dialogue, Overwatch exchanges, reactions and optional music. They use eligible existing friendly AI aircraft rather than spawning a new aircraft or changing its AI orders.
 
 The default is one **10% chance roll per mission**, at most one selected special pilot, and only when the character has an eligible aircraft. It is approximately one in ten eligible missions, not guaranteed every tenth mission or a fresh roll on every spawn. Individual characters and music can be disabled.
+
+Each pilot has a dedicated final call on Command. It can start during a burning descent or on ejection, and an aircraft loss cannot cut off a call already playing. Papi’s music can carry into the impact and drop with the radio when his music setting is enabled.
 
 </details>
 
 ## What belongs to 2.0
 
-Coordinated AI flights, real AI task execution, requested wingmen, autonomous rescue and expanded logistics are planned for 2.0. [What’s next](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.0.0#whats-next)
+Coordinated AI flights, real AI task execution, requested wingmen, autonomous rescue and expanded logistics are planned for 2.0. [What’s next](ROADMAP.md)

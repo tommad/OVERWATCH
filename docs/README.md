@@ -1,6 +1,6 @@
 # OVERWATCH player manual
 
-**[Download 1.0.0](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.0.0)** · [Project home](../README.md) · [Release status](RELEASE-STATUS.md) · [What’s next](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.0.0#whats-next)
+**[Download OVERWATCH v1.00](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.0.2)** · [Project home](../README.md) · [Release status](RELEASE-STATUS.md) · [What’s next](ROADMAP.md)
 
 New to OVERWATCH? Read **Installation**, then follow **Your first flight**. You do not need to memorize a command list to start.
 
@@ -11,7 +11,7 @@ New to OVERWATCH? Read **Installation**, then follow **Your first flight**. You 
 | [Radio & commands](RADIO-AND-COMMANDS.md) | Nets, monitoring, default controls, phrases, readbacks and the digital menu. |
 | [Callsign guide](CALLSIGNS.md) | Player identities, AI families, rotation, coverage and modded aircraft. |
 | [Feature guide](FEATURES.md) | Task board, combat dialogue, naval systems, reception, HUD and optional cameos. |
-| [Multiplayer](MULTIPLAYER.md) | Matching builds, PTT, station scope, synchronization and a two-player test. |
+| [Multiplayer](MULTIPLAYER.md) | Team voice, matching builds, PTT, station scope and a 2v2 test. |
 | [Troubleshooting](TROUBLESHOOTING.md) | Missing services, quiet nets, no HUD, misunderstood speech and useful bug reports. |
 | [Release status & checklist](RELEASE-STATUS.md) | What has been checked, open tests and a playtest checklist. |
 
