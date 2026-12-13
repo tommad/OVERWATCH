@@ -96,7 +96,7 @@ namespace RadioChatter.Game {
                 _group=="Debug"?"Cameo actions apply immediately.":"Changes apply when you select Apply.",16,Dim);Place(_notice.rectTransform,0,0,780,28);
             var cancel=Button(footer,"Cancel changes",()=>{_model.Discard();_capture=null;Build();});Place(cancel.transform as RectTransform,0,37,180,38);
             var apply=Button(footer,"Apply",()=>{if(_model.Apply(out var message)){_notice.color=Accent;}else _notice.color=new Color(1,.5f,.35f);_notice.text=message;},true);Place(apply.transform as RectTransform,194,37,150,38);
-            var version=Label(footer,"OVERWATCH "+Plugin.Version,14,Dim);var vr=version.rectTransform;vr.anchorMin=new Vector2(1,0);vr.anchorMax=new Vector2(1,0);vr.pivot=new Vector2(1,0);vr.anchoredPosition=Vector2.zero;vr.sizeDelta=new Vector2(230,25);version.alignment=TextAlignmentOptions.Right;
+            var version=Label(footer,"OVERWATCH "+Plugin.DisplayVersion,14,Dim);var vr=version.rectTransform;vr.anchorMin=new Vector2(1,0);vr.anchorMax=new Vector2(1,0);vr.pivot=new Vector2(1,0);vr.anchoredPosition=Vector2.zero;vr.sizeDelta=new Vector2(230,25);version.alignment=TextAlignmentOptions.Right;
         }
         void BuildAddons()
         {

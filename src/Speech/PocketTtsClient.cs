@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Net;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -45,7 +44,7 @@ namespace RadioChatter.Speech
                 try
                 {
                     ClipData clip = PostSpeak(voice, text, allowHolding);
-                    // A temporary fallback must not permanently occupy the clone's cache key.
+                    // Keep the original recording's key available after a holding response.
                     if (!clip.HoldingResponse && (!IsLocalVoice(voice) || clip.NativeRadioColor)) AddCache(key, clip);
                     onSuccess?.Invoke(clip);
                 }
@@ -94,37 +93,11 @@ namespace RadioChatter.Speech
                     if (RecordedRadioLibrary.Current.TryRead(name,text,out ClipData recorded)) return recorded;
                     int selection=name.IndexOf("~take-",StringComparison.Ordinal);
                     if(selection>=0){name=name.Substring(0,selection);if(RecordedRadioLibrary.Current.TryRead(name,text,out ClipData sameActor))return sameActor;}
-                    if(_config.RecordedRepliesOnly.Value)throw new InvalidDataException("No matching recorded line; synthesized fallback is disabled");
-                    string cloneUrl = _config.OverlordServiceUrl.Value.TrimEnd('/') + "/speak";
-                    var pieces = new List<ClipData>();
-                    foreach (string chunk in RadioSpeechChunks.Split(text))
-                    {
-                        string cloneBody = "{\"text\":\"" + MiniJson.Escape(chunk) + "\",\"voice\":\"" + MiniJson.Escape(name) + "\",\"hesitations\":" + (hesitant ? "true" : "false") + "}";
-                        pieces.Add(WavParser.Parse(SidecarHttp.PostJson(cloneUrl, cloneBody, "audio/wav", 60000)));
-                    }
-                    if (pieces.Count == 0) throw new InvalidDataException("Empty radio transmission");
-                    ClipData native = pieces[0];
-                    if (pieces.Count > 1)
-                    {
-                        int gap = native.SampleRate / 12, length = gap * (pieces.Count-1);
-                        foreach (var piece in pieces) { if(piece.SampleRate != native.SampleRate) throw new InvalidDataException("Voice sample rate changed"); length += piece.Samples.Length; }
-                        float[] joined = new float[length]; int offset = 0;
-                        foreach (var piece in pieces) { System.Array.Copy(piece.Samples,0,joined,offset,piece.Samples.Length); offset += piece.Samples.Length+gap; }
-                        native = new ClipData { SampleRate=native.SampleRate, Samples=joined };
-                    }
-                    native.NativeRadioColor = true;
-                    return native;
+                    throw new InvalidDataException("No matching recorded transmission");
                 }
                 catch (Exception ex)
                 {
                     string detail = (ex.Message ?? ex.GetType().Name).Replace("\0", "").Trim();
-                    var web = ex as WebException;
-                    var response = web == null ? null : web.Response as HttpWebResponse;
-                    if (response != null)
-                    {
-                        using(response) using(var reader = new StreamReader(response.GetResponseStream()))
-                        { string errorBody = reader.ReadToEnd(); detail = "HTTP " + (int)response.StatusCode + ": " + (MiniJson.ExtractString(errorBody, "error") ?? response.StatusDescription); }
-                    }
                     if (detail.Length > 220) detail = detail.Substring(0,220);
                     var holdingSlots=new Dictionary<string,string>{{"callsign",_config.EffectivePlayerCallsign},{"awacs",_config.AwacsCallsign.Value}};
                     if (allowHolding && RecordedRadioLibrary.Current.TryPick(name, "recovery_hold", holdingSlots, out var holding) &&
@@ -139,16 +112,7 @@ namespace RadioChatter.Speech
                     throw new InvalidOperationException("Assigned radio voice unavailable; no substitute speaker", ex);
                 }
             }
-            if(_config.RecordedRepliesOnly.Value)throw new InvalidDataException("Unassigned synthesized speaker blocked in recorded-only mode");
-            string url = SidecarHttp.BuildUrl(_config, "/speak");
-            string body = "{\"text\":\"" + MiniJson.Escape(text) + "\",\"voice\":\"" + MiniJson.Escape(voice) + "\"}";
-
-            // This is the separate generic sidecar path. Assigned clone voices above
-            // have a 60-second per-chunk budget and ordinary replies have a 90-second
-            // playback lifetime, allowing slower CPU synthesis. Time-sensitive contact
-            // and damage calls keep their shorter deadlines; never play stale warnings
-            // just because a model finished late. The generic path stays bounded at 12s.
-            return WavParser.Parse(SidecarHttp.PostJson(url, body, "audio/wav", 12000));
+            throw new InvalidDataException("No recorded speaker assigned");
         }
 
         private void AddCache(string key, ClipData clip)
@@ -165,7 +129,7 @@ namespace RadioChatter.Speech
 
         private string CacheKey(string voice, string text)
         {
-            if (IsLocalVoice(voice)) return voice + "\n" + _config.OverlordServiceUrl.Value + "\ncas:" + CasComponentLibrary.Enabled + "\n" + text;
+            if (IsLocalVoice(voice)) return voice + "\n" + "\ncas:" + CasComponentLibrary.Enabled + "\n" + text;
             return voice + "\n" + text;
         }
     }

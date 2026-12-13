@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Net;
 using System.Text;
 using System.Threading.Tasks;
 using BepInEx;
@@ -13,16 +12,16 @@ namespace RadioChatter.Speech
 {
     /// <summary>Push-to-talk voice commands. Holding the PTT key records the microphone
     /// (main thread, Unity Microphone API); releasing it hands the samples to a background
-    /// task that WAV-encodes them and asks the sidecar's /transcribe endpoint for text.
+    /// task that WAV-encodes them and asks the local recognition worker for text.
     /// The transcript is posted to the RadioEventBus as a PlayerVoiceCommand and handled
     /// by CommsDirector on the next poll tick.</summary>
     internal sealed class VoiceCommandController
     {
         private const int RequestedSampleRate = 16000;
         private const float MinCommandSeconds = 0.35f;
-        private const int TranscribeTimeoutMs = 15000;
 
         private readonly Config _config;
+        private readonly SidecarSupervisor _recognition;
         private readonly ManualLogSource _log;
 
         private AudioClip _clip;
@@ -39,9 +38,10 @@ namespace RadioChatter.Speech
         private bool _micWarningLogged;
         private GUIStyle _style;
 
-        public VoiceCommandController(Config config, ManualLogSource log)
+        public VoiceCommandController(Config config, ManualLogSource log, SidecarSupervisor recognition)
         {
             _config = config;
+            _recognition = recognition;
             _log = log;
         }
 
@@ -229,23 +229,22 @@ namespace RadioChatter.Speech
             foreach(float frame in frames) { power += frame*frame; peak = Mathf.Max(peak, Mathf.Abs(frame)); }
             if (peak < .006f && System.Math.Sqrt(power/System.Math.Max(1,frames.Length)) < .0008)
             { _log?.LogDebug("Ignoring silent PTT recording."); return; }
-            string url = SidecarHttp.BuildUrl(_config, "/transcribe");
             string prompt = BuildPrompt();
             RadioNet capturedNet=_ptt.Net;
             _transcribing = true;RadioInputHealth.Busy=true;RadioInputHealth.Error=null;
             int aircraft=_captureAircraft,mission=_captureMission,faction=_captureFaction;
             float capturedAt = _captureMissionTime;
             uint selectedContact = _captureSelectedContact;
-            Task.Run(() => TranscribeAndDispatch(url, frames, frequency, channels, prompt,aircraft,mission,faction,capturedNet,capturedAt,selectedContact));
+            Task.Run(() => TranscribeAndDispatch(frames, frequency, channels, prompt,aircraft,mission,faction,capturedNet,capturedAt,selectedContact));
         }
 
-        private void TranscribeAndDispatch(string url, float[] frames, int frequency, int channels, string prompt,int aircraft,int mission,int faction,RadioNet capturedNet,float capturedAt,uint selectedContact)
+        private void TranscribeAndDispatch(float[] frames, int frequency, int channels, string prompt,int aircraft,int mission,int faction,RadioNet capturedNet,float capturedAt,uint selectedContact)
         {
             var timer=System.Diagnostics.Stopwatch.StartNew();
             try
             {
                 byte[] wav = EncodeWavMono16(frames, frequency, channels);
-                string transcript = PostTranscribe(url, wav, prompt);
+                string transcript = _recognition.Transcribe(wav, prompt);
                 _log?.LogInfo($"Speech recognition completed in {timer.ElapsedMilliseconds}ms.");
                 if (!SpeechTranscriptFilter.HasWords(transcript))
                 {
@@ -281,14 +280,6 @@ namespace RadioChatter.Speech
             return SpeechRecognitionVocabulary.BuildWithPriority(_config.EffectivePlayerCallsign,_config.AwacsCallsign.Value,
                 RadioRuntime.RecognitionSnapshot,id=>FriendlyTacticalRegistry.Current.UnitCallsign(id),RadioSpeechContext.Targets(RadioRuntime.RecognitionSnapshot),
                 _ptt.Net==RadioNet.Tower?RadioNetPanel.TowerDisplay:null);
-        }
-
-        private static string PostTranscribe(string url, byte[] wav, string prompt)
-        {
-            string requestBody =
-                "{\"audio_b64\":\"" + Convert.ToBase64String(wav) + "\",\"prompt\":\"" + MiniJson.Escape(prompt) + "\"}";
-            byte[] response = SidecarHttp.PostJson(url, requestBody, "application/json", TranscribeTimeoutMs);
-            return MiniJson.ExtractString(Encoding.UTF8.GetString(response), "text");
         }
 
         private static byte[] EncodeWavMono16(float[] frames, int frequency, int channels)

@@ -61,17 +61,15 @@ namespace RadioChatter.Audio
         private int _audioGeneration;
 
         private PocketTtsClient _client;
-        private SidecarSupervisor _sidecar;
         private ManualLogSource _log;
         private SubtitleFallback _subtitleFallback;
         private float _nextPendingSpeechLogTime;
         private System.Func<RadioRole, RadioEventType, System.Func<ClipData, ClipData>> _captureEffect;
 
-        public void Initialize(PocketTtsClient client, SidecarSupervisor sidecar, ManualLogSource log, SubtitleFallback subtitleFallback,
+        public void Initialize(PocketTtsClient client, ManualLogSource log, SubtitleFallback subtitleFallback,
             System.Func<RadioRole, RadioEventType, System.Func<ClipData, ClipData>> captureEffect = null)
         {
             _client = client;
-            _sidecar = sidecar;
             _log = log;
             _subtitleFallback = subtitleFallback;
             _captureEffect = captureEffect;
@@ -80,7 +78,6 @@ namespace RadioChatter.Audio
         public void Detach()
         {
             _client = null;
-            _sidecar = null;
         }
 
         /// <summary>Requests audio for a line, or parks it in the retry queue when the
@@ -122,7 +119,6 @@ namespace RadioChatter.Audio
                     return;
             }
 
-            bool canRequest = _sidecar == null || _sidecar.CanRequestAudio;
             int count;
             lock (_gate)
                 count = _pendingSpeech.Count;
@@ -157,18 +153,10 @@ namespace RadioChatter.Audio
                 if(pending.NotBefore>now)
                 {lock(_gate)_pendingSpeech.Enqueue(pending);continue;}
 
-                if (!canRequest && !PocketTtsClient.IsLocalVoice(pending.Voice))
-                {
-                    lock (_gate)
-                        _pendingSpeech.Enqueue(pending);
-                    continue;
-                }
-
                 if (!TryStartAudioRequest(pending.Role, pending.Type, pending.Voice, pending.Text, pending.DisplaySeconds, pending.ExpiresAt, now, pending.Recovery, pending.GroundReceipt, pending.Priority))
                 {
                     lock (_gate)
                         _pendingSpeech.Enqueue(pending);
-                    canRequest = false; // stop issuing requests but keep sweeping expired lines
                 }
             }
         }
@@ -318,9 +306,6 @@ namespace RadioChatter.Audio
                 return true;
             }
 
-            if (!PocketTtsClient.IsLocalVoice(voice) && !client.IsPrepared(voice,text) && _sidecar != null && !_sidecar.CanRequestAudio)
-                return false;
-
             // Reserve the second cold-generation slot for a direct reply or threat.
             // Cached audio bypasses this gate and can be prepared immediately.
             lock (_gate) { if (!client.IsPrepared(voice,text) && _inFlightRoles.Count >= (RadioSpeechPriority.Resolve(type,priority) >= 3 ? 2 : 1)) return false; }
@@ -351,8 +336,6 @@ namespace RadioChatter.Audio
                                     Item=new PendingSpeech {Role=role,Type=type,Text=text,DisplaySeconds=displaySeconds,ExpiresAt=expireAt,GroundReceipt=receipt,Priority=priority} });
                             }
                         }
-                        if (generation == Volatile.Read(ref _audioGeneration) && !PocketTtsClient.IsLocalVoice(voice))
-                            _sidecar?.ReportRequestFailure(message);
                     }, !recovery && RadioHoldingPolicy.Allows(type)))
             {
                 MarkAudioRequestFinished(role);
@@ -460,7 +443,6 @@ namespace RadioChatter.Audio
                     _log?.LogInfo("Command audio ready: priority="+priority+"; deadline="+expireAt+"; "+text);
             }
 
-            _sidecar?.ReportRequestSuccess();
         }
 
         private bool WasPurgedSince(RadioEventType type, float requestedAt)

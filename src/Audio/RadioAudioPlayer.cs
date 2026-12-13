@@ -20,7 +20,6 @@ namespace RadioChatter.Audio
         private ManualLogSource _log;
         private PocketTtsClient _client;
         private SidecarSupervisor _sidecar;
-        private CloneVoiceSupervisor _cloneVoice;
         private GameObject _host;
         private readonly List<ActiveTransmission> _activeSources = new List<ActiveTransmission>(4);
         private readonly TtsRequestPipeline _pipeline = new TtsRequestPipeline();
@@ -65,13 +64,14 @@ namespace RadioChatter.Audio
             }
             _client = new PocketTtsClient(config);
             _sidecar = new SidecarSupervisor(config, log);
-            _cloneVoice = new CloneVoiceSupervisor(config, log);
             _effect = new RadioEffectProcessor(config);
             _host = host;
             // The fallback is only invoked from the pipeline's main-thread entry points
             // (Submit/Tick), never from TTS callbacks, so touching the overlay is safe.
-            _pipeline.Initialize(_client, _sidecar, log, ShowSubtitleFallback, _effect.CaptureWorker);
+            _pipeline.Initialize(_client, log, ShowSubtitleFallback, _effect.CaptureWorker);
         }
+
+        internal SidecarSupervisor Recognition => _sidecar;
 
         public void SetPushToTalkActive(bool active)
         {
@@ -287,7 +287,6 @@ namespace RadioChatter.Audio
         {
             if(_config!=null)CasComponentLibrary.Enabled=_config.RecordedCasBriefings.Value;
             _sidecar?.Tick();
-            _cloneVoice?.Tick();
             UpdateClock();
             bool missileAlerts = _config == null || _config.RadioMissileAlerts.Value;
             if (!missileAlerts && _missileAlertsEnabled) StopTransmissions(RadioEventType.MissileThreat);
@@ -711,8 +710,6 @@ namespace RadioChatter.Audio
         public void Shutdown()
         {
             _sidecar?.Shutdown();
-            _cloneVoice?.Shutdown();
-            _cloneVoice = null;
             _sidecar = null;
             _client = null;
             _pipeline.Detach();
@@ -721,7 +718,7 @@ namespace RadioChatter.Audio
             _subtitles.Shutdown();
         }
 
-        internal string ServiceStatusLine => "Recognition: "+ServiceHealthPolicy.Label(_config!=null&&!_config.VoiceCommandsEnabled.Value?RadioServiceState.Disabled:_sidecar?.RecognitionState??RadioServiceState.Starting)+" | Voice fallback: "+ServiceHealthPolicy.Label(_cloneVoice?.State??RadioServiceState.Starting);
+        internal string ServiceStatusLine => "Recognition: "+ServiceHealthPolicy.Label(_config!=null&&!_config.VoiceCommandsEnabled.Value?RadioServiceState.Disabled:_sidecar?.RecognitionState??RadioServiceState.Starting);
 
         public void DrawGui()
         {
@@ -729,7 +726,7 @@ namespace RadioChatter.Audio
                 return;
 
             if (_config.SidecarStatusDisplay.Value)
-                _statusHud.Draw(_sidecar, _config, _clock, _cloneVoice);
+                _statusHud.Draw(_sidecar, _config, _clock);
 
             if (_config.SubtitlesEnabled.Value)
                 _subtitles.Draw(_clock);

@@ -15,7 +15,8 @@ namespace RadioChatter
     {
         public const string Guid = "com.lnenad.radiochatter";
         public const string Name = "RadioChatter";
-        public const string Version = "1.0.2";
+        public const string Version = "1.0.4";
+        internal const string DisplayVersion = "1.00";
 
         internal static ManualLogSource Log;
         internal static Config Cfg;
@@ -54,7 +55,7 @@ namespace RadioChatter
             MultiplayerRadio.Initialize(Cfg,_output,director,gameObject,Log);
             _poller = new StatePoller();
             _poller.Initialize(new GameAdapter(), director, Cfg, Log);
-            _voice = new VoiceCommandController(Cfg, Log);
+            _voice = new VoiceCommandController(Cfg, Log, _output.Recognition);
             RadioRuntime.Initialize(_poller, _output, _voice, Cfg, Log);
 
             _runtimeReady=true;
@@ -129,10 +130,7 @@ namespace RadioChatter
         public readonly ConfigEntry<bool> SidecarStatusDisplay;
 
         // Sidecar
-        public readonly ConfigEntry<string> SidecarUrl;
         public readonly ConfigEntry<bool> AutoStartSidecar;
-        public readonly ConfigEntry<string> SidecarCommand;
-        public readonly ConfigEntry<bool> StopSidecarOnExit;
         public readonly ConfigEntry<int> CacheSize;
 
         // Audio
@@ -169,7 +167,6 @@ namespace RadioChatter
         public readonly ConfigEntry<bool> CommandAnnouncementsEnabled;
         public readonly ConfigEntry<bool> ElevenLabsPilotEnabled;
         public readonly ConfigEntry<bool> OccasionalHesitations;
-        public readonly ConfigEntry<string> OverlordServiceUrl;
         public readonly ConfigEntry<float> OverlordRadioStrength;
         public readonly ConfigEntry<string> TowerVoice;
         public readonly ConfigEntry<string> AwacsVoice;
@@ -210,7 +207,6 @@ namespace RadioChatter
         public readonly ConfigEntry<bool> UrgentGroundSupportOnly;
         public readonly ConfigEntry<bool> GroundSupportMapHighlight;
         public readonly ConfigEntry<float> GroundSupportMarkerRadiusM;
-        public readonly ConfigEntry<bool> RecordedRepliesOnly;
         public readonly ConfigEntry<bool> StrikeOpportunities;
         public readonly ConfigEntry<float> GroundCombatAmbienceBoost;
         public readonly ConfigEntry<bool> GroundSupportHudMarker;
@@ -268,7 +264,6 @@ namespace RadioChatter
             GroundSupportHudMarker = f.Bind("Callouts", "GroundSupportHudMarker", true, "Blue navigation brackets for the accepted support group. Does not select a weapon target.");
             GroundCombatAmbience = f.Bind("Radio", "GroundCombatAmbience", 0.18f, new ConfigDescription("Background gunfire and distant explosions on support requests; zero disables.", new AcceptableValueRange<float>(0f, 0.5f)));
             CriticalContactsOnly = f.Bind("Callouts", "CriticalContactsOnly", true, "Suppress ordinary new-contact announcements. Report observed hostile missile launches against friendly airbases and nuclear attacks instead.");
-            RecordedRepliesOnly=f.Bind("Voice","RecordedRepliesOnly",true,"Use recorded radio voices only; never synthesize an unrecorded controller response.");
             MultiplayerSync=f.Bind("Multiplayer","SynchronizeRadio",true,"Synchronize friendly radio, callsigns and support-task ownership with an OVERWATCH host. Discovery uses one native team-chat capability check; custom packets are sent only to confirmed modded peers.");
             MultiplayerVoice=f.Bind("Multiplayer","PlayerRadioVoice",true,"Send microphone audio to friendly OVERWATCH peers only while holding the existing push-to-talk control. Uses the selected channel; local tower traffic is station scoped.");
             MultiplayerClientRadio = f.Bind("Multiplayer", "ExperimentalClientRadio", false, "Experimental private client-side radio over replicated game state. Does not synchronize support assignments, shared callsigns or chatter with the host. Enable only for the multiplayer compatibility playtest.");
@@ -302,10 +297,7 @@ namespace RadioChatter
                 new ConfigDescription("Game-state polling interval.", new AcceptableValueRange<float>(0.1f, 2f)));
             SidecarStatusDisplay = f.Bind("General", "SidecarStatusDisplay", true, "Show persistent recording, recognition, microphone and radio-panel readiness in the bottom-right corner. Loading is distinct from failure; ready remains visible.");
 
-            SidecarUrl = f.Bind("Sidecar", "Url", "http://127.0.0.1:5075", "Base URL of the Pocket TTS sidecar.");
-            AutoStartSidecar = f.Bind("Sidecar", "AutoStartSidecar", true, "Launch the Pocket TTS sidecar automatically if /health is down.");
-            SidecarCommand = f.Bind("Sidecar", "SidecarCommand", "", "Path to a sidecar launcher script used when AutoStartSidecar is on. Empty tries sidecar/run_sidecar.bat or sidecar/run_sidecar.sh next to the plugin.");
-            StopSidecarOnExit = f.Bind("Sidecar", "StopSidecarOnExit", true, "Stop the auto-started sidecar when the game exits. A sidecar you started manually is never touched.");
+            AutoStartSidecar = f.Bind("Sidecar", "AutoStartSidecar", true, "Start the bundled local speech recognition worker.");
             CacheSize = f.Bind("Sidecar", "CacheSize", 100, "Max synthesized clips kept in the LRU cache.");
 
             Volume = f.Bind("Audio", "Volume", 0.8f,
@@ -360,13 +352,12 @@ namespace RadioChatter
             RadioCallGap = f.Bind("Audio", "RadioCallGap", 0.25f,
                 new ConfigDescription("Silence between complete transmissions in single-channel mode, including their beeps.", new AcceptableValueRange<float>(0f, 2f)));
             RadioMissileAlerts = f.Bind("Audio", "RadioMissileAlerts", false, "Enable RadioChatter missile alerts. Off by default to leave warnings to the game/VWS. Also requires Callouts/MissileWarning.");
-            OverlordVoiceEnabled = f.Bind("Audio", "OverlordVoiceEnabled", false, "AWACS-only local Overlord option when VoicePoolEnabled is off. The full voice pool always keeps Overlord as AWACS. Start the shared Radio Voices launcher.");
+            OverlordVoiceEnabled = f.Bind("Audio", "OverlordVoiceEnabled", false, "Use the installed Overwatch recordings when the assigned voice pool is off.");
             CommandAnnouncementsEnabled = f.Bind("Callouts", "CommandAnnouncementsEnabled", true, "Observe local native authorization and mission announcements. Only exact approved Command recordings play; missing recordings stay silent.");
             RecordedRadioEnabled = f.Bind("Audio", "RecordedRadioEnabled", true, "Use the installed RecordedRadio library for verified common exchanges, with variation/repeat avoidance. Specific briefings and unusual conversations remain live.");
             ElevenLabsPilotEnabled = f.Bind("Audio", "ElevenLabsPilotEnabled", true, "Use the small ElevenLabs audition cast: Overlord, High Roller, BF3 actors 2, 11 and 12. Requires the 0.1.9.22 bank and local fallback profiles. Set false to restore the earlier pool.");
-            VoicePoolEnabled = f.Bind("Audio", "VoicePoolEnabled", true, "Use the approved local voice pool. Start the shared Radio Voices launcher. Overlord is AWACS, Weapons Controller is Tower, ground callsigns keep consistent voices, and identifiable friendly aircraft use Cujo or US Announcer.");
+            VoicePoolEnabled = f.Bind("Audio", "VoicePoolEnabled", true, "Use the installed voice assignments and recordings. Overlord is AWACS, Weapons Controller is Tower, ground callsigns keep consistent voices, and identifiable friendly aircraft use Cujo or US Announcer.");
             OccasionalHesitations = f.Bind("Audio", "OccasionalHesitations", true, "Rare short uh/um in eligible noncritical AWACS responses, at most once per 90 seconds per voice. No hesitation in clearances, readbacks, distress or urgent support calls.");
-            OverlordServiceUrl = f.Bind("Audio", "OverlordServiceUrl", "http://127.0.0.1:5076", "Shared local radio voice service URL, also used for AWACS-only mode. The normal Pocket TTS/STT sidecar remains unchanged.");
             OverlordRadioStrength = f.Bind("Audio", "OverlordRadioStrength", 0.65f,
                 new ConfigDescription("Extra radio treatment on local cloned voices, including Overlord and the voice pool: 0 keeps the model's own sound, 0.65 blends in the approved radio treatment, 1 applies it fully. Cues remain separately controlled.", new AcceptableValueRange<float>(0f, 1f)));
             TowerVoice = f.Bind("Audio", "TowerVoice", "tower", "Pocket TTS voice id used for Tower.");

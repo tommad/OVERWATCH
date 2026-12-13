@@ -1,19 +1,5 @@
 #!/usr/bin/env python3
-"""RadioChatter Pocket TTS sidecar.
-
-HTTP contract:
-  GET  /health -> 200 {"status":"ok","voices":[...],"stt":"ok"|"loading"|"error"|"disabled"} when ready
-                  503 {"status":"loading","phase":"downloading"|"loading"} while the model loads
-                  503 {"status":"error","error":"..."} when the model failed to load
-                  ("status" reflects TTS only; speech-to-text readiness is the "stt" field)
-  POST /speak  -> WAV bytes, JSON body {"text":"...", "voice":"awacs"}; 503 while not ready
-  POST /transcribe -> {"text":"..."}, JSON body {"audio_b64":"<base64 WAV>", "prompt":"..."};
-                  503 while the STT model is loading/failed/disabled or already decoding; 504 on decode timeout
-
-Inference runs on persistent worker threads. Overlapping /speak requests queue
-FIFO; /transcribe accepts only one outstanding decode and rejects overlaps
-until that decode has actually stopped, including after a client timeout.
-"""
+"""Offline OVERWATCH recognition over the launching game's private process streams."""
 
 from __future__ import annotations
 
@@ -26,11 +12,8 @@ import os
 import sys
 import threading
 import time
-import wave
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Dict, Tuple
 
 
 def _log(message: str) -> None:
@@ -42,58 +25,8 @@ def _log(message: str) -> None:
         pass
 
 
-def _ensure_std_streams() -> None:
-    """Bind stdout/stderr to log files when the process has no console.
-
-    Launched from the game plugin (a GUI process) with CreateNoWindow, the
-    interpreter starts with sys.stdout/sys.stderr set to None; any direct
-    write would raise and kill the request handler mid-response.
-    """
-    base = Path(__file__).resolve().parent
-    if sys.stdout is None or sys.stdout.closed:
-        sys.stdout = (base / "sidecar.stdout.log").open("a", buffering=1, encoding="utf-8")
-    if sys.stderr is None or sys.stderr.closed:
-        sys.stderr = (base / "sidecar.stderr.log").open("a", buffering=1, encoding="utf-8")
-
-
-def _load_json(path: Path) -> Dict[str, str]:
-    with path.open("r", encoding="utf-8") as handle:
-        data = json.load(handle)
-    if not isinstance(data, dict):
-        raise ValueError(f"{path} must contain a JSON object")
-    return {str(key): str(value) for key, value in data.items()}
-
-
-def _audio_to_wav_bytes(sample_rate: int, audio) -> bytes:
-    """Convert Pocket TTS output tensor/array to mono 16-bit PCM WAV."""
-    if hasattr(audio, "detach"):
-        audio = audio.detach().cpu().numpy()
-
-    import numpy as np
-
-    pcm = np.asarray(audio)
-    if pcm.ndim > 1:
-        pcm = pcm.reshape(-1)
-
-    if pcm.dtype.kind == "f":
-        pcm = np.clip(pcm, -1.0, 1.0)
-        pcm16 = (pcm * 32767.0).astype("<i2")
-    else:
-        pcm16 = np.clip(pcm, -32768, 32767).astype("<i2")
-
-    buf = io.BytesIO()
-    with wave.open(buf, "wb") as wav:
-        wav.setnchannels(1)
-        wav.setsampwidth(2)
-        wav.setframerate(int(sample_rate))
-        wav.writeframes(pcm16.tobytes())
-    return buf.getvalue()
-
-
 class LoadState:
-    """Shared load status the HTTP handlers report while an engine loads in the
-    background. One instance per engine (TTS and STT) so the two paths cannot
-    drift apart."""
+    """Shared recognition state, available while the model initializes."""
 
     def __init__(self):
         self.lock = threading.Lock()
@@ -106,167 +39,10 @@ class LoadState:
             return self.engine, self.status, self.error
 
 
-STATE = LoadState()
-
-class RecordedOnlyEngine:
-    voice_names = []
-
-    def speak(self, text, voice):
-        raise RuntimeError("Live speech synthesis is disabled; use the recorded radio bank")
-
-
-# The TTS and STT loader threads import overlapping dependency graphs (beartype,
-# typing_extensions, huggingface_hub, ...). Concurrent first-time imports of the same
-# module from two threads can expose a partially initialized module and permanently
-# poison sys.modules, so all heavy engine imports are serialized through this lock.
-IMPORT_LOCK = threading.Lock()
-
-# PyTorch's native libraries (MKL fast memory manager, Intel OpenMP, oneDNN) keep
-# per-thread caches that are never released when the owning OS thread exits. Any
-# torch work executed on a short-lived thread therefore leaks a few MB of native
-# memory per thread — invisible to gc/tracemalloc, unrecoverable by _heapmin().
-# Pocket TTS spawns two fresh threads inside every generate_audio() call, and
-# ThreadingHTTPServer runs each request handler (which drives the rest of the
-# generation) on its own throwaway thread, so a long game session grew by roughly
-# 3-10 MB per synthesized line (see plan/PocketTtsMemoryInvestigation.md).
-# The fix is thread reuse: all torch work runs on the small persistent pools below.
-#
-# One worker per model also serializes generation, which Pocket TTS requires anyway
-# (generate_audio is documented as not thread-safe); overlapping HTTP requests now
-# queue FIFO instead of corrupting each other.
-TTS_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="tts-serial")
-STT_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="stt-serial")
-# Keep timed-out inference from accumulating behind a persistent worker.
-# The completion callback owns release, not the HTTP handler.
-STT_REQUEST_LOCK = threading.Lock()
-STT_REQUEST_TIMEOUT_SECONDS = 14.0  # the game HTTP timeout is 15 seconds
-
-# Pocket TTS internally starts a decoder thread and a generation thread per call
-# (pocket_tts/models/tts_model.py). With /speak serialized above, at most two run
-# concurrently; a third worker absorbs the brief overlap while the previous call's
-# generation thread finishes its final log line.
-_POCKET_TTS_INTERNAL_POOL = ThreadPoolExecutor(max_workers=3, thread_name_prefix="tts-internal")
-
-
-class _PooledThread:
-    """threading.Thread stand-in that runs the target on a persistent pool worker."""
-
-    def __init__(self, group=None, target=None, name=None, args=(), kwargs=None, *, daemon=None):
-        self._target = target
-        self._args = args
-        self._kwargs = kwargs or {}
-        self._future = None
-
-    def start(self):
-        self._future = _POCKET_TTS_INTERNAL_POOL.submit(self._target, *self._args, **self._kwargs)
-
-    def join(self, timeout=None):
-        if self._future is None:
-            return
-        try:
-            self._future.result(timeout)
-        except Exception as exc:  # Thread.join never raises; report like the default excepthook
-            _log(f"Pocket TTS worker thread failed: {type(exc).__name__}: {exc}")
-
-    def is_alive(self):
-        return self._future is not None and not self._future.done()
-
-
-class _ThreadingProxy:
-    """Forwards to the real threading module but hands out pooled threads."""
-
-    Thread = _PooledThread
-
-    def __getattr__(self, name):
-        return getattr(threading, name)
-
-
-def _patch_pocket_tts_threading() -> None:
-    """Make Pocket TTS run its per-call worker threads on the persistent pool."""
-    import types
-
-    from pocket_tts.models import tts_model
-
-    # This only intercepts thread creation while tts_model resolves Thread through its
-    # module-level `threading` name. A pocket-tts upgrade that switches to
-    # `from threading import Thread` would silently bypass the proxy and bring the
-    # per-call native-memory leak back — detect that and say so at startup.
-    if getattr(tts_model, "Thread", None) is not None:
-        _log("WARNING: pocket_tts.models.tts_model imports Thread directly; the "
-             "thread-pool patch cannot intercept it and per-call torch threads will "
-             "leak native memory again (see plan/PocketTtsMemoryInvestigation.md).")
-    elif not isinstance(getattr(tts_model, "threading", None), types.ModuleType):
-        _log("WARNING: pocket_tts.models.tts_model no longer has a module-level "
-             "'threading' import; the thread-pool patch may have no effect "
-             "(see plan/PocketTtsMemoryInvestigation.md).")
-
-    tts_model.threading = _ThreadingProxy()
-    _log("Pocket TTS threading patched to use the persistent worker pool.")
-
-
-# Speech-to-text load status, independent of the TTS engine.
 STT_STATE = LoadState()
-
-
-def _cache_is_warm() -> bool:
-    """Best-effort guess whether the model still has to be downloaded.
-
-    A completed HuggingFace snapshot means we are loading from disk; missing
-    snapshots or *.incomplete blobs mean bytes are still coming over the wire.
-    """
-    try:
-        if os.environ.get("HF_HUB_OFFLINE") == "1":
-            return True
-        hf_home = Path(os.environ.get("HF_HOME", str(Path.home() / ".cache" / "huggingface")))
-        hub = hf_home / "hub"
-        if not hub.is_dir():
-            return False
-        if any(hub.rglob("*.incomplete")):
-            return False
-        for _ in hub.glob("models--*/snapshots/*/*"):
-            return True
-        return False
-    except OSError:
-        return False
-
-
-class PocketTtsEngine:
-    def __init__(self, voices: Dict[str, str], language: str | None):
-        try:
-            with IMPORT_LOCK:
-                from pocket_tts import TTSModel
-
-                _patch_pocket_tts_threading()
-        except Exception as exc:  # pragma: no cover - startup diagnostics
-            raise RuntimeError(
-                "pocket-tts is not installed. Install with: python -m pip install -r requirements.txt"
-            ) from exc
-
-        kwargs = {}
-        if language:
-            kwargs["language"] = language
-
-        self.model = TTSModel.load_model(**kwargs)
-        self.sample_rate = int(self.model.sample_rate)
-        self.voice_prompts = voices
-        self.voice_states = {}
-
-        for prompt in sorted(set(voices.values())):
-            self.voice_states[prompt] = self.model.get_state_for_audio_prompt(prompt)
-
-    @property
-    def voice_names(self):
-        return sorted(self.voice_prompts.keys())
-
-    def speak(self, text: str, voice: str) -> Tuple[int, bytes]:
-        prompt = self.voice_prompts.get(voice, self.voice_prompts.get("default", "eve"))
-        state = self.voice_states.get(prompt)
-        if state is None:
-            state = self.model.get_state_for_audio_prompt(prompt)
-            self.voice_states[prompt] = state
-
-        audio = self.model.generate_audio(state, text)
-        return self.sample_rate, _audio_to_wav_bytes(self.sample_rate, audio)
+STT_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="stt-serial")
+STT_REQUEST_LOCK = threading.Lock()
+STT_REQUEST_TIMEOUT_SECONDS = 14.0
 
 
 class WhisperSttEngine:
@@ -276,12 +52,11 @@ class WhisperSttEngine:
                  compute_type: str = "auto", without_timestamps: bool = True,
                  cpu_model: str | None = None):
         try:
-            with IMPORT_LOCK:
-                from faster_whisper import WhisperModel
-                import ctranslate2
+            from faster_whisper import WhisperModel
+            import ctranslate2
         except Exception as exc:  # pragma: no cover - startup diagnostics
             raise RuntimeError(
-                "faster-whisper is not installed. Install with: python -m pip install -r requirements.txt"
+                "The bundled faster-whisper dependencies could not be loaded"
             ) from exc
 
         self._factory = WhisperModel
@@ -387,178 +162,95 @@ class InvalidRequest(ValueError):
     pass
 
 
-class Handler(BaseHTTPRequestHandler):
-    server_version = "RadioChatterPocketTTS/0.1"
+def recognition_health():
+    engine, status, error = STT_STATE.snapshot()
+    return {"status": "ok", "stt": status, "stt_device": getattr(engine, "device", None),
+            "stt_error": error, "stt_phase": getattr(STT_STATE, "phase", status)}
 
-    def log_message(self, fmt, *args):
-        _log("%s - %s" % (self.address_string(), fmt % args))
 
-    def _reject_non_loopback(self) -> bool:
-        host = self.client_address[0]
-        if host in ("127.0.0.1", "::1", "localhost"):
-            return False
-        self.send_error(403, "loopback only")
-        return True
-
-    def _json(self, status: int, payload: dict):
-        data = json.dumps(payload).encode("utf-8")
+def serve_requests():
+    request_stream = sys.stdin.buffer
+    reply_stream = sys.__stdout__.buffer
+    maximum = 4 * 1024 * 1024 + 256 * 1024
+    while True:
+        line = request_stream.readline(maximum + 1)
+        if not line:
+            return
+        if len(line) > maximum or not line.endswith(b"\n"):
+            return
         try:
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
-            return True
-        except ConnectionError:
-            # A PTT timeout/game exit closes this socket. Do not attempt a
-            # second HTTP 500 on the already disconnected client.
-            _log("Speech response discarded: client disconnected.")
-            return False
-
-    def _request_json(self, maximum):
+            payload = json.loads(line)
+            op = payload.get("op") if isinstance(payload, dict) else None
+            if op == "health":
+                answer = recognition_health()
+            elif op == "transcribe":
+                answer = transcribe_request(payload)
+            else:
+                answer = {"error": "Unsupported speech worker operation"}
+        except (ValueError, UnicodeError):
+            answer = {"error": "Invalid speech worker request"}
         try:
-            length = int(self.headers.get("Content-Length", "0"))
+            reply_stream.write(json.dumps(answer).encode("ascii") + b"\n")
+            reply_stream.flush()
+        except BrokenPipeError:
+            return
+
+
+def transcribe_request(payload):
+    engine, status, error = STT_STATE.snapshot()
+    if engine is None:
+        return {"error": error or f"speech-to-text is {status}", "stt": status}
+
+    try:
+        audio_b64 = payload.get("audio_b64", "")
+        prompt = payload.get("prompt", "")
+        if not isinstance(audio_b64, str) or not isinstance(prompt, str) or len(prompt) > 32000:
+            raise InvalidRequest("Invalid audio or recognition vocabulary")
+        prompt = prompt.strip()
+        if not audio_b64:
+            return {"error": "audio_b64 is required"}
+
+        try:
+            wav_bytes = base64.b64decode(audio_b64, validate=True)
         except ValueError as exc:
-            raise InvalidRequest("Invalid request length") from exc
-        if not 0 < length <= maximum:
-            raise InvalidRequest("Request body is missing or too large")
-        self.connection.settimeout(5)
-        try:
-            body = self.rfile.read(length)
-        except (TimeoutError, OSError) as exc:
-            raise InvalidRequest("Incomplete request body") from exc
-        if len(body) != length:
-            raise InvalidRequest("Incomplete request body")
-        try:
-            payload = json.loads(body.decode("utf-8"))
-        except (ValueError, UnicodeError) as exc:
-            raise InvalidRequest("Expected a JSON object") from exc
-        if not isinstance(payload, dict):
-            raise InvalidRequest("Expected a JSON object")
-        return payload
+            raise InvalidRequest("Invalid base64 audio") from exc
+        if not wav_bytes or len(wav_bytes) > 3 * 1024 * 1024:
+            raise InvalidRequest("Empty or excessively long audio")
+        if not STT_REQUEST_LOCK.acquire(blocking=False):
+            _log("STT busy: rejected overlapping request; no inference was queued.")
+            return {"error": "Recognition is still finishing the previous transmission. Try again shortly.",
+                             "code": "stt_busy", "retry_after_seconds": 1}
+        started = time.monotonic()
+        request_id = str(time.time_ns())
 
-    def do_GET(self):
-        if self._reject_non_loopback():
-            return
-        if self.path != "/health":
-            self.send_error(404)
-            return
-
-        engine, status, error = STATE.snapshot()
-        _stt_engine, stt_status, _stt_error = STT_STATE.snapshot()
-        if engine is not None:
-            self._json(200, {"status": "ok", "voices": engine.voice_names, "stt": stt_status,
-                             "stt_model": getattr(_stt_engine, "model_name", None), "stt_device": getattr(_stt_engine, "device", None),
-                             "stt_compute": getattr(_stt_engine, "compute_type", None), "stt_busy": STT_REQUEST_LOCK.locked(),
-                             "stt_backend": ("cpu" if getattr(_stt_engine, "device", None) == "cpu" else os.environ.get("OVERWATCH_ACTIVE_STT_BACKEND", "cuda")),
-                             "stt_fallback_reason": getattr(_stt_engine, "fallback_reason", ""),
-                             "stt_error": _stt_error, "stt_phase": getattr(STT_STATE, "phase", stt_status)})
-        elif status == "error":
-            self._json(503, {"status": "error", "error": error, "stt": stt_status})
-        else:
-            phase = "loading" if _cache_is_warm() else "downloading"
-            self._json(503, {"status": "loading", "phase": phase, "stt": stt_status})
-
-    def do_POST(self):
-        if self._reject_non_loopback():
-            return
-        if self.path == "/transcribe":
-            self._handle_transcribe()
-            return
-        if self.path != "/speak":
-            self.send_error(404)
-            return
-
-        engine, _status, error = STATE.snapshot()
-        if engine is None:
-            self._json(503, {"error": error or "voice model is not ready yet"})
-            return
-
-        try:
-            payload = self._request_json(16384)
-            text = payload.get("text", "")
-            voice = payload.get("voice", "default")
-            if not isinstance(text, str) or len(text) > 1000 or not isinstance(voice, str) or len(voice) > 128:
-                raise InvalidRequest("Invalid speech text or voice")
-            text = text.strip()
-            voice = voice.strip() or "default"
-            if not text:
-                self._json(400, {"error": "text is required"})
-                return
-
-            # Run on the persistent TTS worker: torch on this throwaway handler
-            # thread would leak native per-thread caches, and the single worker
-            # serializes generation (Pocket TTS is not thread-safe).
-            _, wav_bytes = TTS_EXECUTOR.submit(engine.speak, text, voice).result()
-            self.send_response(200)
-            self.send_header("Content-Type", "audio/wav")
-            self.send_header("Content-Length", str(len(wav_bytes)))
-            self.end_headers()
-            self.wfile.write(wav_bytes)
-        except InvalidRequest as exc:
-            self._json(400, {"error": str(exc)})
-        except Exception as exc:
-            self._json(500, {"error": f"{type(exc).__name__}: {exc}"})
-
-    def _handle_transcribe(self):
-        engine, status, error = STT_STATE.snapshot()
-        if engine is None:
-            self._json(503, {"error": error or f"speech-to-text is {status}", "stt": status})
-            return
-
-        try:
-            payload = self._request_json(4 * 1024 * 1024)
-            audio_b64 = payload.get("audio_b64", "")
-            prompt = payload.get("prompt", "")
-            if not isinstance(audio_b64, str) or not isinstance(prompt, str) or len(prompt) > 32000:
-                raise InvalidRequest("Invalid audio or recognition vocabulary")
-            prompt = prompt.strip()
-            if not audio_b64:
-                self._json(400, {"error": "audio_b64 is required"})
-                return
-
+        def decode():
+            decode_start = time.monotonic()
+            utc = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            _log(f"STT request={request_id} utc={utc} queue_ms={(decode_start - started) * 1000:.1f} bytes={len(wav_bytes)} device={getattr(engine, 'device', 'unknown')} compute={getattr(engine, 'compute_type', 'unknown')}")
             try:
-                wav_bytes = base64.b64decode(audio_b64, validate=True)
-            except ValueError as exc:
-                raise InvalidRequest("Invalid base64 audio") from exc
-            if not wav_bytes or len(wav_bytes) > 3 * 1024 * 1024:
-                raise InvalidRequest("Empty or excessively long audio")
-            if not STT_REQUEST_LOCK.acquire(blocking=False):
-                _log("STT busy: rejected overlapping request; no inference was queued.")
-                self._json(503, {"error": "Recognition is still finishing the previous transmission. Try again shortly.",
-                                 "code": "stt_busy", "retry_after_seconds": 1})
-                return
-            started = time.monotonic()
-            request_id = str(time.time_ns())
+                return engine.transcribe(wav_bytes, prompt)
+            finally:
+                _log(f"STT request={request_id} decode_seconds={time.monotonic() - decode_start:.3f}")
 
-            def decode():
-                decode_start = time.monotonic()
-                utc = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-                _log(f"STT request={request_id} utc={utc} queue_ms={(decode_start - started) * 1000:.1f} bytes={len(wav_bytes)} device={getattr(engine, 'device', 'unknown')} compute={getattr(engine, 'compute_type', 'unknown')}")
-                try:
-                    return engine.transcribe(wav_bytes, prompt)
-                finally:
-                    _log(f"STT request={request_id} decode_seconds={time.monotonic() - decode_start:.3f}")
-
-            try:
-                future = STT_EXECUTOR.submit(decode)
-            except Exception:
-                STT_REQUEST_LOCK.release()
-                raise
-            # Native inference cannot be safely cancelled mid-kernel. Keep the
-            # slot occupied until the worker exits, even if this socket closes.
-            future.add_done_callback(lambda _done: STT_REQUEST_LOCK.release())
-            text = future.result(timeout=STT_REQUEST_TIMEOUT_SECONDS)
-            _log(f"Transcribed {len(wav_bytes)} bytes in {time.monotonic() - started:.2f}s: {text!r}")
-            self._json(200, {"text": text})
-        except InvalidRequest as exc:
-            self._json(400, {"error": str(exc)})
-        except FutureTimeoutError:
-            _log(f"STT request={request_id} response timed out; inference slot remains held until worker completes.")
-            self._json(504, {"error": "Recognition took too long. Let the previous transmission finish, then try again.",
-                             "code": "stt_timeout"})
-        except Exception as exc:
-            self._json(500, {"error": f"{type(exc).__name__}: {exc}"})
+        try:
+            future = STT_EXECUTOR.submit(decode)
+        except Exception:
+            STT_REQUEST_LOCK.release()
+            raise
+        # Native inference cannot be safely cancelled mid-kernel. Keep the
+        # slot occupied until the worker exits, even if the request times out.
+        future.add_done_callback(lambda _done: STT_REQUEST_LOCK.release())
+        text = future.result(timeout=STT_REQUEST_TIMEOUT_SECONDS)
+        _log(f"Transcribed {len(wav_bytes)} bytes in {time.monotonic() - started:.2f}s: {text!r}")
+        return {"text": text}
+    except InvalidRequest as exc:
+        return {"error": str(exc)}
+    except FutureTimeoutError:
+        _log(f"STT request={request_id} response timed out; inference slot remains held until worker completes.")
+        return {"error": "Recognition took too long. Let the previous transmission finish, then try again.",
+                         "code": "stt_timeout"}
+    except Exception as exc:
+        return {"error": f"{type(exc).__name__}: {exc}"}
 
 
 def _force_hf_offline() -> None:
@@ -592,9 +284,7 @@ def _create_with_offline_fallback(factory, label: str):
 def _load_background(state: LoadState, factory, label: str, loaded_message) -> None:
     """Load an engine on a background thread so /health can answer immediately.
 
-    Keeps retrying every 60s so a transient failure (no internet on first run)
-    recovers without a game restart. Shared by the TTS and STT loaders so the two
-    retry/fallback paths cannot diverge."""
+    Retries transient local model initialization failures without restarting the game."""
     while True:
         with state.lock:
             state.status = "loading"
@@ -654,12 +344,8 @@ def watch_game_owner():
 def main() -> int:
     watch_game_owner()
     parser = argparse.ArgumentParser()
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=5075)
-    parser.add_argument("--voices", default=str(Path(__file__).with_name("voices.json")))
-    parser.add_argument("--language", default="english")
     parser.add_argument("--stt-model", default="base.en",
-                        help="faster-whisper model for /transcribe; empty string disables STT")
+                        help="faster-whisper model for local speech recognition; empty string disables STT")
     parser.add_argument("--stt-device", default="auto", choices=("auto", "cpu", "cuda"))
     parser.add_argument("--stt-beam-size", type=int, default=5)
     parser.add_argument("--stt-compute-type", default="auto", choices=("auto", "float16", "int8_float16"),
@@ -668,37 +354,7 @@ def main() -> int:
                         help="Generate unused word/segment timestamp tokens (legacy comparison only)")
     parser.add_argument("--stt-cpu-model", default=None,
                         help="Offline small CPU model directory, also used if GPU initialization fails")
-    parser.add_argument("--recorded-only", action="store_true", help="Recognition only; use the recorded radio bank")
     args = parser.parse_args()
-
-    _ensure_std_streams()
-
-    voices = _load_json(Path(args.voices))
-    if "default" not in voices:
-        voices["default"] = "eve"
-
-    server = ThreadingHTTPServer((args.host, args.port), Handler)
-    _log(f"RadioChatter Pocket TTS sidecar listening on http://{args.host}:{args.port}")
-
-    if args.recorded_only:
-        with STATE.lock:
-            STATE.engine = RecordedOnlyEngine()
-            STATE.status = "ok"
-        _log("Recorded-only mode: no synthesized fallback voice is loaded.")
-    else:
-        _log("Loading Pocket TTS model and voices in the background...")
-        loader = threading.Thread(
-            target=_load_background,
-            args=(
-                STATE,
-                lambda: PocketTtsEngine(voices, args.language),
-                "Model",
-                lambda engine: f"Loaded voices: {', '.join(engine.voice_names)}",
-            ),
-            name="model-loader",
-            daemon=True,
-        )
-        loader.start()
 
     if args.stt_model:
         _log(f"Loading speech-to-text model '{args.stt_model}' in the background...")
@@ -718,12 +374,7 @@ def main() -> int:
         with STT_STATE.lock:
             STT_STATE.status = "disabled"
         _log("Speech-to-text is disabled (--stt-model '').")
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        _log("Stopping sidecar.")
-    finally:
-        server.server_close()
+    serve_requests()
     return 0
 
 

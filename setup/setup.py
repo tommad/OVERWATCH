@@ -9,10 +9,10 @@ def verified_descriptor(root, descriptor):
  pin=descriptor['manifest_sha256']
  all_sizes=descriptor.get('verify_all_sizes',False)
  if ready(root,bank,pin,all_sizes=all_sizes):return True
- # v1.00 changes the download locations; the verified NVIDIA files are identical.
- previous=descriptor.get('previous_manifest_sha256')
- if bank=='overwatch-nvidia-stt-1' and valid_hash(previous):
-  return ready(root,bank,previous,all_sizes=True)
+ # The verified NVIDIA files are identical across the three delivery locations.
+ if bank=='overwatch-nvidia-stt-1':
+  for previous in descriptor.get('previous_manifest_sha256s',[]):
+   if valid_hash(previous) and ready(root,bank,previous,all_sizes=True):return True
  return False
 
 

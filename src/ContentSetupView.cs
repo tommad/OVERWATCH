@@ -133,7 +133,7 @@ namespace RadioChatter {
    var rail=Rect("Progress track",body);Place(rail,20,376,792,12);Back(rail,new Color(.25f,.32f,.35f));var fill=Rect("Progress fill",rail);Stretch(fill);_fill=Back(fill,Accent);
    _percent=Label(body,"",19,Accent,20,395,180,30);_bytes=Label(body,"",16,Dim,220,395,592,30);_bytes.alignment=TextAlignmentOptions.Right;
    _status=Label(body,"Checking radio files",17,Text,20,435,792,52);
-   Button(panel,"Exit game",264,630,176,()=>Application.Quit());Button(panel,"Copy details",452,630,176,()=>GUIUtility.systemCopyBuffer=_owner.Message??"");
+   Button(panel,"Copy details",452,630,176,()=>GUIUtility.systemCopyBuffer=_owner.Message??"");
    _primary=Button(panel,"Download radio files",744,630,352,()=>{if(_owner.State=="working")_owner.Pause();else _owner.Begin(_folder.text);},true);_primaryText=_primary.GetComponentInChildren<TMP_Text>();
    Label(panel,"You can pause or close the game and resume later. Radio services start after verification.",14,Dim,264,687,832,25);
    Refresh();
@@ -144,7 +144,7 @@ namespace RadioChatter {
    Label(panel,"The NOMM package includes recordings and CPU recognition.",18,Dim,24,76,672,43);
    _status=Label(panel,_owner.Message,18,Text,24,125,672,64);
    _primary=Button(panel,"Verify again",481,193,215,()=>_owner.Begin(_owner.DataDirectory),true);
-   Button(panel,"Exit game",24,193,155,()=>Application.Quit());
+   Button(panel,"Copy details",24,193,155,()=>GUIUtility.systemCopyBuffer=_owner.Message??"");
    RefreshBundled();
   }
   void RefreshBundled(){

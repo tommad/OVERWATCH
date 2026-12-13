@@ -68,9 +68,6 @@ namespace RadioChatter {
       if(!string.Equals(returned,expected,StringComparison.OrdinalIgnoreCase))throw new IOException("Setup returned another bank path");
       VerifiedNvidiaPath=MiniJson.ExtractString(row,"nvidia_path");
       ContentPaths.Root=expected;
-      string saved=Path.Combine(_path,"local-runtime.json"),legacy=Path.Combine(ContentPaths.PluginRoot,"sidecar","local-runtime.json");
-      if(!File.Exists(saved)&&File.Exists(legacy))File.Copy(legacy,saved,false);
-      if(File.Exists(saved))ContentPaths.RuntimeOverride=saved;
       Ready=true;if(_view!=null){_view.gameObject.SetActive(false);UnityEngine.Object.Destroy(_view.gameObject);_view=null;}_log?.LogInfo("OVERWATCH verified data ready: "+expected);return;
      }
     }

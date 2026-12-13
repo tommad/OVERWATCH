@@ -8,26 +8,28 @@ $core = Join-Path $game 'BepInEx\core'
 Add-Type -Path (Join-Path $PSHOME 'Microsoft.CodeAnalysis.dll')
 Add-Type -Path (Join-Path $PSHOME 'Microsoft.CodeAnalysis.CSharp.dll')
 $trees = [System.Collections.Generic.List[Microsoft.CodeAnalysis.SyntaxTree]]::new()
-Get-ChildItem "$PSScriptRoot\src" -Recurse -Filter *.cs | Where-Object { $_.FullName -notmatch '\\obj\\|\\bin\\' } | ForEach-Object {
-    $trees.Add([Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText([IO.File]::ReadAllText($_.FullName), $null, $_.FullName))
+$sourceRoot = Join-Path $PSScriptRoot 'src'
+Get-ChildItem $sourceRoot -Recurse -Filter *.cs | Where-Object { $_.FullName -notmatch '\\obj\\|\\bin\\' } | Sort-Object FullName | ForEach-Object {
+    $relativePath = 'src/' + [IO.Path]::GetRelativePath($sourceRoot, $_.FullName).Replace('\', '/')
+    $trees.Add([Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText([IO.File]::ReadAllText($_.FullName), $null, $relativePath))
 }
-$trees.Add([Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText('[assembly: System.Reflection.AssemblyVersion("1.0.2")] [assembly: System.Reflection.AssemblyInformationalVersion("1.0.2-deterministic-speech")]'))
+$trees.Add([Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText('[assembly: System.Reflection.AssemblyVersion("1.0.4")] [assembly: System.Reflection.AssemblyInformationalVersion("1.0.4")]'))
 $refs = [System.Collections.Generic.List[Microsoft.CodeAnalysis.MetadataReference]]::new()
-Get-ChildItem $managed -Filter *.dll | ForEach-Object { $refs.Add([Microsoft.CodeAnalysis.MetadataReference]::CreateFromFile($_.FullName)) }
+Get-ChildItem $managed -Filter *.dll | Sort-Object Name | ForEach-Object { $refs.Add([Microsoft.CodeAnalysis.MetadataReference]::CreateFromFile($_.FullName)) }
 foreach ($name in @('BepInEx.dll','0Harmony.dll')) { $refs.Add([Microsoft.CodeAnalysis.MetadataReference]::CreateFromFile((Join-Path $core $name))) }
-Get-ChildItem (Join-Path $PSScriptRoot 'bin') -Filter *.dll | ForEach-Object { $refs.Add([Microsoft.CodeAnalysis.MetadataReference]::CreateFromFile($_.FullName)) }
-$options = [Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions]::new([Microsoft.CodeAnalysis.OutputKind]::DynamicallyLinkedLibrary).WithOptimizationLevel([Microsoft.CodeAnalysis.OptimizationLevel]::Release)
+$refs.Add([Microsoft.CodeAnalysis.MetadataReference]::CreateFromFile((Join-Path $PSScriptRoot 'bin/OVERWATCH.Vorbis.dll')))
+$options = [Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions]::new([Microsoft.CodeAnalysis.OutputKind]::DynamicallyLinkedLibrary).WithOptimizationLevel([Microsoft.CodeAnalysis.OptimizationLevel]::Release).WithDeterministic($true)
 $compilation = [Microsoft.CodeAnalysis.CSharp.CSharpCompilation]::Create('RadioChatter', $trees, $refs, $options)
 $resourcePath = Join-Path $PSScriptRoot 'src/Speech/phrases.json'
 $provider = [Func[IO.Stream]]{ [IO.File]::OpenRead($resourcePath) }
 $resources = [System.Collections.Generic.List[Microsoft.CodeAnalysis.ResourceDescription]]::new()
 $resources.Add([Microsoft.CodeAnalysis.ResourceDescription]::new('RadioChatter.Speech.phrases.json', $provider, $true))
-Get-ChildItem "$PSScriptRoot\src\Audio\Cues" -Filter *.wav | ForEach-Object {
+Get-ChildItem "$PSScriptRoot\src\Audio\Cues" -Filter *.wav | Sort-Object Name | ForEach-Object {
     $cuePath = $_.FullName
     $cueProvider = [Func[IO.Stream]]({ [IO.File]::OpenRead($cuePath) }.GetNewClosure())
     $resources.Add([Microsoft.CodeAnalysis.ResourceDescription]::new(('RadioChatter.Audio.Cues.' + $_.Name), $cueProvider, $true))
 }
-Get-ChildItem "$PSScriptRoot\src\Audio\Beds" -Filter *.wav | ForEach-Object {
+Get-ChildItem "$PSScriptRoot\src\Audio\Beds" -Filter *.wav | Sort-Object Name | ForEach-Object {
     $bedPath = $_.FullName
     $bedProvider = [Func[IO.Stream]]({ [IO.File]::OpenRead($bedPath) }.GetNewClosure())
     $resources.Add([Microsoft.CodeAnalysis.ResourceDescription]::new(('RadioChatter.Audio.Beds.' + $_.Name), $bedProvider, $true))
