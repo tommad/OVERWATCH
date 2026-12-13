@@ -29,7 +29,7 @@ Use one OVERWATCH installation per game profile. A previous OVERWATCH or RadioCh
 
 ## NOMM
 
-Default catalog submission is pending. Use the manual steps above to play the GitHub release today.
+The catalog entry is awaiting maintainer review. Use the manual steps above to play the GitHub release today. [Catalog submission](https://github.com/KopterBuzz/NOMNOM/pull/597)
 
 ## Speech recognition and VR
 

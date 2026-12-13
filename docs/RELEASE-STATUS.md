@@ -8,7 +8,7 @@
 
 ## Verification
 
-The release checks covered local game startup, the bundled CPU speech path, the package layout in an isolated NOMM test, and the public GitHub download checksums. Default NOMM catalog submission and its live-catalog install test are pending. Physical NOVR, AMD GPU acceleration and a matched two-PC 1.0.0 gameplay pass are still open.
+The release checks covered local game startup, the bundled CPU speech path, the package layout in an isolated NOMM test, and the public GitHub download checksums. The NOMM entry has been submitted for review. Live-catalog installation testing follows publication. [Catalog submission](https://github.com/KopterBuzz/NOMNOM/pull/597) Physical NOVR, AMD GPU acceleration and a matched two-PC 1.0.0 gameplay pass are still open.
 
 ## Playtest in this order
 

@@ -49,7 +49,7 @@ Answer with your microphone, pick up a named assist, hear the handoff and work t
 3. **[Get your callsign and fly](docs/FIRST-FLIGHT.md).** Start on Tower, request your callsign, obtain departure clearance, then check in with Overwatch on Command.
 4. **[Listen and respond](docs/RADIO-AND-COMMANDS.md).** Use the actual callsign of the crew requesting help. Listen for acknowledgement and briefing before working the task.
 
-**NOMM catalog submission is pending.** The GitHub download and manual installation are available now.
+**Submitted to NOMNOM.** The catalog entry is awaiting maintainer review. The GitHub download and manual installation are available now. [Catalog submission](https://github.com/KopterBuzz/NOMNOM/pull/597)
 
 ## Know your callsign
 
