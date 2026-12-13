@@ -106,15 +106,6 @@ namespace RadioChatter.Comms
         private float _nextCriticalThreatAt;
 
         private readonly RadioConversation _radioConversation=new RadioConversation();
-        private LocalCommandInterpreter _commandInterpreter=new LocalCommandInterpreter();
-        private int _interpretAircraft,_interpretMission,_interpretFaction;
-        private float _interpretAt;
-        private VoiceStation _interpretStation;
-        private string _interpretPlayer,_interpretTower;
-        private bool _interpretPending;
-        private LocalRadioLlm _localLlm = new LocalRadioLlm();
-        private int _llmAircraft;
-        private float _llmRequestedAt;
         private float _lastAwacsConversationAt = -100f;
         private int _conversationAircraft;
         private readonly TowerReplyContext _towerReplyContext=new TowerReplyContext();
@@ -124,7 +115,6 @@ namespace RadioChatter.Comms
         public CommsDirector(Config config, IRadioOutput output, ManualLogSource log)
         {
             _config = config;
-            _commandInterpreter = new LocalCommandInterpreter((int)(config.InterpreterTimeoutSeconds.Value*1000));
             _output = output;
             _log = log;
             _phrases = new PhraseEngine(log);
@@ -323,27 +313,6 @@ namespace RadioChatter.Comms
             UpdateFriendlyFire(snapshot);
             UpdateNuclearBroadcasts(snapshot);
 
-            string interpretedCommand=_commandInterpreter.Take();
-            if(interpretedCommand!=null&&_interpretPending){
-                _interpretPending=false;
-                if(_config.LocalLlmEnabled.Value&&snapshot.Player.Valid&&!snapshot.Player.Destroyed&&!snapshot.Player.Ejected&&_interpretAircraft==snapshot.Player.AircraftInstanceId&&
-                    _interpretMission==snapshot.MissionInstanceId&&_interpretFaction==snapshot.LocalFactionInstanceId&&snapshot.Time>=_interpretAt&&snapshot.Time-_interpretAt<=_commandInterpreter.ResultWindowSeconds&&
-                    string.Equals(_interpretPlayer,_config.EffectivePlayerCallsign,System.StringComparison.OrdinalIgnoreCase)&&
-                    (_interpretStation!=VoiceStation.Tower||string.Equals(_interpretTower,InterpretationTowerKey(),System.StringComparison.OrdinalIgnoreCase))){
-                    _log.LogInfo("Local command interpretation: "+_commandInterpreter.Status+"; canonical=\""+interpretedCommand+"\"");
-                    if(interpretedCommand.Length>0)HandleVoiceCommand(snapshot,interpretedCommand,snapshot.Time,true);
-                    else if(_interpretStation==VoiceStation.Tower)QueueVoiceResponse(RadioRole.Tower,RadioEventType.VoiceCommandResponse,"say_again_tower",VoiceSlots(_config.EffectivePlayerCallsign),snapshot.Time);
-                    else QueueRecordedController("awacs_clarify_request","say_again",snapshot.Time);
-                }
-            }
-            string localReply = _localLlm.Take();
-            if (localReply != null && !_config.RecordedRepliesOnly.Value && _config.LocalLlmEnabled.Value && _llmAircraft == snapshot.Player.AircraftInstanceId &&
-                snapshot.Time - _llmRequestedAt <= 8f)
-            {
-                _log.LogInfo("Local radio brain: " + _localLlm.LastStatus);
-                QueueText(RadioRole.Awacs, RadioEventType.VoiceCommandResponse, localReply,
-                    snapshot.Time, VoiceResponsePriority, 7f, 0f, false, bypassStartupHold: true);
-            }
             LogSnapshot(snapshot);
             _startupGate.Begin(snapshot);
             if (DetectPlayerDestroyed(snapshot))
@@ -364,7 +333,18 @@ namespace RadioChatter.Comms
                 _config.EffectivePlayerCallsign + ", " + _config.AwacsCallsign.Value + ". " + taskUpdate, snapshot.Time, VoiceResponsePriority, 7f, 0f, false);
             string offer = _operations.UpdateOpportunity(snapshot, _config.EffectivePlayerCallsign, _config.AwacsCallsign.Value,
                 _config.StrikeOpportunities.Value && !_groundSupport.HasActiveTask && !_missionTask.Active);
-            if (offer != null) QueueText(RadioRole.Awacs, RadioEventType.StrikeOpportunity, offer, snapshot.Time, 40, 7f, 0f, false);
+            if (offer != null)
+            {
+                uint id = _operations.OfferedTarget;
+                int aircraft = snapshot.Player.AircraftInstanceId, mission = snapshot.MissionInstanceId;
+                if (QueueText(RadioRole.Awacs, RadioEventType.StrikeOpportunity, offer, snapshot.Time, 40, 7f, 0f, false))
+                    GroundSpeechPlayback.Plan(0, offer, new GroundSpeechReceipt
+                    {
+                        Valid = () => _experienceSnapshot != null && _experienceSnapshot.MissionInstanceId == mission &&
+                            _experienceSnapshot.Player.AircraftInstanceId == aircraft && _operations.OfferedTarget == id,
+                        OnFinished = () => _operations.MarkOfferHeard(id, aircraft, _experienceSnapshot.Time)
+                    });
+            }
             GPos strikePosition;
             if (_missionTask.Active){TacticalTaskVisual.Set(true, _missionTask.Position, _missionTask.Label, 1000);UpdateTaskMapCaption(snapshot);}
             else if (_operations.TryGetAcceptedPosition(out strikePosition)){TacticalTaskVisual.Set(true, strikePosition, "STRIKE TASK", 1000);TacticalTaskVisual.DescribeMap("Strike task",FormationKind.Generic);}
@@ -397,8 +377,6 @@ namespace RadioChatter.Comms
             bool stopOutput = _sessionActive;
             bool preserveLandingGreeting = preserveGroundSupport && _successfulAirportLanding;
             _sessionActive = false;
-            _commandInterpreter.Cancel();_interpretPending=false;
-            _localLlm = new LocalRadioLlm();
             RadioEventBus.Clear();
             ResetSession(preserveGroundSupport);
 
@@ -413,11 +391,9 @@ namespace RadioChatter.Comms
 
         private void SuspendForMissingPlayer()
         {
-            _commandInterpreter.Cancel();_interpretPending=false;
             FriendlyTacticalRegistry.Current.Active = false; TacticalTaskVisual.Clear();
             bool stopOutput = _sessionActive;
             _sessionActive = false;
-            _localLlm = new LocalRadioLlm();
             _queue.Clear();
             GroundSupportHud.Set(false, default(GPos), null);
 
@@ -554,7 +530,7 @@ namespace RadioChatter.Comms
                             MultiplayerRadioPolicy.VoiceScope(evt,snapshot) &&
                             snapshot.InMission && snapshot.Player.Valid)
                         {
-                            HandleVoiceCommand(snapshot, evt.Text, now,false,evt.SourceRadioNet);
+                            HandleMicrophoneCommand(snapshot, evt.Text, now, evt.SourceRadioNet, evt.SourceCapturedAt, evt.SourceSelectedContact);
                         }
                         break;
 
@@ -1030,12 +1006,12 @@ namespace RadioChatter.Comms
                     !(_towerProcedure.AircraftId == snapshot.Player.AircraftInstanceId &&
                       !_towerProcedure.Arrival && _towerProcedure.Stage == TowerProcedureStage.DepartureCleared))
                 {
-                    // A real takeoff still needs the check-in reminder when no departure was
-                    // requested (or the pilot departed from a hold). Do not invent a clearance.
-                    // Cleared departures retain their existing playback-gated tower handoff.
+                    // This real takeoff did not pass through DepartureCleared.
+                    // Send the recorded frequency handoff without inventing a clearance.
+                    QueueUntrackedDepartureHandoff(snapshot,home);
                     _airborneAnnounced = true;
                     _awaitingAwacsCheckIn = _config.RadioCommandsAvailable;
-                    _log.LogInfo("Post-takeoff Overwatch check-in reminder armed without a procedural departure handoff.");
+                    _log.LogInfo("Post-takeoff Overwatch check-in reminder armed after an untracked procedural departure.");
                 }
             }
         }
@@ -1201,14 +1177,13 @@ namespace RadioChatter.Comms
             QueueContact(snapshot, contact, RadioEventType.PictureUpdate, "awacs_picture", 30, 5f, _config.PictureIntervalSeconds.Value);
         }
 
-        private void HandleVoiceCommand(Snapshot snapshot, string transcript, float now, bool interpreted=false, RadioNet sourceNet=RadioNet.Auto)
+        private void HandleVoiceCommand(Snapshot snapshot, string transcript, float now, bool interpreted=false, RadioNet sourceNet=RadioNet.Auto,string commandSource=null)
         {
             string text = transcript == null ? string.Empty : transcript.Trim();
             if (!SpeechTranscriptFilter.HasWords(text))
                 return;
 
             if(HandlePlayerClearance(snapshot,text,sourceNet))return;
-            if(!interpreted){_commandInterpreter.Cancel();_commandInterpreter=new LocalCommandInterpreter((int)(_config.InterpreterTimeoutSeconds.Value*1000));_interpretPending=false;}
             string rawTranscript=text;text=RadioConversation.RepairWording(text);var recoveryTargets=new List<string>();_groundSupport.AddRecognitionTargets(recoveryTargets);
             if(_naval!=null)foreach(var ship in _naval.Ships)if(!ship.Closed&&!ship.Resolved&&(ship.Pending||ship.Accepted))recoveryTargets.Add(ship.Callsign);
             text=RadioTranscriptRecovery.Correct(text,_config.EffectivePlayerCallsign,recoveryTargets,out string recoveryReason);
@@ -1241,12 +1216,12 @@ namespace RadioChatter.Comms
             text=RadioConversation.IdentifyAssist(text,_config.EffectivePlayerCallsign);
             if(_towerReplyContext.TryResolve(ref intent,text,snapshot.Player.AircraftInstanceId,now))
                 _log.LogInfo("Tower readiness follow-up matched the active approach exchange.");
-            bool casualConversation=intent.Kind==VoiceIntentKind.Unknown&&intent.StationAddressed&&intent.Station==VoiceStation.Awacs&&LocalRadioLlm.Casual(text);
+            bool casualConversation=intent.Kind==VoiceIntentKind.Unknown&&intent.StationAddressed&&intent.Station==VoiceStation.Awacs&&RadioConversation.Casual(text);
             if(casualConversation){intent.Callsign=_config.EffectivePlayerCallsign;intent.CallsignSpoken=VoiceIntentParser.ContainsSpokenCallsign(text,_config.EffectivePlayerCallsign);}
             if(MultiplayerRadio.InterceptCommand(text,_config.EffectivePlayerCallsign))return;
             RadioNetPanel.Addressed(intent.Station);
             string callsign = string.IsNullOrEmpty(intent.Callsign) ? _config.EffectivePlayerCallsign : intent.Callsign;
-            _log.LogInfo($"Voice command: \"{text}\" -> {intent.Kind} ({intent.Station}, callsign \"{callsign}\"); route={(interpreted?"context-model":"direct-parser")}");
+            _log.LogInfo($"Voice command: \"{text}\" -> {intent.Kind} ({intent.Station}, callsign \"{callsign}\"); route={commandSource??(interpreted?"validated-command":"direct-parser")}");
 
             if (text.Length > 0 && _config.VoiceShowRecognizedText.Value)
                 _output.ShowSubtitle(RadioRole.Player, text, 4f);
@@ -1263,7 +1238,18 @@ namespace RadioChatter.Comms
                 QueueText(RadioRole.Awacs, RadioEventType.VoiceCommandResponse, opportunityReply, now, VoiceResponsePriority, 7f, 0f, false, bypassStartupHold: true);
                 return;
             }
-            if(HandleNavalResupply(snapshot,text,intent))return;
+            bool namedTrack = commandSource=="deterministic-speech" && intent.Kind==VoiceIntentKind.RequestVector &&
+                DeterministicRadio.NamesTrack(text);
+            if (commandSource == "deterministic-speech" && intent.Kind == VoiceIntentKind.RequestVector &&
+                SpeechText.IndexOfWord(SpeechText.Normalize(text), "vector to my selected contact") >= 0)
+            {
+                if (SelectedContactUnchanged(snapshot, snapshot.SelectedTarget.Id) && !IsKnownDestroyed(snapshot.SelectedTarget.Id))
+                    QueueContact(snapshot, snapshot.SelectedTarget, RadioEventType.VectorToTarget, "awacs_vector", VoiceResponsePriority,
+                        5f, 0f, force: true, callsignOverride: callsign);
+                else QueueVoiceResponse(RadioRole.Awacs, RadioEventType.VoiceCommandResponse, "awacs_no_target", VoiceSlots(callsign), now);
+                return;
+            }
+            if(intent.Kind!=VoiceIntentKind.RequestAssignedAssistVector&&!namedTrack&&HandleNavalResupply(snapshot,text,intent))return;
             if(intent.Station!=VoiceStation.Tower&&_naval!=null&&_naval.Handle(text,_config.EffectivePlayerCallsign))return;
             
             // Ground traffic is addressed directly rather than through Tower/AWACS format.
@@ -1273,8 +1259,6 @@ namespace RadioChatter.Comms
                 _groundSupport.TryHandleTransmission(snapshot, text, now))
             {
                 if(VoiceIntentParser.IsGroundSupportAcceptance(text)&&VoiceIntentParser.ContainsSpokenCallsign(text,_config.EffectivePlayerCallsign)){_naval?.ReleaseForSwitch();ResetMissionRoleToGeneral("named assist accepted",now,true);}
-                // A concrete support response supersedes any older generated answer.
-                _localLlm=new LocalRadioLlm();_llmRequestedAt=float.NegativeInfinity;_llmAircraft=0;
                 CancelTransmissions(RadioEventType.VoiceCommandResponse);
                 return;
             }
@@ -1352,11 +1336,19 @@ namespace RadioChatter.Comms
                     RespondPicture(snapshot, now, callsign);
                     break;
                 case VoiceIntentKind.RequestVector:
+                    if (namedTrack)
+                    {
+                        RespondNamedTrack(snapshot,text,now,callsign);
+                        break;
+                    }
                     if (!_groundSupport.TryRespondNamedVector(snapshot, text, now, callsign))
                         RespondVector(snapshot, now, callsign);
                     break;
                 case VoiceIntentKind.RequestVectorGroundSupport:
                     _groundSupport.RespondVector(snapshot, text, now, callsign);
+                    break;
+                case VoiceIntentKind.RequestAssignedAssistVector:
+                    if (intent.Station == VoiceStation.Awacs) RespondAssignedAssistVector(snapshot, callsign);
                     break;
                 case VoiceIntentKind.RequestVectorObjective:
                     RespondVectorObjective(snapshot, now, callsign, intent.ObjectiveQuery);
@@ -1412,29 +1404,12 @@ namespace RadioChatter.Comms
                             bypassStartupHold:true,recordedVoice:RadioChatter.Audio.VoicePoolPolicy.Prefix+courtesy.Voice);
                         break;
                     }
-                    if(!interpreted&&_config.LocalLlmEnabled.Value&&intent.StationAddressed){
-                        RememberInterpretationContext(snapshot,intent.Station,now);
-                        _commandInterpreter.Start(text,_config.EffectivePlayerCallsign,intent.Station,recoveryTargets.ToArray(),"aircraft="+(snapshot.Player.Grounded?"on ground":"airborne")+"; check-in expected="+_awaitingAwacsCheckIn+"; active assignment="+(_groundSupport.HasActiveTask||_missionTask.Active||_naval!=null&&_naval.ActiveTask));
-                        _log.LogInfo("Local command interpretation requested; station="+intent.Station);break;
-                    }
                     if (intent.Station == VoiceStation.Tower)
                         QueueVoiceResponse(RadioRole.Tower, RadioEventType.VoiceCommandResponse, "say_again_tower", VoiceSlots(callsign), now);
                     else
                         QueueVoiceResponse(RadioRole.Awacs, RadioEventType.VoiceCommandResponse, "say_again_awacs", VoiceSlots(callsign), now);
                     break;
             }
-        }
-
-        private static string InterpretationTowerKey()
-        {
-            if(RadioNetPanel.TowerStation=="Carrier Control")return "Carrier Control";
-            return TowerControlWorld.Available?TowerControlWorld.Current?.Key:RadioNetPanel.TowerStation;
-        }
-        private void RememberInterpretationContext(Snapshot snapshot,VoiceStation station,float now)
-        {
-            _interpretAircraft=snapshot.Player.AircraftInstanceId;_interpretMission=snapshot.MissionInstanceId;_interpretFaction=snapshot.LocalFactionInstanceId;
-            _interpretAt=now;_interpretStation=station;_interpretPending=true;
-            _interpretPlayer=_config.EffectivePlayerCallsign;_interpretTower=station==VoiceStation.Tower?InterpretationTowerKey():null;
         }
 
         private void RespondRepeatLast(VoiceStation requestedStation, float now, string callsign)
@@ -1444,7 +1419,9 @@ namespace RadioChatter.Comms
                 : VoiceStation.Awacs;
             RadioRole role = station == VoiceStation.Tower ? RadioRole.Tower : RadioRole.Awacs;
 
-            if (_stationTransmissionHistory.TryGet(station, out string previousText))
+            string controller = station == VoiceStation.Tower ? RadioNetPanel.TowerStation : _config.AwacsCallsign.Value;
+            if (_stationTransmissionHistory.CanResolveFollowup(station, controller, now, now) &&
+                _stationTransmissionHistory.TryGet(station, out string previousText))
             {
                 QueueText(role, RadioEventType.VoiceCommandResponse, previousText,
                     now, VoiceResponsePriority, 4f, 0f, false,
@@ -1491,8 +1468,6 @@ namespace RadioChatter.Comms
 
             _resupplyTask.Clear();
             _operations.ClearTask();
-            // A deterministic mission request must not be followed by an old LLM answer.
-            _llmAircraft=0;
             ClearMissionCas();
             if (_missionTask.TryAssign(snapshot, role, callsign, _config.AwacsCallsign.Value, out string taskReply, _mapTaskTarget, _mapTaskTargets))
             {
@@ -1635,7 +1610,7 @@ namespace RadioChatter.Comms
         {
             if(MultiplayerRadio.Active&&!PlayerRadioIdentity.Delivered||_localClearance.Needs(_sharedSnapshot)&&_sharedSnapshot.Player.Valid&&_sharedSnapshot.Player.Grounded){
                 var world=_sharedSnapshot;
-                if(world!=null&&world.Player.Valid&&TryGetHomeBase(world,out var home,out var distance)&&distance<35000&&_output is IClearancePromptOutput prompt)prompt.ShowClearancePrompt(TowerRadioNames.Spoken(home.Name),world.Player.Grounded&&LocalDepartureController(world,out _));
+                if(world!=null&&world.Player.Valid&&TryGetHomeBase(world,out var home,out var distance)&&distance<35000&&_output is IClearancePromptOutput prompt)prompt.ShowClearancePrompt(TowerRadioNames.Spoken(PlayerClearanceRequest.Station(home)),world.Player.Grounded&&(home.IsCarrier||LocalDepartureController(world,out _)));
                 else _output.ClearAwacsCheckInPrompt();
                 return;
             }
@@ -2189,11 +2164,11 @@ namespace RadioChatter.Comms
                     _output.Transmit(transmission.Role, transmission.Type, transmission.Text, transmission.DisplaySeconds);
                 if (transmission.Role == RadioRole.Tower)
                 {
-                    _stationTransmissionHistory.Record(VoiceStation.Tower, transmission.Text);
+                    _stationTransmissionHistory.Record(VoiceStation.Tower, transmission.Text, now, RadioNetPanel.TowerStation);
                     _towerAcknowledgement.Observe(transmission.Type,transmission.Text,_aircraftInstanceId,_config.EffectivePlayerCallsign,now);
                 }
                 else if (transmission.Role == RadioRole.Awacs)
-                    _stationTransmissionHistory.Record(VoiceStation.Awacs, transmission.Text);
+                    _stationTransmissionHistory.Record(VoiceStation.Awacs, transmission.Text, now, _config.AwacsCallsign.Value);
                 if (transmission.Type == RadioEventType.GroundSupportHail)
                     _groundSupport.StartHailCooldown(now);
                 transmitted++;
@@ -2370,6 +2345,7 @@ namespace RadioChatter.Comms
             _towerReplyContext.Clear();
             _towerAcknowledgement.Clear();
             ResetApproachControl();
+            _departureConfirmation = default;
             _towerProcedure.Reset();MultiplayerRadio.ReleaseTowerTraffic();_towerQueuePosition=_towerQueueAhead=_towerQueueActualPosition=_towerQueueActualAhead=0;_towerQueueAnnounced=-999;_towerPermit=null;
             _deckPad.Reset();
             ResetEmergencyArrival();ResetPlayerExperience();
@@ -2377,7 +2353,6 @@ namespace RadioChatter.Comms
             if (aircraftInstanceId == 0) _operations.Reset();
             _criticalThreatTimes.Clear();
             _nextCriticalThreatAt = 0;
-            _localLlm = new LocalRadioLlm();
             _aircraftInstanceId = aircraftInstanceId;
             // Dedup/cooldown logs are per-sortie state: a respawned player should hear the
             // standard calls again, and clearing here (not just in ResetSession) keeps

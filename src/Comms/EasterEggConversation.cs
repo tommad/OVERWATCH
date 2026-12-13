@@ -27,6 +27,35 @@ namespace RadioChatter.Comms {
             if(key==null)return;var follow=new EasterTurn(key,true);
             if(step+1<turns.Count&&turns[step+1].Overwatch)turns[step+1]=follow;else turns.Insert(step+1,follow);
         }
+        internal static bool PriorityBroadcast(RadioEventType type)
+        {
+            switch(type)
+            {
+                case RadioEventType.EasterEggIntro:
+                case RadioEventType.EasterEggLossBurst:
+                case RadioEventType.EasterEggChatter:
+                case RadioEventType.EasterEggControl:
+                case RadioEventType.EasterEggEmergency:
+                case RadioEventType.EasterEggEvent:
+                    return true;
+                default: return false;
+            }
+        }
+        internal static bool IntroCanInterrupt(RadioRole role,RadioEventType type,int priority)
+        {
+            if(priority>=3 || RadioRoles.IsPlayerRole(role) || role==RadioRole.Player || role==RadioRole.System || role==RadioRole.Tower)return false;
+            switch(type)
+            {
+                case RadioEventType.GroundSupportHail:
+                case RadioEventType.GroundSupportLead:
+                case RadioEventType.SupportCoordination:
+                case RadioEventType.CounterBatteryOffer:
+                case RadioEventType.NavalRequest:
+                case RadioEventType.NavalCoordination:
+                    return false;
+                default: return true;
+            }
+        }
         internal static bool OperationalWait(TransmissionQueue queue){for(int i=0;i<queue.Count;i++)if(queue[i].Channel==RadioNet.Command&&queue[i].Priority>=CommsDirector.VoiceResponsePriority)return true;return false;}
     }
 }

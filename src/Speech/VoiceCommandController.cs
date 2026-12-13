@@ -34,6 +34,8 @@ namespace RadioChatter.Speech
         private readonly RadioPttState _ptt=new RadioPttState();
         public RadioNet TransmitNet=>_ptt.Net;
         private int _captureAircraft,_captureMission,_captureFaction;
+        private float _captureMissionTime;
+        private uint _captureSelectedContact;
         private bool _micWarningLogged;
         private GUIStyle _style;
 
@@ -137,7 +139,9 @@ namespace RadioChatter.Speech
                 }
 
                 var snapshot=RadioRuntime.RecognitionSnapshot;_captureAircraft=snapshot==null?0:snapshot.Player.AircraftInstanceId;_captureMission=snapshot==null?0:snapshot.MissionInstanceId;_captureFaction=snapshot==null?0:snapshot.LocalFactionInstanceId;
-                _recognizeCapture=_config.VoiceCommandsEnabled.Value&&!_transcribing&&!_ptt.AirOverride;
+                _captureMissionTime = snapshot?.Time ?? float.NaN;
+                _captureSelectedContact = snapshot != null && snapshot.HasSelectedTarget ? snapshot.SelectedTarget.Id : 0;
+                _recognizeCapture=_config.VoiceCommandsEnabled.Value&&!_transcribing&&!_ptt.AirOverride&&_ptt.Net!=RadioNet.Air;
                 _recording = true;
                 _recordStartedAt = Time.unscaledTime;
                 RadioChatter.Audio.MpVoiceCapture.Begin(_ptt.Net);
@@ -220,10 +224,12 @@ namespace RadioChatter.Speech
             RadioNet capturedNet=_ptt.Net;
             _transcribing = true;RadioInputHealth.Busy=true;RadioInputHealth.Error=null;
             int aircraft=_captureAircraft,mission=_captureMission,faction=_captureFaction;
-            Task.Run(() => TranscribeAndDispatch(url, frames, frequency, channels, prompt,aircraft,mission,faction,capturedNet));
+            float capturedAt = _captureMissionTime;
+            uint selectedContact = _captureSelectedContact;
+            Task.Run(() => TranscribeAndDispatch(url, frames, frequency, channels, prompt,aircraft,mission,faction,capturedNet,capturedAt,selectedContact));
         }
 
-        private void TranscribeAndDispatch(string url, float[] frames, int frequency, int channels, string prompt,int aircraft,int mission,int faction,RadioNet capturedNet)
+        private void TranscribeAndDispatch(string url, float[] frames, int frequency, int channels, string prompt,int aircraft,int mission,int faction,RadioNet capturedNet,float capturedAt,uint selectedContact)
         {
             var timer=System.Diagnostics.Stopwatch.StartNew();
             try
@@ -241,6 +247,8 @@ namespace RadioChatter.Speech
                 RadioEventBus.Enqueue(new RadioEvent
                 {
                     Type = RadioEventType.PlayerVoiceCommand,PlayerAircraftInstanceId=aircraft,SourceMissionInstanceId=mission,SourceFactionInstanceId=faction,SourceRadioNet=capturedNet,
+                    SourceCapturedAt = capturedAt,
+                    SourceSelectedContact = selectedContact,
                     Text = transcript.Trim()
                 });
             }
@@ -261,7 +269,8 @@ namespace RadioChatter.Speech
         {
             // Build on the main thread, then pass only this immutable string to STT.
             return SpeechRecognitionVocabulary.BuildWithPriority(_config.EffectivePlayerCallsign,_config.AwacsCallsign.Value,
-                RadioRuntime.RecognitionSnapshot,id=>FriendlyTacticalRegistry.Current.UnitCallsign(id),RadioSpeechContext.Targets(RadioRuntime.RecognitionSnapshot));
+                RadioRuntime.RecognitionSnapshot,id=>FriendlyTacticalRegistry.Current.UnitCallsign(id),RadioSpeechContext.Targets(RadioRuntime.RecognitionSnapshot),
+                _ptt.Net==RadioNet.Tower?RadioNetPanel.TowerDisplay:null);
         }
 
         private static string PostTranscribe(string url, byte[] wav, string prompt)

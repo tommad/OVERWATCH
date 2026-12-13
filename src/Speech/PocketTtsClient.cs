@@ -11,7 +11,7 @@ namespace RadioChatter.Speech
     {
         internal const string OverlordVoiceId = "__overlord_local__";
         internal const string PoolPrefix = "__radio_pool__:";
-        internal static bool IsLocalVoice(string voice) => voice == OverlordVoiceId || (voice != null && voice.StartsWith(PoolPrefix, StringComparison.Ordinal));
+        internal static bool IsLocalVoice(string voice) => voice == OverlordVoiceId || voice == Audio.TerminalRadioBurst.CameoVoice || (voice != null && voice.StartsWith(PoolPrefix, StringComparison.Ordinal));
         private readonly Config _config;
         private readonly object _gate = new object();
         private readonly DecodedAudioCache _cache = new DecodedAudioCache();
@@ -65,6 +65,7 @@ namespace RadioChatter.Speech
 
         public bool IsPrepared(string voice, string text)
         {
+            if (voice == Audio.TerminalRadioBurst.CameoVoice) return true;
             if (!IsLocalVoice(voice)) return false;
             string name = voice == OverlordVoiceId ? "overlord" : voice.Substring(PoolPrefix.Length);
             if (name.EndsWith("~hes", StringComparison.Ordinal)) name = name.Substring(0,name.Length-4);
@@ -73,6 +74,7 @@ namespace RadioChatter.Speech
 
         private ClipData PostSpeak(string voice, string text, bool allowHolding)
         {
+            if (voice == Audio.TerminalRadioBurst.CameoVoice) return Audio.TerminalRadioBurst.CameoClip();
             if (IsLocalVoice(voice))
             {
                 string name = voice == OverlordVoiceId ? "overlord" : voice.Substring(PoolPrefix.Length);

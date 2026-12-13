@@ -23,7 +23,7 @@ namespace RadioChatter.Audio
             if(type==RadioEventType.FriendlyFireGround)return ground;
             if(FriendlyFireTypes.Speech(type))return awacs;
             if (role == RadioRole.Game && (type == RadioEventType.EasterEggChatter || type == RadioEventType.EasterEggControl ||
-                type == RadioEventType.EasterEggEvent || type == RadioEventType.EasterEggEmergency)) return awacs;
+                type == RadioEventType.EasterEggEvent || type == RadioEventType.EasterEggEmergency || type == RadioEventType.EasterEggIntro)) return awacs;
             if(role==RadioRole.Game&&(type==RadioEventType.NavalSupportAcknowledged||type==RadioEventType.NavalContact||type==RadioEventType.NavalRequest||type==RadioEventType.NavalReply||type==RadioEventType.NavalWarning||type==RadioEventType.NavalBrace||type==RadioEventType.NavalDamage||type==RadioEventType.NavalSinking||type==RadioEventType.NavalIntercom||type==RadioEventType.FriendlyPilotRtb))return awacs;
             if (role == RadioRole.Game && (type == RadioEventType.BrokenArrowCall || type == RadioEventType.GroundRoutineChatter || type == RadioEventType.GroundSupportLead || type == RadioEventType.GroundSupportHail ||
                 type == RadioEventType.GroundSupportAcknowledged || type == RadioEventType.GroundSupportCompleted ||

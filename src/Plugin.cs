@@ -15,7 +15,7 @@ namespace RadioChatter
     {
         public const string Guid = "com.lnenad.radiochatter";
         public const string Name = "RadioChatter";
-        public const string Version = "0.1.9.155";
+        public const string Version = "1.0.0";
 
         internal static ManualLogSource Log;
         internal static Config Cfg;
@@ -27,6 +27,7 @@ namespace RadioChatter
         private VoiceCommandController _voice;
         private bool _firstFrame;
         private ContentSetup _setup;private bool _runtimeReady;
+        private readonly FirstRunWelcome _welcome = new FirstRunWelcome();
 
         private void Awake()
         {
@@ -40,6 +41,7 @@ namespace RadioChatter
 
         private void StartRadio()
         {
+            NvidiaSpeechAddon.Initialize(Cfg, _setup.IsManaged, _setup.VerifiedNvidiaPath);
             _harmony = new Harmony(Guid);
             _harmony.PatchAll(typeof(KillDisplayPatch).Assembly);
             var settingsHooks=Harmony.GetPatchInfo(AccessTools.Method(typeof(SettingsMenu),"OpenMenu"));
@@ -65,6 +67,8 @@ namespace RadioChatter
             if(!_firstFrame){_firstFrame=true;Log.LogInfo("OVERWATCH menu lifecycle ready; first frame.");}
             if(!_runtimeReady){_setup?.Tick();if(_setup!=null&&_setup.Ready)StartRadio();return;}
             RadioRuntime.Tick();
+            NvidiaSpeechAddon.Current?.Tick();
+            _welcome.Tick(Cfg,RadioRuntime.RecognitionSnapshot);
         }
 
         private void OnGUI()
@@ -86,6 +90,8 @@ namespace RadioChatter
                 _harmony = null;
             }
 
+            _welcome.Dispose();
+            NvidiaSpeechAddon.Current?.Dispose();
             _setup?.Dispose();
             if(_runtimeReady)RadioRuntime.Shutdown();
             if(_sessionLog!=null){BepInEx.Logging.Logger.Listeners.Remove(_sessionLog);_sessionLog.Dispose();_sessionLog=null;}
@@ -106,6 +112,8 @@ namespace RadioChatter
         public readonly ConfigEntry<KeyboardShortcut> QuickRadioOpen,QuickRadioPrevious,QuickRadioNext,QuickRadioUp,QuickRadioDown,QuickRadioConfirm,QuickRadioCancel;
         // General
         public readonly ConfigEntry<string> ContentDirectory;
+        internal readonly ConfigEntry<bool> FirstRunWelcomeSeen;
+        internal readonly ConfigEntry<bool> NvidiaSpeechEnabled;
         public readonly ConfigEntry<bool> MultiplayerClientRadio;
         public readonly ConfigEntry<bool> MultiplayerSync,MultiplayerVoice;
         public readonly ConfigEntry<bool> Enabled;
@@ -202,11 +210,7 @@ namespace RadioChatter
         public readonly ConfigEntry<bool> UrgentGroundSupportOnly;
         public readonly ConfigEntry<bool> GroundSupportMapHighlight;
         public readonly ConfigEntry<float> GroundSupportMarkerRadiusM;
-        public readonly ConfigEntry<bool> LocalLlmEnabled;
-        public readonly ConfigEntry<InterpreterHardwareMode> InterpreterHardware;
-        public readonly ConfigEntry<int> InterpreterTimeoutSeconds;
         public readonly ConfigEntry<bool> RecordedRepliesOnly;
-        public readonly ConfigEntry<string> LocalLlmProvider;
         public readonly ConfigEntry<bool> StrikeOpportunities;
         public readonly ConfigEntry<float> GroundCombatAmbienceBoost;
         public readonly ConfigEntry<bool> GroundSupportHudMarker;
@@ -237,6 +241,8 @@ namespace RadioChatter
         public Config(ConfigFile f)
         {
             _file=f;
+            FirstRunWelcomeSeen = f.Bind("Onboarding", "WelcomeSeen", false, "Whether the first-run welcome has been dismissed.");
+            NvidiaSpeechEnabled = f.Bind("VoiceCommands", "UseNvidiaSpeechAddon", true, "Use the verified optional NVIDIA speech model when installed. Restart the game after changing this.");
             ContentDirectory=f.Bind("Installation","DataDirectory",System.IO.Path.GetFullPath(System.IO.Path.Combine(BepInEx.Paths.GameRootPath,"OVERWATCH-Data")),"Persistent radio data folder. NOMM code updates reuse it. Remove it separately if you want to reclaim downloaded files.");
             MonitoredRadioLevel=f.Bind("RadioNets","MonitoredLevel",.35f,new ConfigDescription("Level of other monitored channels while your selected channel is speaking. They return to full volume during silence.",new AcceptableValueRange<float>(0f,1f)));
             RadioReceiveMix.MonitoredGain=MonitoredRadioLevel.Value;
@@ -262,11 +268,7 @@ namespace RadioChatter
             GroundSupportHudMarker = f.Bind("Callouts", "GroundSupportHudMarker", true, "Blue navigation brackets for the accepted support group. Does not select a weapon target.");
             GroundCombatAmbience = f.Bind("Radio", "GroundCombatAmbience", 0.18f, new ConfigDescription("Background gunfire and distant explosions on support requests; zero disables.", new AcceptableValueRange<float>(0f, 0.5f)));
             CriticalContactsOnly = f.Bind("Callouts", "CriticalContactsOnly", true, "Suppress ordinary new-contact announcements. Report observed hostile missile launches against friendly airbases and nuclear attacks instead.");
-            LocalLlmProvider = f.Bind("Voice", "LocalLlmProvider", "Local", new ConfigDescription("Local uses port 5080; Groq uses the optional free-plan relay on port 5081. Voices remain local.", new AcceptableValueList<string>("Local", "Groq")));
             RecordedRepliesOnly=f.Bind("Voice","RecordedRepliesOnly",true,"Use recorded radio voices only; never synthesize an unrecorded controller response.");
-            LocalLlmEnabled = f.Bind("Voice", "LocalLlmEnabled", true, "Use the local model to interpret unclear commands. Replies remain recorded; no paid API calls.");
-            InterpreterHardware = f.Bind("Voice", "InterpreterHardware", InterpreterHardwareMode.Auto, "Auto uses CPU on non-NVIDIA or lower-memory graphics cards. CPU uses the bundled compact interpreter; Nvidia uses the larger existing model. Restarting an owned interpreter applies this setting.");
-            InterpreterTimeoutSeconds = f.Bind("Voice", "InterpreterTimeoutSeconds", 6, new ConfigDescription("Maximum local interpretation time. Direct radio requests do not wait for the interpreter.",new AcceptableValueRange<int>(1,15)));
             MultiplayerSync=f.Bind("Multiplayer","SynchronizeRadio",true,"Synchronize friendly radio, callsigns and support-task ownership with an OVERWATCH host. Discovery uses one native team-chat capability check; custom packets are sent only to confirmed modded peers.");
             MultiplayerVoice=f.Bind("Multiplayer","PlayerRadioVoice",true,"Send microphone audio to friendly OVERWATCH peers only while holding the existing push-to-talk control. Uses the selected channel; local tower traffic is station scoped.");
             MultiplayerClientRadio = f.Bind("Multiplayer", "ExperimentalClientRadio", false, "Experimental private client-side radio over replicated game state. Does not synchronize support assignments, shared callsigns or chatter with the host. Enable only for the multiplayer compatibility playtest.");
@@ -298,7 +300,7 @@ namespace RadioChatter
             MapTaskBoardEnabled = f.Bind("HUD", "MapTaskBoard", true, "Add a TASK page to an unused native map-side MFD button. Lists current help calls and observed Overwatch target opportunities.");
             PollIntervalSeconds = f.Bind("General", "PollIntervalSeconds", 0.5f,
                 new ConfigDescription("Game-state polling interval.", new AcceptableValueRange<float>(0.1f, 2f)));
-            SidecarStatusDisplay = f.Bind("General", "SidecarStatusDisplay", true, "Show persistent recording, recognition, interpreter, microphone and radio-panel readiness in the bottom-right corner. Loading is distinct from failure; ready remains visible.");
+            SidecarStatusDisplay = f.Bind("General", "SidecarStatusDisplay", true, "Show persistent recording, recognition, microphone and radio-panel readiness in the bottom-right corner. Loading is distinct from failure; ready remains visible.");
 
             SidecarUrl = f.Bind("Sidecar", "Url", "http://127.0.0.1:5075", "Base URL of the Pocket TTS sidecar.");
             AutoStartSidecar = f.Bind("Sidecar", "AutoStartSidecar", true, "Launch the Pocket TTS sidecar automatically if /health is down.");
@@ -462,6 +464,7 @@ namespace RadioChatter
         }
     }
 }
+
 
 
 

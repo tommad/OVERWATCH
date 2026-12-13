@@ -26,7 +26,7 @@ namespace RadioChatter.Audio
         // Null retains the original effect path. Bypass is marked prepared too.
         internal System.Func<RadioChatter.Speech.ClipData, RadioChatter.Speech.ClipData> CaptureWorker(
             RadioChatter.Comms.RadioRole role, RadioChatter.Comms.RadioEventType type)
-        { bool terminal=type==RadioChatter.Comms.RadioEventType.TowerImpact||type==RadioChatter.Comms.RadioEventType.TowerNuclearPanic;return CaptureWorkerCore(role,type,type!=RadioChatter.Comms.RadioEventType.TowerImpact,!terminal); }
+        { if(type==RadioChatter.Comms.RadioEventType.EasterEggLossBurst)return CaptureTerminalWorker();bool terminal=type==RadioChatter.Comms.RadioEventType.TowerImpact||type==RadioChatter.Comms.RadioEventType.TowerNuclearPanic;return CaptureWorkerCore(role,type,type!=RadioChatter.Comms.RadioEventType.TowerImpact,!terminal); }
         internal System.Func<RadioChatter.Speech.ClipData, RadioChatter.Speech.ClipData> CaptureTerminalWorker()
         { return CaptureWorkerCore(RadioChatter.Comms.RadioRole.Game,RadioChatter.Comms.RadioEventType.GroundSupportHail,false,false); }
         private System.Func<RadioChatter.Speech.ClipData, RadioChatter.Speech.ClipData> CaptureWorkerCore(

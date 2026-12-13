@@ -5,7 +5,7 @@ namespace RadioChatter.Comms{
  internal static class TaskCancelPolicy{
   internal static bool Matches(string text){
    string n=SpeechText.Normalize(text);
-   if(LocalCommandInterpreter.QuestionOrReport(n))return false;
+   if(RadioConversation.QuestionOrReport(n))return false;
    if(Regex.IsMatch(n,@"\b(do not|don t|dont|never)\s+(cancel|abort|terminate|drop)\b"))return false;
    return Regex.IsMatch(n,@"\b(cancel|abort|terminate|drop)\s+(?:(?:my|the|current|active|assigned|this|that)\s+)*(?:(?:cas|cap|sead|strike|maritime strike|search and destroy)\s+)?(?:task|tasking|assignment|mission|assist|support task|counter battery|counterbattery|broken arrow)\b");
   }
@@ -32,7 +32,6 @@ namespace RadioChatter.Comms{
    bool existed=_resupplyTask.Active||_missionTask.Active||_flightMissionRole!=FlightMissionRole.None;
    existed=_groundSupport.CancelPlayerTask(now)||existed;
    ResetMissionRoleToGeneral("player cancelled task",now,true);
-   _localLlm=new LocalRadioLlm();_llmRequestedAt=float.NegativeInfinity;_llmAircraft=0;
    foreach(var type in new[]{RadioEventType.VoiceCommandResponse,RadioEventType.CasBriefing,RadioEventType.CasProgress,RadioEventType.CasSupportComplete,RadioEventType.VectorToTarget})CancelTransmissions(type);
    Queue(RadioRole.Awacs,RadioEventType.VoiceCommandResponse,existed?"task_cancelled":"awacs_no_objective",VoiceSlots(callsign),now,VoiceResponsePriority,5f,0f,false,bypassStartupHold:true);
   }

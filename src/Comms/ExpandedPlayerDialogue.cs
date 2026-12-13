@@ -7,16 +7,19 @@ using RadioChatter.Speech;
 namespace RadioChatter.Comms {
     internal static class ExpandedDialoguePolicy {
         internal static string Help(string text){string n=SpeechText.Normalize(text);
-            if(Regex.IsMatch(n,@"\b(how (?:do|can|should) i|what (?:can|should|do) i say|what (?:commands|requests) (?:can|do)|radio help|help (?:with|using) (?:the )?radio)\b")){
-                if(Regex.IsMatch(n,@"\b(assist|help (?:a |the )?unit|support request|accept|switch|change task|cancel)\b"))return "dialogue/help-assist";
-                if(Regex.IsMatch(n,@"\b(channels?|monitors?|frequency|frequencies|nets?)\b"))return "dialogue/help-radio";
-                if(Regex.IsMatch(n,@"\b(tower|takeoff|take off|departure|landing|callsign)\b"))return "dialogue/help-tower";
-                if(Regex.IsMatch(n,@"\b(repeat|briefing|recap|task details)\b"))return "dialogue/help-repeat";
+            if(Regex.IsMatch(n,@"\b(how (?:do|can|should|am) i|(?:can|could) you explain|what (?:can|should|do) i say|what (?:commands|requests) (?:can|do)|what (?:s|is) the (?:cancel command|correct clearance call|phrase for)|what command repeats|what s the phrase to hear|which words do i use|radio help|help (?:with|using) (?:the )?radio)\b")){
+                if(Regex.IsMatch(n,@"\b(assists?|assistance|help (?:a |the )?unit|support request|accept(?:ing)?|decline|switch|change tasks?|cancel)\b"))return "dialogue/help-assist";
+                if(Regex.IsMatch(n,@"\b(channels?|monitor(?:s|ing)?|frequency|frequencies|nets?|radio controls)\b"))return "dialogue/help-radio";
+                if(Regex.IsMatch(n,@"\b(tower|approach|takeoff|take off|departure|land(?:ing)?|callsign|clearance)\b"))return "dialogue/help-tower";
+                if(Regex.IsMatch(n,@"\b(repeat(?:s)?|brief(?:ing)?|recap|task details|last (?:instruction|message))\b|\b(?:hear|get)\b.*\btargets?\b.*\bagain\b"))return "dialogue/help-repeat";
                 return "dialogue/help";
-            }return null;
+            }
+            if(Regex.IsMatch(n,@"\b(?:(?:what|which) (?:radio )?(?:channel|frequency|net) is (?:overwatch|tower|approach) on|where do i talk to (?:overwatch|tower))\b"))return "dialogue/help-radio";
+            return null;
         }
+        internal static bool CancellationHelp(string text)=>Regex.IsMatch(SpeechText.Normalize(text),@"\b(cancel|change tasks?)\b");
         internal static bool Greeting(string text)=>Regex.IsMatch(SpeechText.Normalize(text),@"\b(good morning|good evening|good afternoon|how are you|how s it going|what s up)\b")&&!Regex.IsMatch(SpeechText.Normalize(text),@"\b(mayday|emergency|missile|hit|fire|request|assist|support|inbound|takeoff|landing)\b");
-        internal static bool Banter(string text)=>Regex.IsMatch(SpeechText.Normalize(text),@"\b(go fuck yourself|fuck you)\b")&&!Regex.IsMatch(SpeechText.Normalize(text),@"\b(mayday|emergency|missile|hit|fire|request|assist|support|inbound|help)\b");
+        internal static bool Banter(string text)=>Regex.IsMatch(SpeechText.Normalize(text),@"\b((?:go )?fuck yourself|fuck you)\b")&&!Regex.IsMatch(SpeechText.Normalize(text),@"\b(mayday|emergency|missile|hit|fire|request|assist|support|inbound|help)\b");
         internal static string Signal(bool modeled,float quality)=>!modeled?"dialogue/signal-disabled":quality>=.72f?"dialogue/signal-good":quality>=.35f?"dialogue/signal-fair":"dialogue/signal-poor";
     }
     internal sealed class DialogueVariation {

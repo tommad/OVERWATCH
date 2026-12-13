@@ -156,6 +156,7 @@ namespace RadioChatter.Audio
             {
                 case RadioEventType.NuclearMassLaunch:case RadioEventType.NuclearImpactLocations:return 45f;
                 case RadioEventType.NavalBrace:return 3f;
+                case RadioEventType.EasterEggLossBurst:return 12f;
                 case RadioEventType.NavalSinking:return 30f;
                 case RadioEventType.NavalDamage:return 12f;
                 case RadioEventType.CounterBatteryControl:
@@ -303,6 +304,7 @@ namespace RadioChatter.Audio
             int maxConcurrent = _config != null ? Mathf.Clamp(_config.MaxConcurrentTransmissions.Value, 1, 6) : 3;
             if(IndependentNets)maxConcurrent=4;
             else if (_config != null && _config.SingleRadioChannel.Value) maxConcurrent = 1;
+            TryPlayEasterIntro(maxConcurrent);
             while (_activeSources.Count < maxConcurrent)
             {
                 ReadyClip clip;
@@ -329,10 +331,44 @@ namespace RadioChatter.Audio
             _subtitles.Tick(_clock);
         }
 
+        private bool SharesIntroLane(ActiveTransmission active,ReadyClip intro)
+        {
+            if(IndependentNets)return RadioNetPolicy.For(active.Role,active.Type)==RadioNet.Command
+                ||RadioSpeakerPolicy.Same(intro.Role,intro.GroundReceipt?.SubjectId??0,active.Role,active.GroundReceipt?.SubjectId??0);
+            return _config.SingleRadioChannel.Value||active.Role==intro.Role;
+        }
+
+        private bool CanCutForIntro(ActiveTransmission active)=>!active.DeathBurst&&!active.RequiresSpokenReadback
+            &&!(active.GroundReceipt?.SharedRadioId>0)&&EasterConversation.IntroCanInterrupt(active.Role,active.Type,active.Priority);
+
+        private void TryPlayEasterIntro(int maxConcurrent)
+        {
+            if(_config==null||_activeSources.Count==0||MultiplayerRadio.Voice.Speaking(RadioNet.Command))return;
+            if(!_pipeline.TryTakeReady(_clock,clip=>{
+                if(clip.Type!=RadioEventType.EasterEggIntro||!RadioNetPanel.CanReceive(clip.Role,clip.Type,clip.Priority))return false;
+                int interruptible=0;
+                foreach(var active in _activeSources){
+                    if(!SharesIntroLane(active,clip))continue;
+                    if(!CanCutForIntro(active))return false;
+                    interruptible++;
+                }
+                return interruptible>0&&_activeSources.Count-interruptible<maxConcurrent;
+            },out var intro))return;
+            for(int i=_activeSources.Count-1;i>=0;i--){
+                var active=_activeSources[i];
+                if(!SharesIntroLane(active,intro))continue;
+                StopAndDestroy(active);
+                _activeSources.RemoveAt(i);
+                _log?.LogInfo("Radio playback interrupted ["+active.Role+"/"+active.Type+"]: cameo introduction.");
+            }
+            PlayClip(intro);
+        }
+
         private int ReceiveRank(ReadyClip clip)=>RadioReceiveMix.Rank(RadioNetPanel.Selected,clip.Role,clip.Type,clip.Priority);
         private bool CanPlayNow(ReadyClip clip)
         {
             if(!RadioNetPanel.CanReceive(clip.Role,clip.Type,clip.Priority))return false;
+            if(clip.Type==RadioEventType.EasterEggIntro&&MultiplayerRadio.Voice.Speaking(RadioNet.Command))return false;
             foreach(var speaking in _activeSources)
                 if(speaking.Source!=null&&RadioSpeakerPolicy.Same(clip.Role,clip.GroundReceipt?.SubjectId??0,speaking.Role,speaking.GroundReceipt?.SubjectId??0))return false;
             if(clip.GroundReceipt?.Observer!=true&&(!IndependentNets||RadioNetPolicy.For(clip.Role,clip.Type)==RadioNet.Command||clip.Type==RadioEventType.GroundSupportAcknowledged||clip.Type==RadioEventType.GroundSupportCompleted)&&!_supportExchange.CanPlay(clip.Type,clip.Priority,_clock))return false;
@@ -684,7 +720,7 @@ namespace RadioChatter.Audio
             _subtitles.Shutdown();
         }
 
-        internal string ServiceStatusLine => "Recognition: "+ServiceHealthPolicy.Label(_config!=null&&!_config.VoiceCommandsEnabled.Value?RadioServiceState.Disabled:_sidecar?.RecognitionState??RadioServiceState.Starting)+" | Interpreter: "+ServiceHealthPolicy.Label(_config!=null&&!_config.LocalLlmEnabled.Value?RadioServiceState.Disabled:LocalBrainService.State)+" | Voice fallback: "+ServiceHealthPolicy.Label(_cloneVoice?.State??RadioServiceState.Starting);
+        internal string ServiceStatusLine => "Recognition: "+ServiceHealthPolicy.Label(_config!=null&&!_config.VoiceCommandsEnabled.Value?RadioServiceState.Disabled:_sidecar?.RecognitionState??RadioServiceState.Starting)+" | Voice fallback: "+ServiceHealthPolicy.Label(_cloneVoice?.State??RadioServiceState.Starting);
 
         public void DrawGui()
         {
@@ -718,7 +754,7 @@ namespace RadioChatter.Audio
             if(!GroundSpeechPlayback.ShouldUseDeathBurst(active.GroundReceipt)){
                 if(active.GroundReceipt.FinishOnCancel)return false;
                 _subtitles.Interrupt(active.CaptionId,_clock);active.Source.Stop();RadioNetPanel.EndReceiving(active.ReceiveToken);active.DeathBurst=true;active.GroundReceipt=null;active.Response=default;active.RequiresSpokenReadback=false;_activeSources[index]=active;
-                _log?.LogInfo("Radio playback ended ["+active.Role+"/"+active.Type+"]: naval loss handoff; no explosion; "+active.Text);return true;
+                _log?.LogInfo("Radio playback ended ["+active.Role+"/"+active.Type+"]: confirmed loss; no inline explosion; "+active.Text);return true;
             }
             var old=active.Clip;int rate=old.frequency;
             var original=new float[old.samples];old.GetData(original,0);int at=System.Math.Min(original.Length,active.Source.timeSamples);

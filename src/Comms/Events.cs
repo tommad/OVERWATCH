@@ -19,6 +19,8 @@ namespace RadioChatter.Comms
         public int PlayerAircraftInstanceId;
         public int SourceMissionInstanceId,SourceFactionInstanceId;
         public RadioNet SourceRadioNet;
+        public float SourceCapturedAt;
+        public uint SourceSelectedContact;
         public GPos Position;
         public float BearingDeg;
         public float DistanceM;

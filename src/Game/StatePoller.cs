@@ -8,6 +8,14 @@ namespace RadioChatter.Game
     {
         private readonly Snapshot _snapshot = new Snapshot();
         internal Snapshot RecognitionSnapshot => _snapshot;
+        internal string DebugRadioStatus => _director?.DebugRadioStatus(_snapshot) ?? "Radio service starting.";
+        internal bool RunDebugCameo(string character, out string message)
+        {
+            message = "Radio service starting.";
+            if (_director == null) return false;
+            return character == null ? _director.ReplayDebugCameo(_snapshot, out message) :
+                _director.SpawnDebugCameo(_snapshot, character, out message);
+        }
         internal QuickRadioState ReadQuickRadio()=>_director?.ReadQuickRadio(_snapshot)??new QuickRadioState();
         internal bool RequestQuickRadio(QuickRadioRequest request,out string message){message="Radio service starting.";return _director!=null&&_director.RequestQuickRadio(_snapshot,request,out message);}
         internal MapTaskBoardState ReadMapTasks() => _director?.ReadMapTasks(_snapshot) ?? new MapTaskBoardState { Notice = "Radio service starting." };

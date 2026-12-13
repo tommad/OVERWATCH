@@ -33,6 +33,9 @@ def build_plan(root, arguments, environment=None):
     dlls = [Path(x).resolve() for x in local.get("dll_paths", [])]
     warnings = []
     backend = selected.stt_backend
+    downloaded_gpu = environment.get("OVERWATCH_VERIFIED_NVIDIA_SPEECH")
+    gpu_root = Path(downloaded_gpu).resolve() / "sidecar" if downloaded_gpu else root
+    gpu_model = Path(local.get("gpu_model", gpu_root / "models/large-v3-turbo")).resolve()
     if backend == "rocm":
         if (root / "deps-rocm/ctranslate2").is_dir() and (root / "rocm/bin").is_dir():
             deps.insert(0, root / "deps-rocm")
@@ -40,8 +43,8 @@ def build_plan(root, arguments, environment=None):
         else:
             backend = "cpu"
             warnings.append("AMD ROCm runtime is not bundled; using offline CPU recognition.")
-    if backend != "cpu" and (root / "cuda").is_dir():
-        dlls.append(root / "cuda")
+    if backend != "cpu" and (gpu_root / "cuda").is_dir():
+        dlls.append(gpu_root / "cuda")
     for dep in deps:
         if (dep / "ctranslate2").is_dir():
             dlls.append(dep / "ctranslate2")
@@ -60,7 +63,6 @@ def build_plan(root, arguments, environment=None):
     stt_disabled = "--stt-model" in remaining and remaining.index("--stt-model") + 1 < len(remaining) and remaining[remaining.index("--stt-model") + 1] == ""
     if not stt_disabled and not all((cpu_model / name).is_file() for name in ("model.bin", "config.json", "tokenizer.json")):
         raise FileNotFoundError(f"Offline CPU fallback model is missing: {cpu_model}. Install the complete service pack.")
-    gpu_model = Path(local.get("gpu_model", root / "models/large-v3-turbo")).resolve()
     if "--stt-model" not in remaining:
         # Prefer the bundled GPU model only when complete; CPU-only packs need
         # not download it. The engine still probes hardware before loading it.

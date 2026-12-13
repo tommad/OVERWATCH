@@ -61,6 +61,7 @@ namespace RadioChatter.Comms {
    receipt.SharedRadioId=call.Id;receipt.SubjectId=call.Subject;receipt.Observer=call.Reply.Origin!=LocalId;receipt.Memory=null;receipt.OnFinished=()=>{if(call.CompleteReception)TimelineHeardLocal(call);};
    receipt.SpeakerStation=call.Reply.Station;
    if(call.Reply.Role==RadioRole.Tower)receipt.SharedSpeaker=original?.SharedSpeaker??RadioCaptionIdentity.Tower(call.Reply.Type,call.Reply.Text,call.Reply.Station);
+   if(call.Reply.Type==RadioEventType.EasterEggLossBurst)receipt.SharedSpeaker=call.Reply.Station;
    receipt.FinishOnCancel=(call.Flags&1)!=0;receipt.SilentOnDestroyed=(call.Flags&2)!=0;receipt.RequestOffer=false;
    receipt.Valid=()=>!call.Ended&&(original?.Valid==null||original.Valid());receipt.CompletionValid=()=>!call.Ended;
    receipt.ConfirmedDestroyed=()=>call.Destroyed;call.Receipt=receipt;
@@ -120,9 +121,12 @@ namespace RadioChatter.Comms {
    if(Host){
     foreach(RadioNet net in new[]{RadioNet.Command,RadioNet.Tactical,RadioNet.Air,RadioNet.Tower}){
      foreach(string station in net==RadioNet.Tower?Timeline.Values.Where(x=>!x.Ended&&x.Net==net).Select(x=>x.Reply.Station??"").Distinct(StringComparer.OrdinalIgnoreCase).ToArray():new string[]{null}){
-     if(!TimelineFloor.Free(net,now,station))continue;
+     if(!TimelineFloor.Free(net,now,station)){
+      if(net==RadioNet.Command&&!Voice.Speaking(net))MakeRoomForCameoIntro(now);
+      continue;
+     }
      var call=SharedRadioSchedulePolicy.Next(Timeline.Values,net,now,c=>Peers.Keys.All(peer=>c.Ready.Contains(peer)),station);
-     if(call==null)continue;
+     if(call==null||call.Reply.Type==RadioEventType.EasterEggIntro&&Voice.Speaking(net))continue;
      double duration=call.Audio.Samples.Length/(double)call.Audio.SampleRate;call.Start=TimelineFloor.Reserve(net,now,duration,station);if(call.Start<0){EndTimeline(call,0);continue;}call.End=call.Start+duration;
      foreach(var peer in Peers.Keys.ToArray())Send(peer,MpKind.TimelineStart,w=>{w.Write(call.Id);w.Write(call.Start);w.Write(call.End);});
      _log?.LogInfo("MP radio scheduled: id="+call.Id+" net="+net+" station="+station+" start="+call.Start.ToString("F3")+" duration="+duration.ToString("F3"));
@@ -140,6 +144,16 @@ namespace RadioChatter.Comms {
    }
    PumpGeneratedAudio();
   }
+  static void MakeRoomForCameoIntro(double now){
+   var opening=Timeline.Values.Where(x=>!x.Ended&&x.Net==RadioNet.Command&&x.Start==0&&x.Reply.Priority>=4)
+       .OrderBy(x=>x.Offered).FirstOrDefault();
+   if(opening?.Reply.Type!=RadioEventType.EasterEggIntro||opening.Audio==null
+       ||!(Peers.Keys.All(peer=>opening.Ready.Contains(peer))||now-opening.AudioReadyAt>=2.5))return;
+   var speaking=Timeline.Values.FirstOrDefault(x=>!x.Ended&&x.Net==RadioNet.Command&&x.Start>0&&x.End>now);
+   if(speaking!=null&&!speaking.Addressed&&EasterConversation.IntroCanInterrupt(speaking.Reply.Role,speaking.Reply.Type,speaking.Reply.Priority))
+       EndTimeline(speaking,0);
+  }
+
   static bool TimelineAudible(MpScheduledCall call){
    if(call.Addressed&&call.Reply.Origin==LocalId)return true;
    return RadioNetPanel.CanReceive(call.Reply.Role,call.Reply.Type,call.Reply.Priority)&&(call.Net!=RadioNet.Tower||TowerControlWorld.CanHear(call.Reply.Station,call.Reply.Type));

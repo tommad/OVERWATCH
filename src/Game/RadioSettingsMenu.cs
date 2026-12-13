@@ -50,20 +50,36 @@ namespace RadioChatter.Game {
         public TMP_FontAsset Font;public Color TextColor=new Color(.9f,.94f,.94f);
         RadioSettingsModel _model;string _group="Audio";RectTransform _root,_rows;TMP_Text _notice;
         RadioSetting _capture;TMP_Text _captureLabel;int _armedFrame;bool _counted;
-        static readonly string[] Groups={"Tutorial","Audio","Voice & controls","HUD","Gameplay","Easter eggs"};
+        static readonly string[] Groups={"Tutorial","Audio","Voice & controls","HUD","Gameplay","Easter eggs","Optional add-ons","Debug"};
         static readonly RadioTutorialNavigation TutorialPosition=new RadioTutorialNavigation();
+        bool _standaloneTutorial;
+        internal void ConfigureStandaloneTutorial()
+        {
+            _standaloneTutorial = true;
+            _group = "Tutorial";
+            TutorialPosition.Select(0, 1);
+        }
         static readonly Color Panel=new Color(.045f,.065f,.075f,.98f),Accent=new Color(.36f,.78f,.9f),Dim=new Color(.6f,.68f,.71f);
-        void OnEnable(){if(Plugin.Cfg==null)return;_counted=true;RadioSettingsMenu.OpenPages++;_model=new RadioSettingsModel(Plugin.Cfg);Build();}
+        void OnEnable()
+        {
+            if(Plugin.Cfg==null)return;
+            _counted=true;RadioSettingsMenu.OpenPages++;
+            _model=new RadioSettingsModel(Plugin.Cfg);
+            Build();
+        }
         void OnDisable(){_capture=null;if(_counted){RadioSettingsMenu.OpenPages=Math.Max(0,RadioSettingsMenu.OpenPages-1);_counted=false;}}
         void Build(){
             if(_root!=null){_root.gameObject.SetActive(false);Object.Destroy(_root.gameObject);}
             _root=Rect("Contents",transform);Stretch(_root);Image(_root,Panel);
-            var heading=Label(_root,"OVERWATCH",27);Place(heading.rectTransform,20,12,650,42);
-            var hint=Label(_root,"Radio, voice controls and cockpit display",17,Dim);Place(hint.rectTransform,20,53,650,28);
-            var tabs=Rect("Sections",_root);tabs.anchorMin=new Vector2(0,1);tabs.anchorMax=new Vector2(1,1);tabs.pivot=new Vector2(0,1);tabs.anchoredPosition=new Vector2(20,-91);tabs.sizeDelta=new Vector2(-40,38);
-            var tabLayout=tabs.gameObject.AddComponent<HorizontalLayoutGroup>();tabLayout.spacing=6;tabLayout.childForceExpandWidth=true;tabLayout.childForceExpandHeight=true;
-            foreach(var group in Groups){string selected=group;Button(tabs,group,()=>{_capture=null;_group=selected;Build();},group==_group);}
-            var viewport=Rect("Scroll",_root);viewport.anchorMin=new Vector2(0,0);viewport.anchorMax=Vector2.one;viewport.offsetMin=new Vector2(20,112);viewport.offsetMax=new Vector2(-20,-143);
+            if (!_standaloneTutorial)
+            {
+                var heading=Label(_root,"OVERWATCH",27);Place(heading.rectTransform,20,12,650,42);
+                var hint=Label(_root,"Radio, voice controls and cockpit display",17,Dim);Place(hint.rectTransform,20,53,650,28);
+                var tabs=Rect("Sections",_root);tabs.anchorMin=new Vector2(0,1);tabs.anchorMax=new Vector2(1,1);tabs.pivot=new Vector2(0,1);tabs.anchoredPosition=new Vector2(20,-91);tabs.sizeDelta=new Vector2(-40,38);
+                var tabLayout=tabs.gameObject.AddComponent<HorizontalLayoutGroup>();tabLayout.spacing=6;tabLayout.childForceExpandWidth=true;tabLayout.childForceExpandHeight=true;
+                foreach(var group in Groups){string selected=group;Button(tabs,group,()=>{_capture=null;_group=selected;Build();},group==_group);}
+            }
+            var viewport=Rect("Scroll",_root);viewport.anchorMin=new Vector2(0,0);viewport.anchorMax=Vector2.one;viewport.offsetMin=new Vector2(20,_standaloneTutorial?0:112);viewport.offsetMax=new Vector2(-20,_standaloneTutorial?0:-143);
             Image(viewport,new Color(.07f,.09f,.1f));viewport.gameObject.AddComponent<RectMask2D>();
             var scroll=viewport.gameObject.AddComponent<ScrollRect>();scroll.horizontal=false;scroll.movementType=ScrollRect.MovementType.Clamped;scroll.scrollSensitivity=35;scroll.viewport=viewport;
             _rows=Rect("Rows",viewport);_rows.anchorMin=new Vector2(0,1);_rows.anchorMax=Vector2.one;_rows.pivot=new Vector2(.5f,1);_rows.offsetMin=Vector2.zero;_rows.offsetMax=Vector2.zero;scroll.content=_rows;
@@ -71,12 +87,56 @@ namespace RadioChatter.Game {
             var fitter=_rows.gameObject.AddComponent<ContentSizeFitter>();fitter.verticalFit=ContentSizeFitter.FitMode.PreferredSize;
             if(_group=="Tutorial")viewport.gameObject.AddComponent<RadioTutorialColumn>().Configure(_rows);
             if(_group=="Tutorial")BuildTutorial();
+            else if(_group=="Debug")BuildDebug();
+            else if(_group=="Optional add-ons")BuildAddons();
             else foreach(var item in _model.Items)if(item.Group==_group)Row(item);
+            if (_standaloneTutorial) return;
             var footer=Rect("Footer",_root);footer.anchorMin=Vector2.zero;footer.anchorMax=new Vector2(1,0);footer.pivot=Vector2.zero;footer.anchoredPosition=new Vector2(20,14);footer.sizeDelta=new Vector2(-40,85);
-            _notice=Label(footer,_group=="Tutorial"?"Guide uses saved bindings. Apply any pending edits before trying them.":"Changes apply when you select Apply.",16,Dim);Place(_notice.rectTransform,0,0,610,28);
+            _notice=Label(footer,_group=="Tutorial"?"Guide uses saved bindings. Apply any pending edits before trying them.":
+                _group=="Debug"?"Cameo actions apply immediately.":"Changes apply when you select Apply.",16,Dim);Place(_notice.rectTransform,0,0,780,28);
             var cancel=Button(footer,"Cancel changes",()=>{_model.Discard();_capture=null;Build();});Place(cancel.transform as RectTransform,0,37,180,38);
             var apply=Button(footer,"Apply",()=>{if(_model.Apply(out var message)){_notice.color=Accent;}else _notice.color=new Color(1,.5f,.35f);_notice.text=message;},true);Place(apply.transform as RectTransform,194,37,150,38);
             var version=Label(footer,"OVERWATCH "+Plugin.Version,14,Dim);var vr=version.rectTransform;vr.anchorMin=new Vector2(1,0);vr.anchorMax=new Vector2(1,0);vr.pivot=new Vector2(1,0);vr.anchoredPosition=Vector2.zero;vr.sizeDelta=new Vector2(230,25);version.alignment=TextAlignmentOptions.Right;
+        }
+        void BuildAddons()
+        {
+            var card=TutorialStack("NVIDIA speech recognition",_rows);
+            Image(card,new Color(.08f,.105f,.12f));
+            TutorialText(card,"NVIDIA speech recognition",24,TextColor);
+            var addon=NvidiaSpeechAddon.Current;
+            if(addon?.Offered!=true)
+            {
+                TutorialText(card,"The NVIDIA download is offered on supported Windows installs using an NVIDIA graphics adapter. CPU speech is available.",17,Dim);
+                return;
+            }
+            TutorialText(card,"Download the NVIDIA model here anytime. After downloading, use NVIDIA speech options to switch between NVIDIA and CPU speech, then restart the game.",17,Dim);
+            Button(TutorialButtonRow(card),"NVIDIA speech options",addon.ShowOptions,true);
+        }
+        void BuildDebug()
+        {
+            var card = TutorialStack("Cameo testing", _rows);
+            TutorialText(card, "Cameo testing", 24, TextColor);
+            var status = TutorialText(card, RadioRuntime.DebugRadioStatus, 17, Dim);
+            bool flying = DebugAircraftSpawner.Allowed(RadioRuntime.RecognitionSnapshot);
+            var characters = TutorialButtonRow(card);
+            Button(characters, "Spawn Lawnmower 1", () => RunDebug("lawnmower")).interactable = flying;
+            Button(characters, "Spawn Dominican Papi 6-9", () => RunDebug("papi")).interactable = flying;
+            Button(characters, "Spawn Solo 1", () => RunDebug("solo")).interactable = flying;
+            var actions = TutorialButtonRow(card);
+            Button(actions, "Replay cameo opening", () => RunDebug(null)).interactable = flying;
+            var services = TutorialText(card, RadioRuntime.ServiceStatusLine, 15, Dim);
+            Button(actions, "Refresh status", () =>
+            {
+                status.text = RadioRuntime.DebugRadioStatus;
+                services.text = RadioRuntime.ServiceStatusLine;
+            });
+        }
+
+        void RunDebug(string character)
+        {
+            bool success = RadioRuntime.RunDebugCameo(character, out var message);
+            _notice.color = success ? Accent : new Color(1,.5f,.35f);
+            _notice.text = message;
         }
         RadioTutorialContext TutorialContext(){
             string station=TowerControlWorld.Current?.Site.Name??RadioNetPanel.TowerStation;
@@ -121,20 +181,109 @@ namespace RadioChatter.Game {
             TutorialText(heading,"FLIGHT GUIDE  /  "+(TutorialPosition.Index+1)+" OF "+lessons.Length,14,Accent);
             TutorialText(heading,lesson.Title,25,TextColor);TutorialText(heading,lesson.Summary,17,TextColor);
             TutorialNavigation(heading,lessons.Length);
-            for(int start=0;start<lessons.Length;start+=4){
+            for(int start=0;start<lessons.Length;start+=3){
                 var topics=TutorialButtonRow(heading);
-                for(int index=start;index<Math.Min(start+4,lessons.Length);index++){
+                for(int index=start;index<Math.Min(start+3,lessons.Length);index++){
                     int selected=index;Button(topics,(index+1)+"  "+lessons[index].ShortTitle,()=>{TutorialPosition.Select(selected,lessons.Length);Build();},index==TutorialPosition.Index);
                 }
             }
+            if (lesson.Id == RadioTutorial.MapTasksId) BuildTaskBoardExample();
             foreach(var block in lesson.Blocks){
                 var card=TutorialStack(block.Heading,_rows);Image(card,block.Example?new Color(.105f,.145f,.10f):new Color(.08f,.105f,.12f));
                 TutorialText(card,(block.Example?"SAY  /  ":"")+block.Heading,18,block.Example?new Color(1,.87f,.43f):Accent);
                 TutorialText(card,block.Text,18,block.Example?new Color(1,.94f,.72f):TextColor);
             }
             TutorialNavigation(_rows,lessons.Length);
+            if (_standaloneTutorial) return;
             var links=TutorialButtonRow(_rows);Button(links,"Voice & controls",()=>TutorialSettingsLink("Voice & controls"));Button(links,"HUD settings",()=>TutorialSettingsLink("HUD"));Button(links,"Gameplay settings",()=>TutorialSettingsLink("Gameplay"));
         }
+        void BuildTaskBoardExample()
+        {
+            var card = TutorialStack("Task board illustration", _rows);
+            Image(card, new Color(.08f, .105f, .12f));
+            TutorialText(card, "Example task board", 18, Accent);
+            var preview = Rect("Map and TASK panel", card);
+            preview.gameObject.AddComponent<LayoutElement>().preferredHeight = 238;
+            Image(preview, new Color(.02f, .05f, .04f)).raycastTarget = false;
+
+            var map = Rect("Map with friendly Locate highlight", preview);
+            map.anchorMin = Vector2.zero;
+            map.anchorMax = new Vector2(.43f, 1);
+            map.offsetMin = new Vector2(6, 6);
+            map.offsetMax = new Vector2(-6, -6);
+            Image(map, new Color(.12f, .19f, .15f)).raycastTarget = false;
+            var grid = new Color(.26f, .36f, .30f, .65f);
+            for (int i = 1; i <= 5; i++)
+            {
+                float step = i / 6f;
+                ExampleGridLine(map, new Vector2(step, 0), new Vector2(step, 1), new Vector2(1, 0), grid);
+                ExampleGridLine(map, new Vector2(0, step), new Vector2(1, step), new Vector2(0, 1), grid);
+            }
+            var blue = new Color(.36f, .72f, 1f);
+            var marker = Rect("Hunter 3", map);
+            marker.anchorMin = marker.anchorMax = new Vector2(.5f, .54f);
+            marker.sizeDelta = new Vector2(66, 66);
+            for (int i = 0; i < 32; i++)
+            {
+                const float step = 2 * Mathf.PI / 32;
+                Vector2 from = new Vector2(Mathf.Cos(i * step), Mathf.Sin(i * step));
+                Vector2 to = new Vector2(Mathf.Cos((i + 1) * step), Mathf.Sin((i + 1) * step));
+                var segment = Rect("Locate circle segment", marker);
+                segment.anchorMin = segment.anchorMax = (from + to) * .25f + Vector2.one * .5f;
+                Vector2 delta = (to - from) * 33f;
+                segment.sizeDelta = new Vector2(delta.magnitude + 1, 2);
+                segment.localEulerAngles = new Vector3(0, 0, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
+                Image(segment, blue).raycastTarget = false;
+            }
+            ExampleLabel(marker, "◆", 19, blue, 0, 0, 1, 1);
+            ExampleLabel(map, "TACTICAL MAP", 15, TextColor, .03f, .82f, .97f, .98f);
+            ExampleLabel(map, "HUNTER 3", 16, blue, 0, .19f, 1, .35f);
+
+            var board = Rect("TASK tab and rows", preview);
+            board.anchorMin = new Vector2(.43f, 0);
+            board.anchorMax = Vector2.one;
+            board.offsetMin = new Vector2(6, 6);
+            board.offsetMax = new Vector2(-6, -6);
+            Image(board, new Color(.01f, .045f, .02f)).raycastTarget = false;
+            var green = new Color(.50f, .97f, .56f);
+            var amber = new Color(1f, .73f, .37f);
+            var button = new Color(.055f, .22f, .085f);
+            ExampleLabel(board, "OVERWATCH / TASKING", 17, green, .02f, .82f, .76f, .98f);
+            ExampleLabel(board, "TASK", 17, green, .80f, .82f, .98f, .98f, button);
+            ExampleLabel(board, "ALL      HELP      TASKS      ASSIGNED", 14, green, .02f, .64f, .98f, .80f, button);
+            ExampleLabel(board, "!  HUNTER 3   /   CRITICAL", 16, amber, .02f, .46f, .98f, .62f, new Color(.31f, .18f, .04f));
+            ExampleLabel(board, "STRIKE OPPORTUNITY   /   OPEN", 15, green, .02f, .29f, .98f, .44f, new Color(.03f, .09f, .05f));
+            ExampleLabel(board, "ACCEPT", 14, green, .02f, .04f, .33f, .22f, button);
+            ExampleLabel(board, "LOCATE", 14, green, .35f, .04f, .65f, .22f, button);
+            ExampleLabel(board, "BRIEF", 14, Dim, .67f, .04f, .98f, .22f, button);
+            TutorialText(card, "Selecting Locate centers the map and briefly circles the friendly requester.", 15, Dim);
+        }
+
+        static void ExampleGridLine(RectTransform parent, Vector2 from, Vector2 to, Vector2 thickness, Color color)
+        {
+            var line = Rect("Map grid line", parent);
+            line.anchorMin = from;
+            line.anchorMax = to;
+            line.sizeDelta = thickness;
+            Image(line, color).raycastTarget = false;
+        }
+
+        void ExampleLabel(RectTransform parent, string text, float size, Color color,
+            float left, float bottom, float right, float top, Color? background = null)
+        {
+            var container = Rect(text, parent);
+            container.anchorMin = new Vector2(left, bottom);
+            container.anchorMax = new Vector2(right, top);
+            container.offsetMin = container.offsetMax = Vector2.zero;
+            if (background.HasValue) Image(container, background.Value).raycastTarget = false;
+            var label = Label(container, text, size, color);
+            Stretch(label.rectTransform);
+            label.alignment = TextAlignmentOptions.Center;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 10;
+            label.fontSizeMax = size;
+        }
+
         void Row(RadioSetting item){
             var row=Rect(item.Label,_rows);var le=row.gameObject.AddComponent<LayoutElement>();le.preferredHeight=string.IsNullOrEmpty(item.Help)?55:82;
             Image(row,new Color(.08f,.105f,.12f));

@@ -222,7 +222,11 @@ namespace RadioChatter.Audio
                 for (int i = _ready.Count - 1; i >= 0; i--)
                 {
                     if (_ready[i].ExpireAt < now || !GroundSpeechPlayback.IsValid(_ready[i].GroundReceipt))
+                    {
+                        if (_ready[i].Type==RadioEventType.CommandAuthorization||_ready[i].Type==RadioEventType.CommandMission)
+                            _log?.LogWarning("Command audio dropped before playback: " + (_ready[i].ExpireAt < now ? "playback deadline expired" : "playback context invalid") + "; " + _ready[i].Text);
                         _ready.RemoveAt(i);
+                    }
                 }
 
                 for (int i = 0; i < _ready.Count; i++)
@@ -452,6 +456,8 @@ namespace RadioChatter.Audio
                     Priority=priority, GroundReceipt=clip.HoldingResponse&&receipt?.Observer!=true?null:receipt, EffectPrepared = prepared
                     ,HoldingResponse = clip.HoldingResponse
                 });
+                if(type==RadioEventType.CommandAuthorization||type==RadioEventType.CommandMission)
+                    _log?.LogInfo("Command audio ready: priority="+priority+"; deadline="+expireAt+"; "+text);
             }
 
             _sidecar?.ReportRequestSuccess();

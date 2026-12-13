@@ -6,10 +6,10 @@ namespace RadioChatter.Comms
     /// player can ask either station to repeat its last transmission.</summary>
     internal sealed class StationTransmissionHistory
     {
-        private readonly Dictionary<VoiceStation, string> _lastText =
-            new Dictionary<VoiceStation, string>(2);
+        private readonly Dictionary<VoiceStation, (string Text, string Controller, float At)> _lastDispatch =
+            new Dictionary<VoiceStation, (string Text, string Controller, float At)>(2);
 
-        public void Record(VoiceStation station, string text)
+        public void Record(VoiceStation station, string text, float now = -1, string controller = null)
         {
             if ((station != VoiceStation.Tower && station != VoiceStation.Awacs) ||
                 string.IsNullOrWhiteSpace(text))
@@ -17,17 +17,25 @@ namespace RadioChatter.Comms
                 return;
             }
 
-            _lastText[station] = text;
+            _lastDispatch[station] = (text, controller, now);
+        }
+
+        internal bool CanResolveFollowup(VoiceStation station, string controller, float capturedAt, float now)
+        {
+            return _lastDispatch.TryGetValue(station, out var call) &&
+                call.At >= 0 && call.At <= capturedAt && capturedAt <= now && now - call.At <= 90 &&
+                string.Equals(call.Controller, controller, System.StringComparison.OrdinalIgnoreCase);
         }
 
         public bool TryGet(VoiceStation station, out string text)
         {
-            return _lastText.TryGetValue(station, out text) && !string.IsNullOrWhiteSpace(text);
+            text = _lastDispatch.TryGetValue(station, out var call) ? call.Text : null;
+            return text != null;
         }
 
         public void Clear()
         {
-            _lastText.Clear();
+            _lastDispatch.Clear();
         }
     }
 }

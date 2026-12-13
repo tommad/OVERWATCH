@@ -21,6 +21,7 @@ namespace RadioChatter.Comms {
   internal static bool AmbiguousCas(string text)=>Regex.IsMatch(SpeechText.Normalize(text),@"\b(give me|send me|need|want) (?:some |a )?close air(?: support)?$");
  }
  internal sealed partial class CommsDirector {
+  const float RadioConfirmationLifetime=20;
   float _clarifyCasUntil,_confirmCheckInUntil;int _clarifyAircraft;
   bool TryPlayerDialogue(Snapshot s,string text,VoiceIntent intent,RadioNet net,float now){
    _experienceSnapshot=s;
@@ -45,11 +46,11 @@ namespace RadioChatter.Comms {
     return true;
    }
    if(awacs&&_awaitingAwacsCheckIn&&Regex.IsMatch(n,@"\bchicken$")){
-    _clarifyAircraft=s.Player.AircraftInstanceId;_confirmCheckInUntil=now+20;
+    _clarifyAircraft=s.Player.AircraftInstanceId;_clarifyCasUntil=0;_confirmCheckInUntil=now+RadioConfirmationLifetime;
     QueueExperienceParts(new[]{"dialogue/confirm-checkin"},s,65);return true;
    }
    if(awacs&&PlayerDialoguePolicy.AmbiguousCas(text)){
-    _clarifyAircraft=s.Player.AircraftInstanceId;_clarifyCasUntil=now+20;
+    _clarifyAircraft=s.Player.AircraftInstanceId;_confirmCheckInUntil=0;_clarifyCasUntil=now+RadioConfirmationLifetime;
     QueueExperienceParts(new[]{"dialogue/clarify-cas"},s,65);return true;
    }
    if(awacs&&Regex.IsMatch(n,@"\b(?:i|we) (?:need|require|request|are requesting) (?:air )?(?:support|assistance|help)\b|\brequest(?:ing)? (?:air cover|immediate assistance|support for (?:me|us))\b")&&!Regex.IsMatch(n,@"\b(not|no|dont|don t|do not|never|unable)\b")&&!RadioConversation.Emergency(text)){
@@ -65,7 +66,7 @@ namespace RadioChatter.Comms {
    if(awacs&&Regex.IsMatch(n,@"\b(status|situation|sit rep|sitrep)\b")){
     string name=null;bool active=false,found=false;
     foreach(var u in s.UnitLifecycles)if(u.IsFriendly&&!u.IsPlayer){string candidate=FriendlyTacticalRegistry.Current.UnitCallsign(u.Id);
-     if(candidate!=null&&VoiceIntentParser.ContainsSpokenCallsign(text,candidate)){found=true;name=candidate;if(!u.Disabled)active=true;}}
+     if(candidate!=null&&VoiceIntentParser.ContainsSpokenCallsign(text,candidate)){found=true;name=candidate;if(!u.Disabled&&!IsKnownDestroyed(u.Id))active=true;}}
     if(found){QueueExperienceParts(new[]{active?"dialogue/unit-active":"dialogue/unit-inactive"},s,60);_log.LogInfo("Friendly status: "+name+"; active="+active);return true;}
    }
    if(intent.Station!=VoiceStation.Tower)return false;

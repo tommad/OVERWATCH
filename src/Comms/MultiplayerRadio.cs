@@ -29,6 +29,19 @@ namespace RadioChatter.Comms {
   internal static bool Replaying=>_replay;
   internal static uint LocalId {get{NativePlayer p;return GameManager.GetLocalPlayer<NativePlayer>(out p)&&p!=null?p.PlayerRef.PlayerId:0;}}
   internal static bool Host=>Active&&_host;
+  internal static void AddSpeechTargets(List<string> targets,List<string> ships)
+  {
+   if(!Active)return;
+   uint local=LocalId;
+   foreach(var offer in Offers.Values)
+   {
+    if(offer.State!=0||string.IsNullOrEmpty(offer.Name))continue;
+    if(offer.Naval)ships.Add(offer.Name);
+    if(offer.Owner!=0&&offer.Owner!=local)
+     targets.RemoveAll(name=>string.Equals(name,offer.Name,StringComparison.OrdinalIgnoreCase));
+    else if(offer.Threat!="naval-resupply")targets.Add(offer.Name);
+   }
+  }
   internal static bool ShowStatus=>_hadSession;
   internal static string Status=>Active&&!PlayerRadioIdentity.Delivered?"CONTACT TOWER / CLEARANCE DELIVERY":(PlayerRadioIdentity.Assigned==null?"":PlayerRadioIdentity.Assigned+" | ")+StatusCore;
   static string StatusCore=>Active?(_host?"HOST SYNC / "+Peers.Count+" PEERS":"HOST SYNC"):_hadSession?(_discovering?"RADIO CONNECTING":"RADIO NOT SYNCHRONIZED"):"LOCAL RADIO";

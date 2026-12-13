@@ -57,6 +57,17 @@ namespace RadioChatter.Speech
         }
         private static string LocationAlias(string phrase)=>RadioChatter.Comms.SpeechText.FoldForCompare(RadioChatter.Comms.SpeechText.Normalize(phrase));
         internal string PhraseKey(string phrase){if(!Enabled||phrase==null)return null;if(_phrases.TryGetValue(phrase,out string key))return key;return _locationAliases.TryGetValue(LocationAlias(phrase),out key)?key:null;}
+        internal string[] LocationKeys(string phrase){
+            string whole=PhraseKey(phrase);if(whole!=null)return new[]{whole};
+            // Keep the approved continuous reads where they exist. Other map
+            // landmarks use the same actor's direction and exact name pieces.
+            var match=Regex.Match(phrase??"",@"^Target area (inside|north of|northeast of|east of|southeast of|south of|southwest of|west of|northwest of) (.+)\.$",RegexOptions.IgnoreCase);
+            if(!Enabled||!match.Success)return new string[0];
+            string prefix="location-prefix/"+match.Groups[1].Value.ToLowerInvariant().Replace(" of","");
+            string wanted=BaseName(match.Groups[2].Value);if(!Has(prefix))return new string[0];
+            foreach(var p in _parts.Values)if((p.Key.StartsWith("alert/impact-location/",StringComparison.Ordinal)||p.Key.StartsWith("location-name/",StringComparison.Ordinal))&&BaseName(p.Text)==wanted)return new[]{prefix,p.Key};
+            return new string[0];
+        }
         private static string BaseName(string value)=>Regex.Replace((value??"").ToLowerInvariant(),@"[^a-z0-9]","").Replace("ninertwo","92").Replace("ninetwo","92");
         internal string AlertLocation(string name){if(!Enabled||string.IsNullOrWhiteSpace(name))return null;string wanted=BaseName("of "+name+".");foreach(var p in _parts.Values)if(p.Key.StartsWith("alert/location/",StringComparison.Ordinal)&&BaseName(p.Text)==wanted)return p.Key;return null;}
         internal bool Register(string fullPrefix,IList<string> bodyKeys,out string body)

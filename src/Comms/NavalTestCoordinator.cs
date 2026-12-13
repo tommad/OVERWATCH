@@ -8,6 +8,7 @@ namespace RadioChatter.Comms {
   void NavalCancelSpeech(uint id);void NavalUnable(string reason=null);void NavalSwitchTask();
  }
  internal sealed class NavalSession {
+  internal float LastSupportAcknowledgedAt = float.NegativeInfinity;
   internal bool NoTargetsHeard;internal Func<bool> CrewSpeechValid;internal float CrewSpeechUntil,LastBraceQueuedAt=float.NegativeInfinity;internal int CrewSpeechToken;internal uint HeardMissileHits,AckedMissileHits;internal int HitAckSequence;internal bool HitAckPending,HitOffNet;internal float HitReportFinishedAt=float.NegativeInfinity,LastHitAckAt=float.NegativeInfinity,HitAckQueuedAt;internal uint ReportedMissileHits;internal bool HitPending;internal float HitQueuedAt;internal float OfferHeardAt=float.NegativeInfinity;internal float GqQueuedUntil,LastHitReport=float.NegativeInfinity;internal int GunVariant;internal bool LossStarted,LossAnnounced,SinkingAttempted,SinkingHeard,WasAccepted,SearchWarningDone;internal uint Id;internal string Callsign;internal bool Small,Pending,Accepted,Resolved,Closed,Advertised,GqIssued,AcceptHeard,AckHeard,CompleteHeard,StatusAsked;internal int Peak,LastStage=-1,Relays,LossStep=-1;internal float LastAttackSeen=float.NegativeInfinity,FirstAttack=float.NaN,RequestAt=float.NegativeInfinity,RelayAt=float.NegativeInfinity,LastRoutine=float.NegativeInfinity,WarningAt=float.NegativeInfinity,LossDue,ActionAt,StatusDue=float.PositiveInfinity;internal bool ActionPending,CompletionQueued;internal uint LastContact,LastFire,LastMissile;internal readonly HashSet<uint> BraceMissiles=new HashSet<uint>();internal readonly Queue<uint> BraceOrder=new Queue<uint>();internal readonly HashSet<string> Heard=new HashSet<string>();internal readonly HashSet<uint> Attackers=new HashSet<uint>();internal readonly CasBriefingSession Cas=new CasBriefingSession();
  }
  internal sealed class NavalTestCoordinator {
@@ -141,7 +142,7 @@ namespace RadioChatter.Comms {
    if(g.ActionPending||g.AckHeard)return;
    if(!g.AcceptHeard){if(Action(g,"ow_handoff",RadioEventType.NavalReply,80,()=>g.Accepted&&Alive(g)&&!g.AcceptHeard,()=>{g.AcceptHeard=true;g.ActionPending=false;AcceptReply(g);},true)){g.ActionPending=true;g.ActionAt=_now;}return;}
    string key=g.Peak>=2?"ack_critical":g.Peak==1?"ack_urgent":"ack_calm";
-   if(Action(g,key,RadioEventType.NavalSupportAcknowledged,75,()=>g.Accepted&&Alive(g)&&!g.AckHeard,()=>{g.AckHeard=true;g.ActionPending=false;})){g.ActionPending=true;g.ActionAt=_now;}
+   if(Action(g,key,RadioEventType.NavalSupportAcknowledged,75,()=>g.Accepted&&Alive(g)&&!g.AckHeard,()=>{g.AckHeard=true;g.LastSupportAcknowledgedAt=_now;g.ActionPending=false;})){g.ActionPending=true;g.ActionAt=_now;}
   }
   internal bool Handle(string text,string player){
    if(!_sink.NavalEnabled||_world==null||!_world.Player.Valid)return false;

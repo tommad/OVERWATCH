@@ -10,10 +10,11 @@ namespace RadioChatter.Comms {
   readonly HashSet<string> _procedureStations=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
   int _towerQueuePosition,_towerQueueAhead;float _towerQueueAnnounced=-999;
   int _towerQueueActualPosition,_towerQueueActualAhead;
+  bool _towerQueueActualOnRunway;
   sealed class TowerClearancePermit {internal int Aircraft,Base;internal string Runway;internal bool LineUp,Takeoff,Land;}
   volatile TowerClearancePermit _towerPermit;
   AirbaseInfo ApplyTowerTraffic(Snapshot snapshot,AirbaseInfo home){
-   if(!_towerProcedure.TryRunway(home,out var runway)){_towerPermit=null;_towerQueueActualPosition=_towerQueueActualAhead=0;return home;}
+   if(!_towerProcedure.TryRunway(home,out var runway)){_towerPermit=null;_towerQueueActualPosition=_towerQueueActualAhead=0;_towerQueueActualOnRunway=false;return home;}
    TowerTrafficAdvice advice=null;
    try{
     if(GameManager.GetLocalAircraft(out Aircraft aircraft)&&aircraft!=null&&aircraft.GetInstanceID()==snapshot.Player.AircraftInstanceId)
@@ -25,20 +26,20 @@ namespace RadioChatter.Comms {
     r.QueuePosition=r.QueueKnown?advice.Position:0;r.QueueAheadSlot=r.QueueKnown?advice.AheadSlot:0;
     r.QueueLineUp=r.QueueKnown&&advice.LineUp;r.QueueTakeoff=r.QueueKnown&&advice.Takeoff;r.QueueLand=r.QueueKnown&&advice.Land;
     r.TrafficKnown=r.QueueKnown;r.TrafficConflict=r.QueueKnown&&(advice.Conflict||_towerProcedure.Arrival&&advice.Position>1&&r.PlayerOnFinal);copy[i]=r;
-    _towerQueueActualPosition=r.QueuePosition;_towerQueueActualAhead=r.QueueAheadSlot;
-    _towerPermit=new TowerClearancePermit{Aircraft=snapshot.Player.AircraftInstanceId,Base=home.InstanceId,Runway=r.Name,LineUp=snapshot.Player.Grounded&&r.QueueLineUp,Takeoff=TowerProcedureSession.CanDepart(snapshot.Player,r),Land=TowerProcedureSession.CanLand(snapshot.Player,r)};
+    _towerQueueActualPosition=r.QueuePosition;_towerQueueActualAhead=r.QueueAheadSlot;_towerQueueActualOnRunway=r.PlayerOnRunway;
+    _towerPermit=new TowerClearancePermit{Aircraft=snapshot.Player.AircraftInstanceId,Base=home.InstanceId,Runway=r.Name,LineUp=TowerProcedureSession.CanLineUp(snapshot.Player,r),Takeoff=TowerProcedureSession.CanDepart(snapshot.Player,r),Land=TowerProcedureSession.CanLand(snapshot.Player,r)};
    }
    home.Runways=copy;return home;
   }
   bool QueueTowerPosition(Snapshot snapshot,AirbaseInfo home,string callsign,bool force=false){
-   if(!_towerProcedure.TryRunway(home,out var runway)||!runway.QueueKnown||runway.QueuePosition<1||runway.QueuePosition==1&&_towerQueuePosition<=1)return false;
+   if(!_towerProcedure.TryRunway(home,out var runway)||!TowerDepartureOccupancyPolicy.AnnounceQueue(_towerProcedure.Arrival,runway.PlayerOnRunway)||!runway.QueueKnown||runway.QueuePosition<1||runway.QueuePosition==1&&_towerQueuePosition<=1)return false;
    if(!force&&(runway.QueuePosition==_towerQueuePosition&&runway.QueueAheadSlot==_towerQueueAhead||snapshot.Time-_towerQueueAnnounced<15))return false;
    string voice=RadioChatter.Audio.ProductionCast.Current.TowerVoice(home.Name);if(voice==null)return false;
    string key="tower_queue_"+(_towerProcedure.Arrival?"arrival_":"departure_")+Math.Min(20,runway.QueuePosition)+"_"+(runway.QueueAheadSlot>0?"ahead_"+runway.QueueAheadSlot:"generic");
    if(runway.QueuePosition>20)key="tower_queue_"+(_towerProcedure.Arrival?"arrival":"departure")+"_overflow";
    var slots=VoiceSlots(callsign);slots["tower_station"]=home.Name;
    if(!RecordedRadioLibrary.Current.TryPick(voice,key,slots,out var line))return false;
-   GroundSpeechPlayback.Plan(0,line.Text,new GroundSpeechReceipt{SpeakerStation=home.Name,SilentOnDestroyed=true,Valid=()=>_towerProcedure.AircraftId==snapshot.Player.AircraftInstanceId&&_towerProcedure.AirbaseId==home.InstanceId&&_towerQueueActualPosition==runway.QueuePosition&&_towerQueueActualAhead==runway.QueueAheadSlot});
+   GroundSpeechPlayback.Plan(0,line.Text,new GroundSpeechReceipt{SpeakerStation=home.Name,SilentOnDestroyed=true,Valid=()=>_towerProcedure.AircraftId==snapshot.Player.AircraftInstanceId&&_towerProcedure.AirbaseId==home.InstanceId&&TowerDepartureOccupancyPolicy.AnnounceQueue(_towerProcedure.Arrival,_towerQueueActualOnRunway)&&_towerQueueActualPosition==runway.QueuePosition&&_towerQueueActualAhead==runway.QueueAheadSlot});
    if(!QueueText(RadioRole.Tower,_towerProcedure.Arrival?RadioEventType.TowerApproach:RadioEventType.TowerTakeoff,line.Text,snapshot.Time,VoiceResponsePriority,6,0,false,duplicateWindowSeconds:2,bypassStartupHold:true,recordedVoice:RadioChatter.Audio.VoicePoolPolicy.Prefix+RecordedRadioLibrary.Current.BindSelected(line)))return false;
    _towerQueuePosition=runway.QueuePosition;_towerQueueAhead=runway.QueueAheadSlot;_towerQueueAnnounced=snapshot.Time;
    _log.LogInfo("Tower traffic: "+home.Name+"; physical runway="+runway.Index+"; number="+runway.QueuePosition+"; ahead="+(PlayerCallsignRoster.NameFor(runway.QueueAheadSlot)??"native traffic")+"; host authority="+!MultiplayerRadio.ClientSynchronized);
@@ -107,7 +108,7 @@ namespace RadioChatter.Comms {
    }
    bool queued=QueueText(RadioRole.Tower,type,text,snapshot.Time,action==TowerProcedureAction.GoAround?100:VoiceResponsePriority,5,0,action==TowerProcedureAction.GoAround,duplicateWindowSeconds:2,bypassStartupHold:true,recordedVoice:voice);
    if(!queued)return false;
-   _towerProcedure.Commit(action);
+   _towerProcedure.Commit(action,snapshot.Time);
    if(action==TowerProcedureAction.LandClear){_finalAnnounced=_approachAnnounced=true;_towerReplyContext.Clear();}
    if(action==TowerProcedureAction.DepartureClear){_takeoffClearanceAnnounced=true;_startupGate.NoteTakeoffClearanceQueued(snapshot.Time);}
    if(action==TowerProcedureAction.Airborne){_airborneAnnounced=true;_awaitingAwacsCheckIn=_config.RadioCommandsAvailable&&!_checkedInThisSortie;MultiplayerRadio.ReleaseTowerTraffic();}
@@ -145,12 +146,20 @@ namespace RadioChatter.Comms {
    if(_towerProcedure.Arrival&&TowerControlWorld.Available&&(TowerControlWorld.Current==null||TowerControlWorld.Current.Approach||TowerControlWorld.Current.Site.Id!=home.InstanceId)){_towerPermit=null;return;}
    home=ApplyTowerTraffic(snapshot,home);
    var action=_towerProcedure.Next(snapshot.Player,home);
-   if(action==TowerProcedureAction.None){if(!HasQueuedTransmission(RadioRole.Tower)&&!_output.HasAudioWork(RadioRole.Tower))QueueTowerPosition(snapshot,home,_config.EffectivePlayerCallsign);return;}
+   if(action==TowerProcedureAction.None){
+    if(HasQueuedTransmission(RadioRole.Tower)||_output.HasAudioWork(RadioRole.Tower))return;
+    string callsign=_config.EffectivePlayerCallsign;
+    if(!QueueTowerPosition(snapshot,home,callsign)&&_config.TakeoffCalls.Value&&
+       _towerProcedure.TryRunway(home,out _)&&_towerProcedure.DepartureHoldUpdateDue(snapshot.Player,snapshot.Time,_towerQueueAnnounced))
+     QueueProcedure(TowerProcedureAction.HoldShort,snapshot,home,callsign);
+    return;
+   }
    if(action!=TowerProcedureAction.GoAround&&(HasQueuedTransmission(RadioRole.Tower)||_output.HasAudioWork(RadioRole.Tower)))return;
    if((_towerProcedure.Arrival&&!_config.LandingCalls.Value)||(!_towerProcedure.Arrival&&!_config.TakeoffCalls.Value))return;
    QueueProcedure(action,snapshot,home,_config.EffectivePlayerCallsign);
   }
   void RespondProcedureReport(Snapshot snapshot,string callsign,VoiceIntentKind kind){
+   if(kind==VoiceIntentKind.ReportGoAround)_arrivalVisualUntil=float.NegativeInfinity;
    if(UseDeckPadTower(snapshot)&&!snapshot.Player.Grounded&&TryDeckPadBase(snapshot,out var deckHome)){
     if(kind==VoiceIntentKind.ReportGoAround){QueueDeckPad("waveoff",snapshot,deckHome,callsign);return;}
     if(kind==VoiceIntentKind.ReportFieldInSight){RespondDeckPad(snapshot,callsign,true,true);return;}
@@ -172,7 +181,7 @@ namespace RadioChatter.Comms {
    if(type==RadioEventType.TowerFinal&&_towerProcedure.Stage!=TowerProcedureStage.LandingCleared)return true;
    AirbaseInfo home=default;foreach(var b in _procedureSnapshot.FriendlyAirbases)if(b.InstanceId==_towerProcedure.AirbaseId){home=b;break;}
    home=ApplyTowerTraffic(_procedureSnapshot,home);
-   bool valid=_towerProcedure.TryRunway(home,out var runway)&&(type==RadioEventType.TowerFinal?TowerProcedureSession.CanLand(_procedureSnapshot.Player,runway):_towerProcedure.Stage==TowerProcedureStage.LineUp?runway.QueueKnown&&runway.QueueLineUp:TowerProcedureSession.CanDepart(_procedureSnapshot.Player,runway));
+   bool valid=_towerProcedure.TryRunway(home,out var runway)&&(type==RadioEventType.TowerFinal?TowerProcedureSession.CanLand(_procedureSnapshot.Player,runway):_towerProcedure.Stage==TowerProcedureStage.LineUp?TowerProcedureSession.CanLineUp(_procedureSnapshot.Player,runway):TowerProcedureSession.CanDepart(_procedureSnapshot.Player,runway));
    if(!valid){_towerProcedure.Commit(type==RadioEventType.TowerFinal?TowerProcedureAction.ContinueApproach:TowerProcedureAction.HoldShort);if(type==RadioEventType.TowerFinal)_finalAnnounced=false;else _takeoffClearanceAnnounced=false;}
    return !valid;
   }

@@ -8,7 +8,7 @@ namespace RadioChatter.Game {
  // The host observes native queues and aircraft. A client supplies only a
  // requested field/runway; it cannot supply occupancy, priority or a clearance.
  internal static class NativeTowerTraffic {
-  sealed class Entry {internal uint Owner;internal Aircraft Aircraft;internal Airbase Base;internal Airbase.Runway Runway;internal bool Arrival,AddedDeparture,AddedLanding;internal float Seen;internal long Order;}
+  sealed class Entry {internal uint Owner;internal Aircraft Aircraft;internal Airbase Base;internal Airbase.Runway Runway;internal bool Arrival,AddedDeparture,AddedLanding,LineUpGranted,Occupied;internal float Seen;internal long Order;}
   static long _order;
   static readonly FieldInfo Departures=typeof(Airbase.Runway).GetField("takeoffQueue",BindingFlags.Instance|BindingFlags.NonPublic);
   static readonly FieldInfo Crossings=typeof(Airbase.Runway).GetField("crossingRunways",BindingFlags.Instance|BindingFlags.NonPublic);
@@ -62,12 +62,20 @@ namespace RadioChatter.Game {
    else if(request.Arrival&&distance>=12000&&entry.AddedLanding){runway.DeregisterLanding(aircraft);entry.AddedLanding=false;}
    var ordered=(request.Arrival?runway.GetLandingList().Where(Alive):queue.Where(Alive)).Distinct().ToList();
    foreach(var waiting in Entries.Values.Where(x=>x.Runway==runway&&x.Arrival==request.Arrival&&Alive(x.Aircraft)).OrderBy(x=>x.Order))if(!ordered.Contains(waiting.Aircraft))ordered.Add(waiting.Aircraft);
+   bool ownOnRunway=runway.AircraftOnRunway(aircraft);
+   if(entry.Occupied&&!ownOnRunway)entry.LineUpGranted=false;
+   entry.Occupied=ownOnRunway;
+   // Preserve an authorized aircraft's physical runway occupancy. A later
+   // native ticket cannot send it back to hold short. This grants no takeoff
+   // permission: approaching traffic and occupancy are still checked below.
+   if(TowerDepartureOccupancyPolicy.KeepsFirst(request.Arrival,entry.LineUpGranted,ownOnRunway)){
+    ordered.Remove(aircraft);ordered.Insert(0,aircraft);
+   }
    int at=ordered.IndexOf(aircraft);answer.Position=at+1;
    if(at>0)answer.AheadSlot=PlayerCallsignRoster.SlotFor(MultiplayerRadio.CallsignForPlayer(ordered[at-1].Player));
    var crossing=(Crossings.GetValue(runway) as List<Airbase.Runway>)??new List<Airbase.Runway>();
    var protectedRunways=crossing.Concat(new[]{runway}).Where(x=>x!=null).Distinct().ToArray();
    bool blocked=false;
-   bool ownOnRunway=runway.AircraftOnRunway(aircraft);
    if(!request.Arrival&&!ownOnRunway&&runway.GetLandingList().Any(a=>Alive(a)&&a!=aircraft))blocked=true;
    foreach(var strip in protectedRunways){
     foreach(var unit in UnitRegistry.allUnits){if(!(unit is Aircraft other)||other==aircraft||!Alive(other))continue;
@@ -92,7 +100,7 @@ namespace RadioChatter.Game {
    if(!request.Arrival&&!queue.Contains(aircraft)){runway.QueueTakeoff(aircraft);entry.AddedDeparture=true;}
    if(request.Arrival)answer.Land=distance<8000;
    else {
-    answer.LineUp=true;
+    answer.LineUp=true;entry.LineUpGranted=true;
     var direction=runway.GetDirection(request.Reversed);
     answer.Takeoff=runway.AircraftOnRunway(aircraft)&&distance<Math.Max(100,runway.Length*.25f)&&Vector3.Dot(aircraft.transform.forward,direction.normalized)>.94f;
    }

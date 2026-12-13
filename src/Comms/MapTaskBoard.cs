@@ -139,23 +139,19 @@ namespace RadioChatter.Comms
             if (selected.OtherOwner) { message = "Assigned to " + (selected.OwnerName ?? "another aircraft") + ". Your current task is unchanged."; return false; }
             string callsign = _config.EffectivePlayerCallsign;
             if(selected.Kind==MapTaskKind.NavalResupply){
-                if(request.Action==MapTaskAction.Cancel){if(!selected.Assigned){message="Only your current task can be cancelled.";return false;}ClearMapTaskInterpretation();CancelPlayerAssignment(s.Time,callsign);MultiplayerRadio.RefreshMapTaskLease();message="Resupply task cancelled.";return true;}
                 if(request.Action==MapTaskAction.Brief){if(!selected.Assigned){message="Accept this resupply task first.";return false;}HandleNavalResupply(s,"Overwatch, "+callsign+", send targets",new VoiceIntent{Station=VoiceStation.Awacs});message="Resupply request and ship location available.";return true;}
                 if(!MapTaskBoardPolicy.CanAccept(selected)){message="That resupply request is assigned or pending.";return false;}
                 string resupply="Overwatch, "+callsign+", inbound to resupply "+selected.Callsign;
-                ClearMapTaskInterpretation();if(MultiplayerRadio.InterceptCommand(resupply,callsign)){message="Resupply assignment requested from host.";return true;}return AcceptResupply(s,selected.TargetId,out message);
             }
             if (request.Action == MapTaskAction.Cancel)
             {
                 if (!selected.Assigned) { message = "Only your current assignment can be cancelled."; return false; }
-                ClearMapTaskInterpretation();
-                HandleVoiceCommand(s, _config.AwacsCallsign.Value + ", " + callsign + ", cancel my task.", s.Time, true, RadioNet.Command);
+                HandleVoiceCommand(s, _config.AwacsCallsign.Value + ", " + callsign + ", cancel my task.", s.Time, true, RadioNet.Command,commandSource:"task-board");
                 MultiplayerRadio.RefreshMapTaskLease(); message = "Task cancellation sent."; return true;
             }
             if (request.Action == MapTaskAction.Brief)
             {
                 if (!selected.Assigned) { message = "Accept the task before requesting its briefing."; return false; }
-                ClearMapTaskInterpretation();
                 if (selected.Kind == MapTaskKind.Naval) _naval?.Handle(_config.AwacsCallsign.Value + ", " + callsign + ", " + selected.Callsign + ", send targets.", callsign);
                 else if (selected.Kind == MapTaskKind.Assist && !_groundSupport.TryCasBrief(s)) _groundSupport.RespondVector(s, selected.Callsign, s.Time, callsign);
                 else if (selected.Kind == MapTaskKind.Mission && !_config.CasBriefings.Value) RespondVector(s, s.Time, callsign);
@@ -166,7 +162,6 @@ namespace RadioChatter.Comms
             if (selected.Kind == MapTaskKind.Mission)
             {
                 if (!MapTaskBoardPolicy.KnownMissionTarget(s, selected.Role, selected.TargetId)) { message = "That target is no longer available. Your current task is unchanged."; return false; }
-                ClearMapTaskInterpretation();
                 _groundSupport.ReleaseForTaskSwitch(s.Time); _naval?.ReleaseForSwitch();
                 _mapTaskTarget = selected.TargetId; _mapTaskTargets=selected.TargetIds;
                 try { RespondMissionRoleCheckIn(s, selected.Role, s.Time, callsign); }
@@ -178,18 +173,11 @@ namespace RadioChatter.Comms
             }
             string words = selected.Callsign + ", " + callsign + ", inbound to assist";
             if (selected.Kind == MapTaskKind.CounterBattery) words += ", accepting counter battery task";
-            ClearMapTaskInterpretation();
-            HandleVoiceCommand(s, words + ".", s.Time, true, RadioNet.Command);
+            HandleVoiceCommand(s, words + ".", s.Time, true, RadioNet.Command,commandSource:"task-board");
             message = MultiplayerRadio.TaskRequestPending ? "Request sent. Awaiting host reservation." : SharedActiveTarget == selected.TargetId ? "Support accepted. Briefing queued on Command." : "Request sent to Overwatch.";
             return true;
         }
 
-        void ClearMapTaskInterpretation()
-        {
-            _commandInterpreter.Cancel();_commandInterpreter=new LocalCommandInterpreter((int)(_config.InterpreterTimeoutSeconds.Value*1000));
-            _interpretPending = false; _llmAircraft = 0; _llmRequestedAt = float.NegativeInfinity;
-            _localLlm = new LocalRadioLlm();
-        }
     }
 
     internal static partial class MultiplayerRadio

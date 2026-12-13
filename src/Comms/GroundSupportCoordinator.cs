@@ -126,9 +126,30 @@ namespace RadioChatter.Comms
             GroundSupportMapHighlight.Set(null,null);GroundSupportHud.Set(false,default(GPos),null);
         }
         public bool HasActiveTask => _activeGroup != null || _counterBattery.Active || _brokenEmergency!=null&&_brokenEmergency.Accepted&&!_brokenEmergency.Closed;
+        internal bool HasCounterBatteryAssignment => _counterBattery.Active;
+        internal bool HasBrokenArrowAssignment => _brokenEmergency!=null&&_brokenEmergency.Accepted&&!_brokenEmergency.Closed;
+        internal string LiveBrokenArrowCallsign => _brokenEmergency!=null&&!_brokenEmergency.Closed ? _brokenEmergency.Caller : null;
         public string Mood = "steady";
         private GroundSupportGroup _lastHailed;
         private float _lastHailedAt;
+        private GroundSupportGroup _lastHeardForSpeech;
+        private float _lastHeardForSpeechAt;
+        internal string LiveLastHeard(float capturedAt,float now)
+        {
+            var group = _lastHeardForSpeech;
+            return group != null && group.Pending && !group.Closed && !group.Resolved && !group.Dismissed &&
+                _lastHeardForSpeechAt <= capturedAt && capturedAt <= now && now - _lastHeardForSpeechAt <= 30
+                ? group.Callsign : null;
+        }
+        internal bool RecentAssignedExchange(uint requester, float capturedAt, float now) =>
+            _activeGroup != null && _activeGroup.Id == requester && _activeGroup.Accepted &&
+            !_activeGroup.Closed && !_activeGroup.Resolved && _activeGroup.AcceptedAt <= capturedAt &&
+            capturedAt <= now && now - _activeGroup.AcceptedAt <= 30;
+
+        internal bool ConfirmAssignedSupport(Snapshot snapshot, uint requester, float now) =>
+            _activeGroup != null && _activeGroup.Id == requester && _activeGroup.Accepted &&
+            !_activeGroup.Closed && !_activeGroup.Resolved &&
+            QueueAcknowledgement(snapshot, _activeGroup, _config.EffectivePlayerCallsign, now, true);
         public bool Enabled => _config.GroundSupportRequests.Value && _config.RadioCommandsAvailable;
 
         public void HandleGroundUnitUnderAttack(Snapshot snapshot, RadioEvent evt, float now)
@@ -424,7 +445,7 @@ namespace RadioChatter.Comms
             if(type!=RadioEventType.GroundSupportHail&&type!=RadioEventType.GroundSupportAcknowledged)return;
             foreach(var group in _groups)if(group.Id==subjectId&&!group.Closed) {
                 var receipt=GroundSpeechPlayback.Capture(subjectId,text)??new GroundSpeechReceipt{Valid=()=>!group.Closed&&!group.Resolved};
-                if(type==RadioEventType.GroundSupportHail){group.NetworkRequestEpoch=group.SpeechMemory.Epoch;var finished=receipt.OnFinished;int epoch=group.SpeechMemory.Epoch,stage=group.Delivery.Stage(_statusNow),losses=group.Delivery.TotalLosses;string threat=ThreatForRecording(group);receipt.OnFinished=()=>{group.HailHistory.Heard(text,_statusNow);group.HailHistory.HeardSituation(_statusNow,epoch,stage,losses,threat);_sharedVoiceHistory.Heard(voice,group.Callsign,text,_statusNow);finished?.Invoke();};}
+                if(type==RadioEventType.GroundSupportHail){group.NetworkRequestEpoch=group.SpeechMemory.Epoch;var finished=receipt.OnFinished;int epoch=group.SpeechMemory.Epoch,stage=group.Delivery.Stage(_statusNow),losses=group.Delivery.TotalLosses;string threat=ThreatForRecording(group);receipt.OnFinished=()=>{group.HailHistory.Heard(text,_statusNow);group.HailHistory.HeardSituation(_statusNow,epoch,stage,losses,threat);_sharedVoiceHistory.Heard(voice,group.Callsign,text,_statusNow);_lastHeardForSpeech=group;_lastHeardForSpeechAt=_statusNow;finished?.Invoke();};}
                 receipt.ConfirmedDestroyed=()=>{if(group.MemberIds.Count==0)return false;foreach(uint id in group.MemberIds)if(!group.Delivery.WasLost(id))return false;return true;};
                 var previousValid=receipt.Valid;var destroyed=receipt.ConfirmedDestroyed;
                 receipt.Valid=()=>!destroyed()&&HasCurrentSpeaker(group)&&(previousValid==null||previousValid());
@@ -879,6 +900,7 @@ namespace RadioChatter.Comms
             GroundSupportHud.Set(false, default(GPos), null);
             _nextCallsign = 0;
             _lastHailed = null; _lastHailedAt = 0;
+            _lastHeardForSpeech = null; _lastHeardForSpeechAt = 0;
             _queue.RemoveAll(item =>
                 item.Type == RadioEventType.GroundSupportLead || item.Type == RadioEventType.GroundSupportHail ||
                 item.Type == RadioEventType.GroundSupportAcknowledged ||

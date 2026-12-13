@@ -1,17 +1,7 @@
-# Attribution and redistribution notes
+# Attribution and licenses
 
-* Original RadioChatter: lnenad, https://github.com/lnenad/radiochatter.
-  Upstream does not list a general software license. tommad confirmed permission
-  for distributing this derived OVERWATCH release; this is not an MIT relicensing
-  of the original project.
-* NVorbis 0.10.5: Andrew Ward and contributors; see third-party/NVorbis-MIT.txt.
-* Qwen3-0.6B: see included model README/license under third-party/model-notices.
-* Python and bundled open-source service packages retain their included licenses
-  in the downloadable bank/runtime. See those distributions for their notices.
-* Voice performances/generated recordings, Battlefield/Ace Combat references,
-  sound effects and cameo music retain their respective creators' rights.
-  Availability in this mod does not grant a separate reuse license for them.
+OVERWATCH by tommad is based on [RadioChatter](https://github.com/lnenad/radiochatter) by Nenad Lukic (lnenad).
 
-Nuclear Option, BepInEx and the games/creators referenced above are separate
-projects. No affiliation or endorsement is claimed. The catalog submission still
-requires its source, attribution and delivery-design review before acceptance.
+The MIT License covers the OVERWATCH code. Audio, recordings, music, speech models, and bundled third-party dependencies retain their respective terms.
+
+NVorbis by Andrew Ward and contributors retains its MIT notice. Python and its dependencies retain their included notices. The NOMM package includes references to the CUDA, cuDNN, and speech-model terms for the optional NVIDIA download.

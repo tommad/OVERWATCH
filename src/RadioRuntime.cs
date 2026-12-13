@@ -15,6 +15,12 @@ namespace RadioChatter
         private static Config _config;
         private static ManualLogSource _log;
         internal static Snapshot RecognitionSnapshot => _poller?.RecognitionSnapshot;
+        internal static string DebugRadioStatus => _poller?.DebugRadioStatus ?? "Radio service starting.";
+        internal static bool RunDebugCameo(string character, out string message)
+        {
+            message = "Radio service starting.";
+            return _poller != null && _poller.RunDebugCameo(character, out message);
+        }
         internal static RadioChatter.Comms.QuickRadioState ReadQuickRadio()=>_poller?.ReadQuickRadio()??new RadioChatter.Comms.QuickRadioState();
         internal static bool RequestQuickRadio(RadioChatter.Comms.QuickRadioRequest request,out string message){message="Radio service starting.";return _poller!=null&&_poller.RequestQuickRadio(request,out message);}
         internal static RadioChatter.Comms.MapTaskBoardState ReadMapTasks() => _poller?.ReadMapTasks() ?? new RadioChatter.Comms.MapTaskBoardState { Notice = "Radio service starting." };
@@ -40,7 +46,6 @@ namespace RadioChatter
         {
             // Plugin.Update and FlightHud.Update can both enter in the same frame.
             if(!_frameGate.TryEnter(Time.frameCount))return;
-            LocalBrainService.Tick(_config,SystemInfo.graphicsDeviceVendor,SystemInfo.graphicsMemorySize);
             _poller?.Tick();
             _voice?.Tick();
             TowerControlWorld.Tick(_config,RecognitionSnapshot);
@@ -70,7 +75,6 @@ namespace RadioChatter
         public static void Shutdown()
         {
             _frameGate.Reset();
-            LocalBrainService.Shutdown();
             RadioChatter.Comms.MultiplayerRadio.Shutdown();
             RadioNetPanel.Reset();
             TowerControlWorld.Reset();

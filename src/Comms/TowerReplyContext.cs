@@ -10,6 +10,7 @@ namespace RadioChatter.Comms
         private string _callsign;
         internal void Expect(int aircraft,float now,string callsign){_active=true;_aircraft=aircraft;_until=now+90f;_callsign=callsign;}
         internal void Clear(){_active=false;}
+        internal bool IsCurrent(int aircraft,float now)=>_active&&_aircraft==aircraft&&now<=_until;
         internal bool TryResolve(ref VoiceIntent intent,string text,int aircraft,float now)
         {
             if(!_active)return false;

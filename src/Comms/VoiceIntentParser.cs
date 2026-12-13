@@ -57,7 +57,7 @@ namespace RadioChatter.Comms
         RequestCasBriefing,
         CancelTask,
         ReportFieldInSight,ReportGoAround,ReportRunwayVacated,AcceptSupportRequest,DeclareEmergencyArrival,ReportAirborne,
-        ReportReturnToBase,AcceptNavalResupply
+        ReportReturnToBase,AcceptNavalResupply,RequestAssignedAssistVector
     }
 
     internal enum VoiceStation
@@ -186,7 +186,7 @@ namespace RadioChatter.Comms
         public static bool IsGroundSupportAcceptance(string transcript)
         {
             string text=Normalize(transcript);
-            if(RadioChatter.Speech.LocalCommandInterpreter.QuestionOrReport(text))return false;
+            if(RadioConversation.QuestionOrReport(text))return false;
             if(IsGroundSupportDecline(transcript))return false;
             if(System.Text.RegularExpressions.Regex.IsMatch(text,@"\b(is|was|were|they are|he is|she is)\s+(ready|available|assisting|responding|inbound|moving)\b"))return false;
             if(HasAny(text,"who is assisting","who is available","who is responding","who s assisting","are you available","are you ready","is anyone available","is anybody available","what about assisting","was assisting","were assisting","stopped assisting","no longer assisting"))return false;
@@ -532,7 +532,7 @@ namespace RadioChatter.Comms
             if(HasAny(text,"wheels up")&&!HasAny(text,"not airborne","not wheels up","when","how","enemy","hostile"))return VoiceIntentKind.ReportAirborne;
             // Weather and direct banter are conversation, even when a nearby word
             // happens to resemble a mission role or a flight instruction.
-            if(RadioChatter.Speech.LocalRadioLlm.Casual(text))return VoiceIntentKind.Unknown;
+            if(RadioConversation.Casual(text))return VoiceIntentKind.Unknown;
             // Normalize only command wording, keeping the original transcript and
             // callsign parsing intact for conversation and diagnostics.
             text=text.Replace("don t ","do not ").Replace("didn t ","did not ").Replace("couldn t ","could not ");
@@ -541,7 +541,7 @@ namespace RadioChatter.Comms
             bool request=HasAny(text,"request","requesting","give me","can i","can you","could you","i need","we need","need a","need an");
 
             FlightMissionRole ignoredRole;
-            if (!RadioChatter.Speech.LocalCommandInterpreter.QuestionOrReport(text) && TryDetectMissionRole(text, out ignoredRole))
+            if (!RadioConversation.QuestionOrReport(text) && TryDetectMissionRole(text, out ignoredRole))
                 return VoiceIntentKind.SetMissionRole;
             if(report&&!request)return VoiceIntentKind.Unknown;
 
@@ -596,6 +596,10 @@ namespace RadioChatter.Comms
                 return VoiceIntentKind.RequestVectorHome;
 
             bool wantsVector = HasAny(text, "vector", "vectors", "directions", "bearing", "steer", "heading to", "intercept");
+            if (wantsVector && HasAny(text, "to my assigned assist", "to the assigned assist", "to my current assist", "to assigned assist") &&
+                !HasAny(text, "do not", "dont", "not", "never", "cancel", "no longer") &&
+                !RadioConversation.QuestionOrReport(text))
+                return VoiceIntentKind.RequestAssignedAssistVector;
             if (wantsVector && wantsHome)
                 return VoiceIntentKind.RequestVectorHome;
 
@@ -629,13 +633,13 @@ namespace RadioChatter.Comms
             // they are not ready, or asks us not to issue departure clearance.
             bool negativeDeparture = System.Text.RegularExpressions.Regex.IsMatch(text,
                 @"\b(?:(?:not ready (?:for|to)|not requesting|not cleared (?:for|to)|unable to|cannot|can t) (?:taxi|depart(?:ure)?|takeoff|take off|launch)|do not (?:clear|approve|authorize)(?: (?:me|us))?(?: for| to)? (?:taxi|depart(?:ure)?|takeoff|take off|launch)|cancel (?:my |the )?(?:departure|takeoff|take off|taxi|launch))\b");
-            if (!negativeDeparture && !RadioChatter.Speech.LocalCommandInterpreter.QuestionOrReport(text) && HasAny(text, "takeoff", "take off", "departure", "ready to taxi", "ready for taxi", "request taxi", "requesting taxi", "request launch", "ready to depart", "ready for departure"))
+            if (!negativeDeparture && !RadioConversation.QuestionOrReport(text) && HasAny(text, "takeoff", "take off", "departure", "ready to taxi", "ready for taxi", "request taxi", "requesting taxi", "request launch", "ready to depart", "ready for departure"))
                 return VoiceIntentKind.RequestTakeoff;
 
-            if (!RadioChatter.Speech.LocalCommandInterpreter.QuestionOrReport(text) && HasAny(text, "approach", "bring me in", "talk me in") && !HasAny(text, "landing", "land", "full stop", "recover", "recovery"))
+            if (!RadioConversation.QuestionOrReport(text) && HasAny(text, "approach", "bring me in", "talk me in") && !HasAny(text, "landing", "land", "full stop", "recover", "recovery"))
                 return VoiceIntentKind.RequestApproach;
 
-            if (!RadioChatter.Speech.LocalCommandInterpreter.QuestionOrReport(text) && HasAny(text, "landing", "land", "inbound", "approach", "full stop", "downwind", "overhead", "recover", "recovery", "on final", "turning final", "short final"))
+            if (!RadioConversation.QuestionOrReport(text) && HasAny(text, "landing", "land", "inbound", "approach", "full stop", "downwind", "overhead", "recover", "recovery", "on final", "turning final", "short final"))
                 return VoiceIntentKind.RequestLanding;
 
             if (wantsVector || HasAny(text, "target", "bandit", "cut off"))
@@ -644,7 +648,7 @@ namespace RadioChatter.Comms
             if (HasAny(text, "picture", "bogey", "bogie", "dope", "contacts", "threats", "situation", "scope"))
                 return VoiceIntentKind.RequestPicture;
 
-            if (!RadioChatter.Speech.LocalCommandInterpreter.QuestionOrReport(text) && HasAny(text, "check in", "checking in", "checkin", "with you", "airborne", "on station", "onstation", "check me in", "checking back in"))
+            if (!RadioConversation.QuestionOrReport(text) && HasAny(text, "check in", "checking in", "checkin", "with you", "airborne", "on station", "onstation", "check me in", "checking back in"))
                 return VoiceIntentKind.CheckIn;
 
             return VoiceIntentKind.Unknown;

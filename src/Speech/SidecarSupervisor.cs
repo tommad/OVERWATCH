@@ -519,6 +519,7 @@ namespace RadioChatter.Speech
             info.WindowStyle = ProcessWindowStyle.Hidden;
             info.EnvironmentVariables["PYTHONDONTWRITEBYTECODE"]="1";
             if(ContentPaths.RuntimeOverride!=null)info.EnvironmentVariables["OVERWATCH_LOCAL_RUNTIME_CONFIG"]=ContentPaths.RuntimeOverride;
+            NvidiaSpeechAddon.Current?.ConfigureService(info);
             return info;
         }
 
