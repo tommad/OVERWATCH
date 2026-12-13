@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.0.0"><strong>Download 1.0.0</strong></a> ·
+  <a href="https://github.com/tommad/OVERWATCH/releases/download/overwatch-v1.0.0/OVERWATCH-1.0.0-Source.zip">1.0.0 source</a> ·
   <a href="docs/INSTALLATION.md">Install guide</a> ·
   <a href="docs/FIRST-FLIGHT.md">Your first flight</a> ·
   <a href="docs/README.md">Full manual</a> ·
