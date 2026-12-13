@@ -85,8 +85,8 @@ Developed by **[tommad](https://github.com/tommad)**, derived from **[lnenad's R
 
 OVERWATCH is source-available. Both automatic source archives on the 1.0.0 release contain the same source files as the uploaded ZIP. The build instructions require your own game and BepInEx reference assemblies. [Download the 1.0.0 source](https://github.com/tommad/OVERWATCH/releases/download/overwatch-v1.0.0/OVERWATCH-1.0.0-Source.zip) · [Contribution and bug-report guidance](CONTRIBUTING.md)
 
-OVERWATCH is an unofficial Nuclear Option mod. A written redistribution grant for inherited RadioChatter code is pending documentation.
+OVERWATCH is an unofficial Nuclear Option mod.
 
 The project uses NVorbis by Andrew Ward and contributors, Python, and speech model dependencies. The audio bank includes generated performances, Battlefield and Ace Combat voice references, sound effects, and cameo music. Those components retain the terms supplied by their respective creators.
 
-The public mod contains **no private playtester management agent, remote access, device pairing or personal credentials**. Local diagnostics can contain recognized radio speech; review logs before posting them publicly.
+Local diagnostics can contain recognized radio speech; review logs before posting them publicly.
