@@ -73,7 +73,7 @@ Answer with your microphone, pick up a named assist, hear the handoff and work t
 
 ## Development & credits
 
-Developed by **[tommad](https://github.com/tommad)**, derived from **[lnenad's RadioChatter](https://github.com/lnenad/radiochatter)** with redistribution permission confirmed by the maintainer. Substantial AI assistance has been used for code and voice production.
+Developed by **[tommad](https://github.com/tommad)**, derived from **[lnenad's RadioChatter](https://github.com/lnenad/radiochatter)**. Substantial AI assistance has been used for code and voice production.
 
 Public source matches the **.155** baseline; documentation also labels staged work. Game source is in `src/`, setup in `setup/`, service entry points in `services/`, and decoder source/notices in `third-party/`.
 
