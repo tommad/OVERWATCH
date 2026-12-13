@@ -3,12 +3,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 namespace RadioChatter.Comms {
- internal enum MpKind:byte { Welcome=1,Roster=2,Broadcast=3,Offers=4,Claim=5,Grant=6,Commit=7,Lease=8,Voice=9,VoiceEnd=10,Heard=11,TaskOwner=12,StationReply=13,PlayerIdentity=14,ClearanceDelivery=15,TimelineRequest=16,TimelineOffer=17,TimelineReady=18,TimelineStart=19,TimelineEnd=20,ClockPing=21,ClockPong=22,GeneratedAudio=23,TimelineHeard=24,TowerTrafficRequest=25,TowerTrafficAdvice=26 }
+ internal enum MpKind:byte { Welcome=1,Roster=2,Broadcast=3,Offers=4,Claim=5,Grant=6,Commit=7,Lease=8,Voice=9,VoiceEnd=10,Heard=11,TaskOwner=12,StationReply=13,PlayerIdentity=14,ClearanceDelivery=15,TimelineRequest=16,TimelineOffer=17,TimelineReady=18,TimelineStart=19,TimelineEnd=20,ClockPing=21,ClockPong=22,GeneratedAudio=23,TimelineHeard=24,TowerTrafficRequest=25,TowerTrafficAdvice=26,VoiceWelcome=27,VoiceHeartbeat=28 }
  internal sealed class MpPacket {
-  internal const int Version=147,MaxBytes=7168;
+  internal const int Version=148,MaxBytes=7168;
   internal MpKind Kind;internal ulong Epoch;internal uint Serial;internal byte[] Body;
   internal byte[] Encode(){using(var m=new MemoryStream())using(var w=new BinaryWriter(m)){w.Write(Version);w.Write((byte)Kind);w.Write(Epoch);w.Write(Serial);w.Write(Body??new byte[0]);if(m.Length>MaxBytes)throw new InvalidDataException();return m.ToArray();}}
-  internal static bool TryRead(byte[] bytes,out MpPacket p){p=null;if(bytes==null||bytes.Length<17||bytes.Length>MaxBytes)return false;try{using(var m=new MemoryStream(bytes))using(var r=new BinaryReader(m)){if(r.ReadInt32()!=Version)return false;var k=(MpKind)r.ReadByte();if(k<MpKind.Welcome||k>MpKind.TowerTrafficAdvice)return false;p=new MpPacket{Kind=k,Epoch=r.ReadUInt64(),Serial=r.ReadUInt32(),Body=r.ReadBytes((int)(m.Length-m.Position))};return true;}}catch{return false;}}
+  internal static bool TryRead(byte[] bytes,out MpPacket p){p=null;if(bytes==null||bytes.Length<17||bytes.Length>MaxBytes)return false;try{using(var m=new MemoryStream(bytes))using(var r=new BinaryReader(m)){if(r.ReadInt32()!=Version)return false;var k=(MpKind)r.ReadByte();if(k<MpKind.Welcome||k>MpKind.VoiceHeartbeat)return false;p=new MpPacket{Kind=k,Epoch=r.ReadUInt64(),Serial=r.ReadUInt32(),Body=r.ReadBytes((int)(m.Length-m.Position))};return true;}}catch{return false;}}
   internal static byte[] Data(Action<BinaryWriter> write){using(var m=new MemoryStream())using(var w=new BinaryWriter(m)){write(w);if(m.Length>MaxBytes-17)throw new InvalidDataException();return m.ToArray();}}
   internal static void Text(BinaryWriter w,string value,int max=512){byte[] b=Encoding.UTF8.GetBytes(value??"");if(b.Length>max)throw new InvalidDataException();w.Write((ushort)b.Length);w.Write(b);}
   internal static string Text(BinaryReader r,int max=512){int n=r.ReadUInt16();if(n>max||n>r.BaseStream.Length-r.BaseStream.Position)throw new InvalidDataException();return new UTF8Encoding(false,true).GetString(r.ReadBytes(n));}

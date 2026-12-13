@@ -5,15 +5,7 @@ using RadioChatter.Comms;
 using RadioChatter.Game;
 using UnityEngine;
 namespace RadioChatter.Audio {
- internal sealed class MpVoiceFrame {
-  internal uint Owner,Burst,Sequence;internal RadioNet Net;internal string Station;internal byte[] Samples;internal bool End;
-  internal void Write(BinaryWriter w,bool owner){if(owner)w.Write(Owner);w.Write(Burst);w.Write(Sequence);w.Write((byte)Net);MpPacket.Text(w,Station,64);w.Write((ushort)(Samples?.Length??0));if(Samples!=null)w.Write(Samples);}
-  internal static MpVoiceFrame Read(MpKind kind,BinaryReader r,bool owner=false){var f=new MpVoiceFrame{Owner=owner?r.ReadUInt32():0,Burst=r.ReadUInt32(),Sequence=r.ReadUInt32(),Net=(RadioNet)r.ReadByte(),Station=MpPacket.Text(r,64),End=kind==MpKind.VoiceEnd};int n=r.ReadUInt16();if(f.Burst==0||f.Sequence>256||f.Net<RadioNet.Command||f.Net>RadioNet.Tower||n>MpVoiceCodec.Frame||n>r.BaseStream.Length-r.BaseStream.Position||f.End&&n!=0||!f.End&&n==0)return null;f.Samples=r.ReadBytes(n);return f;}
- }
  internal sealed class MpVoicePlayback {
-  sealed class Floor {internal uint Owner,Burst,Sequence;internal float At,Started,Tokens;}
-  static readonly Dictionary<RadioNet,Floor> Floors=new Dictionary<RadioNet,Floor>();
-  internal static bool Admit(uint owner,MpVoiceFrame f,float now){if(owner==0||f==null)return false;if(Floors.TryGetValue(f.Net,out var old)&&now-old.At<.6f){if(old.Owner!=owner||old.Burst!=f.Burst||f.Sequence<=old.Sequence||now-old.Started>19)return false;old.Tokens=Math.Min(6,old.Tokens+Math.Max(0,now-old.At)*16);if(!f.End&&old.Tokens<1)return false;if(!f.End)old.Tokens--;old.Sequence=f.Sequence;old.At=now;if(f.End)old.At=now-.5f;return true;}if(f.End)return false;Floors[f.Net]=new Floor{Owner=owner,Burst=f.Burst,Sequence=f.Sequence,At=now,Started=now,Tokens=5};return true;}
   sealed class Speaker {
    internal uint Owner,Burst,Sequence;internal RadioNet Net;internal string Station;internal float At;internal bool End,TailQueued;internal int Token;internal double StartedDsp,OutputSafety;internal AudioSource Source;internal AudioClip Clip;internal GameObject Host;internal ReceptionFilter Reception;internal MpVoiceStream Stream;
    internal readonly List<float> Pending=new List<float>();
@@ -80,13 +72,13 @@ namespace RadioChatter.Audio {
    s.Source.volume=cfg.Volume.Value*RadioReceiveMix.PlayerVoiceGain();
   }
   static void Destroy(Speaker s){RadioNetPanel.EndReceiving(s.Token);if(s.Source!=null)s.Source.Stop();if(s.Host!=null)UnityEngine.Object.Destroy(s.Host);if(s.Clip!=null)UnityEngine.Object.Destroy(s.Clip);}
-  internal void Reset(){foreach(var s in _speakers.Values)Destroy(s);_speakers.Clear();Floors.Clear();MpVoiceCapture.Reset();}
+  internal void Reset(){foreach(var s in _speakers.Values)Destroy(s);_speakers.Clear();MpVoiceCapture.Reset();}
  }
  internal static class MpVoiceCapture {
   static uint _burst,_sequence;static int _position;static RadioNet _net;static string _station;static bool _active;static int _aircraft,_mission,_faction;
   internal static void Begin(RadioNet transmitNet){var scope=RadioRuntime.RecognitionSnapshot;_aircraft=scope?.Player.AircraftInstanceId??0;_mission=scope?.MissionInstanceId??0;_faction=scope?.LocalFactionInstanceId??0;_active=MultiplayerRadio.PlayerVoiceEnabled;_position=0;_sequence=0;_burst=unchecked(_burst+1);if(_burst==0)_burst=1;_net=transmitNet;_station=_net==RadioNet.Tower?RadioNetPanel.TowerStation:"";}
   internal static void Pump(AudioClip clip,int position,bool finish=false){
-   if(!_active||clip==null||!MultiplayerRadio.Active)return;
+   if(!_active||clip==null||!MultiplayerRadio.PlayerVoiceEnabled)return;
    var scope=RadioRuntime.RecognitionSnapshot;
    if(scope==null||scope.Player.AircraftInstanceId!=_aircraft||scope.MissionInstanceId!=_mission||scope.LocalFactionInstanceId!=_faction){End();return;}
    position=Math.Min(position,clip.samples);

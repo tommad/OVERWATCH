@@ -16,7 +16,7 @@ OVERWATCH by tommad is based on RadioChatter by Nenad Lukic (lnenad).
 
 ## License
 
-The MIT License covers the OVERWATCH code. Audio, recordings, music, speech models, and bundled third-party dependencies retain their respective terms.
+The MIT License applies to the original OVERWATCH code contributions by tommad. Upstream RadioChatter code, audio, recordings, music, speech models, and bundled third-party dependencies are outside that license scope.
 
 
 Build with PowerShell 7 using `./Build.ps1 -GameDir "C:/your/Nuclear Option"`. Supply your own installed game and BepInEx.

@@ -24,7 +24,6 @@ namespace RadioChatter.Comms {
   static readonly Dictionary<uint,MpOffer> Offers=new Dictionary<uint,MpOffer>();static readonly MpTaskLedger Ledger=new MpTaskLedger();static readonly MpRosterAssembler Assembler=new MpRosterAssembler();static readonly Dictionary<MpKind,uint> Seen=new Dictionary<MpKind,uint>();
   internal static readonly MpVoicePlayback Voice=new MpVoicePlayback();
   internal static bool Active=>_cfg!=null&&_cfg.MultiplayerSync.Value&&_epoch!=0&&(_host||_trustedHost);
-  internal static bool PlayerVoiceEnabled=>Active&&_cfg.MultiplayerVoice.Value;
   internal static bool ClientSynchronized=>Active&&!_host;
   internal static bool Replaying=>_replay;
   internal static uint LocalId {get{NativePlayer p;return GameManager.GetLocalPlayer<NativePlayer>(out p)&&p!=null?p.PlayerRef.PlayerId:0;}}
@@ -44,7 +43,7 @@ namespace RadioChatter.Comms {
   }
   internal static bool ShowStatus=>_hadSession;
   internal static string Status=>Active&&!PlayerRadioIdentity.Delivered?"CONTACT TOWER / CLEARANCE DELIVERY":(PlayerRadioIdentity.Assigned==null?"":PlayerRadioIdentity.Assigned+" | ")+StatusCore;
-  static string StatusCore=>Active?(_host?"HOST SYNC / "+Peers.Count+" PEERS":"HOST SYNC"):_hadSession?(_discovering?"RADIO CONNECTING":"RADIO NOT SYNCHRONIZED"):"LOCAL RADIO";
+  static string StatusCore=>Active?(_host?"HOST SYNC / "+Peers.Count+" PEERS":"HOST SYNC"):PlayerVoiceEnabled?"TEAM RADIO / VOICE ONLY":_hadSession?(_discovering?"RADIO CONNECTING":"RADIO NOT SYNCHRONIZED"):"LOCAL RADIO";
   internal static void Initialize(Config cfg,RadioAudioPlayer output,CommsDirector director,GameObject obj,ManualLogSource log){_cfg=cfg;_output=output;_director=director;_object=obj;_log=log;_packSignature=PackSignature(ContentPaths.Root);Writer<OverwatchRadioWire112>.Write=WriteWire;Reader<OverwatchRadioWire112>.Read=ReadWire;MessagePacker.RegisterMessage<OverwatchRadioWire112>();}
   static void WriteWire(NetworkWriter w,OverwatchRadioWire112 m){var b=m.Data??new byte[0];if(b.Length>MpPacket.MaxBytes)throw new InvalidDataException();w.WriteUInt16((ushort)b.Length);foreach(byte x in b)w.WriteByte(x);}
   static OverwatchRadioWire112 ReadWire(NetworkReader r){if(!r.CanReadBytes(2))return default(OverwatchRadioWire112);int n=r.ReadUInt16();if(n>MpPacket.MaxBytes||!r.CanReadBytes(n))return default(OverwatchRadioWire112);var b=new byte[n];for(int i=0;i<n;i++)b[i]=r.ReadByte();return new OverwatchRadioWire112{Data=b};}
@@ -59,21 +58,21 @@ namespace RadioChatter.Comms {
    if(!network||!_cfg.MultiplayerSync.Value||manager==null){if(_hadSession)Reset();return;}
    bool host=manager.Server!=null&&manager.Server.Active&&manager.Server.IsHost;
    if(manager!=_manager||s.MissionInstanceId!=_mission||s.LocalFactionInstanceId!=_faction||host!=_host){Reset();_manager=manager;_host=host;_mission=s.MissionInstanceId;_faction=s.LocalFactionInstanceId;_hadSession=true;if(host)_epoch=NewEpoch();BeginPlayerIdentity(host);}
-   ReserveJoinOrder();Register();
-   if(!_host&&_trustedHost&&Time.unscaledTime-_lastWelcome>12){ResetRadioTimeline();_trustedHost=false;_epoch=0;_discovering=false;PlayerRadioIdentity.AwaitHost();_nextHello=Time.unscaledTime+3;FriendlyTacticalRegistry.Current.ClearShared();Voice.Reset();_log?.LogWarning("OVERWATCH host synchronization lost; holding synchronized radio until discovery reconnects.");}
-   if(!_host&&s.Player.Valid&&!_discovering&&Time.unscaledTime>=_nextHello){_discovering=true;_nextHello=Time.unscaledTime+15;var chat=UnityEngine.Object.FindObjectOfType<NuclearOption.Chat.ChatManager>();if(chat!=null)NuclearOption.Chat.ChatManager.SendChatMessage(Hello+" "+_packSignature,true);}
+   ReserveJoinOrder();Register();TickTeamVoiceDiscovery(s);
+   if(!_host&&_trustedHost&&Time.unscaledTime-_lastWelcome>12){ResetRadioTimeline();_trustedHost=false;_epoch=0;_discovering=false;PlayerRadioIdentity.AwaitHost();_nextHello=Time.unscaledTime+3;FriendlyTacticalRegistry.Current.ClearShared();_log?.LogWarning("OVERWATCH host synchronization lost; holding synchronized radio until discovery reconnects.");}
+   if(!_host&&(_voiceHost==null||SameFaction(_voiceHost))&&s.Player.Valid&&!_discovering&&Time.unscaledTime>=_nextHello){_discovering=true;_nextHello=Time.unscaledTime+15;var chat=UnityEngine.Object.FindObjectOfType<NuclearOption.Chat.ChatManager>();if(chat!=null)NuclearOption.Chat.ChatManager.SendChatMessage(Hello+" "+_packSignature,true);}
    if(!_host&&_discovering&&!_trustedHost&&Time.unscaledTime>_nextHello){_log?.LogInfo("OVERWATCH host synchronization unavailable; retrying discovery in 15 seconds. Check matching Full builds and host radio settings.");_discovering=false;_nextHello=Time.unscaledTime+15;}
    if(_pendingText!=null&&Time.unscaledTime-_pendingAt>5){_pendingText=null;_output?.ShowSubtitle(RadioRole.System,"Support assignment timed out. Previous task retained.",4);}
   }
   static ulong NewEpoch(){var b=Guid.NewGuid().ToByteArray();return BitConverter.ToUInt64(b,0)|1UL;}
   static void Register(){if(_manager==null)return;if(_manager.Server!=null&&_manager.Server.Active&&_manager.Server.MessageHandler!=null&&_serverHandler!=_manager.Server.MessageHandler){_serverHandler=_manager.Server.MessageHandler;_serverHandler.RegisterHandler<OverwatchRadioWire112>(OnServer,true);}if(_manager.Client!=null&&_manager.Client.MessageHandler!=null&&_clientHandler!=_manager.Client.MessageHandler){_clientHandler=_manager.Client.MessageHandler;_clientHandler.RegisterHandler<OverwatchRadioWire112>(OnClient,true);}}
-  internal static void AfterPoll(Snapshot s){if(!Active)return;float now=Time.unscaledTime;Ledger.Expire(now);foreach(var id in SharedReceipts.Where(x=>now>x.Value.Until).Select(x=>x.Key).ToArray())SharedReceipts.Remove(id);if(_host){foreach(var peer in Peers.Keys.ToArray())if(!peer.IsConnected||!SameFaction(Player(peer))){_log?.LogInfo("MP radio peer left faction/session: "+Peers[peer]+"; releasing task claims.");Ledger.Release(Peers[peer]);Peers.Remove(peer);PeerRates.Remove(peer);}if(now>=_nextState){_nextState=now+2;RefreshOffers(s);foreach(var peer in Peers.Keys.ToArray())SendState(peer);}}if(now>=_nextLease){_nextLease=now+5;uint target=s.Player.Valid&&!s.Player.Destroyed&&!s.Player.Ejected?_director.SharedActiveTarget:0;Ledger.Lease(LocalId,target,now);if(!_host)SendHost(MpKind.Lease,w=>w.Write(target));}TickTowerTraffic();Voice.Tick(_cfg,_output,_object);}
+  internal static void AfterPoll(Snapshot s){if(!Active)return;float now=Time.unscaledTime;Ledger.Expire(now);foreach(var id in SharedReceipts.Where(x=>now>x.Value.Until).Select(x=>x.Key).ToArray())SharedReceipts.Remove(id);if(_host){foreach(var peer in Peers.Keys.ToArray())if(!peer.IsConnected||!SameFaction(Player(peer))){_log?.LogInfo("MP radio peer left faction/session: "+Peers[peer]+"; releasing task claims.");Ledger.Release(Peers[peer]);Peers.Remove(peer);PeerRates.Remove(peer);}if(now>=_nextState){_nextState=now+2;RefreshOffers(s);foreach(var peer in Peers.Keys.ToArray())SendState(peer);}}if(now>=_nextLease){_nextLease=now+5;uint target=s.Player.Valid&&!s.Player.Destroyed&&!s.Player.Ejected?_director.SharedActiveTarget:0;Ledger.Lease(LocalId,target,now);if(!_host)SendHost(MpKind.Lease,w=>w.Write(target));}TickTowerTraffic();}
   static void Send(INetworkPlayer peer,MpKind kind,Action<BinaryWriter> body){if(peer==null||!peer.IsConnected||!SameFaction(Player(peer)))return;var packet=new MpPacket{Kind=kind,Epoch=_epoch,Serial=++_serial,Body=MpPacket.Data(body)};var concrete=peer as NetworkPlayer;if(concrete!=null)concrete.Send(new OverwatchRadioWire112{Data=packet.Encode()},kind==MpKind.Voice?Channel.Unreliable:Channel.Reliable);}
   static void SendHost(MpKind kind,Action<BinaryWriter> body){if(!ClientSynchronized||_manager?.Client==null||!_manager.Client.IsConnected)return;var packet=new MpPacket{Kind=kind,Epoch=_epoch,Serial=++_serial,Body=MpPacket.Data(body)};_manager.Client.Send(new OverwatchRadioWire112{Data=packet.Encode()},kind==MpKind.Voice?Channel.Unreliable:Channel.Reliable);}
   static void OwnershipChanged(){foreach(var e in Offers.Values){uint owner=Ledger.Claims.TryGetValue(e.Id,out var claim)?claim.Owner:0;if(owner==e.Owner)continue;e.Owner=owner;foreach(var peer in Peers.Keys.ToArray())Send(peer,MpKind.TaskOwner,w=>{w.Write(e.Id);w.Write(owner);});}}
   internal static bool Assigned(uint id)=>Active&&(_host?Ledger.OtherOwns(id,0,Time.unscaledTime):Offers.TryGetValue(id,out var offer)&&offer.Owner!=0);
   static void Warn(Exception e){if(Time.unscaledTime>=_nextWarning){_nextWarning=Time.unscaledTime+10;_log?.LogWarning("OVERWATCH ignored invalid radio packet: "+e.GetType().Name);}}
-  static void OnServer(INetworkPlayer peer,OverwatchRadioWire112 data){if(!_host||!Peers.TryGetValue(peer,out uint owner)||!SameFaction(Player(peer))||!MpPacket.TryRead(data.Data,out var p)||p.Epoch!=_epoch)return;try{float now=Time.unscaledTime;using(var r=p.Reader())switch(p.Kind){
+  static void OnServer(INetworkPlayer peer,OverwatchRadioWire112 data){if(!_host||!MpPacket.TryRead(data.Data,out var p))return;try{if(IsVoiceFrame(p.Kind)){ReadTeamVoiceServer(peer,p);return;}if(!Peers.TryGetValue(peer,out uint owner)||!SameFaction(Player(peer))||p.Epoch!=_epoch)return;float now=Time.unscaledTime;using(var r=p.Reader())switch(p.Kind){
    case MpKind.TowerTrafficRequest:ReadTowerTrafficRequest(peer,owner,r);break;
    case MpKind.TimelineRequest:TimelineRequest(peer,owner,r);break;
    case MpKind.TimelineReady:{uint id=r.ReadUInt32();bool ready=r.ReadBoolean();if(r.BaseStream.Position!=r.BaseStream.Length)break;if(Timeline.TryGetValue(id,out var call)){call.Ready.Add(peer);if(!ready)_log?.LogWarning("MP peer could not prepare shared radio audio: player="+owner+" id="+id);}break;}
@@ -86,12 +85,11 @@ namespace RadioChatter.Comms {
    case MpKind.ClearanceDelivery:if(r.BaseStream.Position==r.BaseStream.Length&&(!PeerRates.TryGetValue(peer,out float deliveryAt)||now-deliveryAt>=.5f)){PeerRates[peer]=now;GrantClearanceDelivery(peer);}break;
    case MpKind.Heard:Heard(peer,r.ReadUInt32());break;
    case MpKind.StationReply:RelayStationReply(peer,owner,MpStationReply.Read(r,false));break;
-   case MpKind.Voice:case MpKind.VoiceEnd:HandlePeerVoice(peer,owner,p,r);break;
   }}catch(Exception e){Warn(e);}}
-  static void OnClient(INetworkPlayer peer,OverwatchRadioWire112 data){if(_host||!_trustedHost||!SameFaction(_hostPlayer)||!MpPacket.TryRead(data.Data,out var p))return;_lastWelcome=Time.unscaledTime;try{using(var r=p.Reader()){
+  static void OnClient(INetworkPlayer peer,OverwatchRadioWire112 data){if(_host||!MpPacket.TryRead(data.Data,out var p))return;try{if(IsTeamVoicePacket(p.Kind)){ReadTeamVoiceClient(p);return;}if(!_trustedHost||!SameFaction(_hostPlayer))return;_lastWelcome=Time.unscaledTime;using(var r=p.Reader()){
    if(p.Kind==MpKind.Welcome){if(!_discovering)return;uint host=r.ReadUInt32();int slot=r.ReadByte();bool delivered=r.ReadBoolean();if(host==0||p.Epoch==0||_hostPlayer==null||host!=_hostPlayer.PlayerRef.PlayerId||!PlayerRadioIdentity.Assign(slot))return;if(delivered)PlayerRadioIdentity.Deliver();_epoch=p.Epoch;Seen.Clear();Assembler.Reset();_lastWelcome=Time.unscaledTime;_log?.LogInfo("OVERWATCH synchronized with host; shared radio session "+_epoch);return;}
    if(p.Epoch!=_epoch||_epoch==0)return;
-   if(p.Kind!=MpKind.Voice&&p.Kind!=MpKind.VoiceEnd&&p.Kind!=MpKind.Roster&&p.Kind!=MpKind.Offers){if(Seen.TryGetValue(p.Kind,out uint seen)&&p.Serial<=seen)return;Seen[p.Kind]=p.Serial;}
+   if(p.Kind!=MpKind.Roster&&p.Kind!=MpKind.Offers){if(Seen.TryGetValue(p.Kind,out uint seen)&&p.Serial<=seen)return;Seen[p.Kind]=p.Serial;}
    switch(p.Kind){
     case MpKind.TowerTrafficAdvice:ReadTowerTrafficAdvice(r);break;
     case MpKind.TimelineOffer:ReadTimelinePacket(r);break;
@@ -107,7 +105,6 @@ namespace RadioChatter.Comms {
     case MpKind.PlayerIdentity:ReadPlayerIdentities(r);break;
     case MpKind.ClearanceDelivery:{int slot=r.ReadByte();if(r.BaseStream.Position==r.BaseStream.Length&&slot==PlayerCallsignRoster.SlotFor(PlayerRadioIdentity.Assigned))CompleteClearanceDelivery();break;}
     case MpKind.Grant:{uint req=r.ReadUInt32(),target=r.ReadUInt32();bool ok=r.ReadBoolean();if(req!=_request||target!=_pendingTarget||_pendingText==null)return;string text=_pendingText;_pendingText=null;_log?.LogInfo("MP task grant: player="+LocalId+" target="+target+" request="+req+" granted="+ok+" roundtrip_ms="+(int)((Time.unscaledTime-_pendingAt)*1000));bool accepted=false;var world=RadioRuntime.RecognitionSnapshot;Aircraft aircraft;bool scoped=world!=null&&world.Player.Valid&&!world.Player.Destroyed&&!world.Player.Ejected&&world.Player.AircraftInstanceId==_pendingAircraft&&world.MissionInstanceId==_pendingMission&&world.LocalFactionInstanceId==_pendingFaction&&GameManager.GetLocalAircraft(out aircraft)&&aircraft!=null&&aircraft.GetInstanceID()==_pendingAircraft&&!aircraft.disabled&&!aircraft.HasEjected();if(ok&&scoped){_commandApproved=true;try{accepted=_director.RunSharedCommand(text,target);}finally{_commandApproved=false;}}else _output.ShowSubtitle(RadioRole.System,"Another aircraft already has that support task. Previous task retained.",5);SendHost(MpKind.Commit,w=>{w.Write(req);w.Write(target);w.Write(accepted);});break;}
-    case MpKind.Voice:case MpKind.VoiceEnd:Voice.Read(p.Kind,r);break;
    }
   }}catch(Exception e){Warn(e);}}
   static void RefreshOffers(Snapshot s){Offers.Clear();foreach(var offer in _director.ExportSharedOffers()){if(Offers.Count>=160)break;offer.Owner=Ledger.Claims.TryGetValue(offer.Id,out var claim)?claim.Owner:0;Offers[offer.Id]=offer;}}
@@ -156,10 +153,13 @@ namespace RadioChatter.Comms {
    _replay=true;try{_output.TransmitPriority(role,type,text,seconds,subject,string.IsNullOrEmpty(voice)?null:voice,priority);}finally{_replay=false;}
   }
   internal static GroundSpeechReceipt ReplayReceipt(RadioEventType type,uint subject,byte flags,bool requestOffer,GroundSpeechReceipt original,Action heard){return new GroundSpeechReceipt{RequestOffer=requestOffer,Memory=original?.Memory,Epoch=original?.Epoch??0,Hail=original?.Hail??false,FinishOnCancel=(flags&1)!=0||type==RadioEventType.NavalSinking,SilentOnDestroyed=(flags&2)!=0||(type>=RadioEventType.NavalContact&&type<=RadioEventType.NavalSinking),ConfirmedDestroyed=original?.ConfirmedDestroyed??(()=>_director?.SharedGroupDestroyed(subject)??false),OnFinished=()=>{if(GroundSpeechPlayback.IsValid(original))original?.OnFinished?.Invoke();heard?.Invoke();}};}
-  internal static void SendVoice(MpKind kind,Action<BinaryWriter> body){if(!Active||!_cfg.MultiplayerVoice.Value)return;if(_host){byte[] payload=MpPacket.Data(body);using(var r=new BinaryReader(new MemoryStream(payload)))RelayVoice(null,LocalId,kind,r);}else SendHost(kind,body);}
-  static void HandlePeerVoice(INetworkPlayer peer,uint owner,MpPacket p,BinaryReader r){if(!_cfg.MultiplayerVoice.Value)return;RelayVoice(peer,owner,p.Kind,r);}
-  static void RelayVoice(INetworkPlayer sender,uint owner,MpKind kind,BinaryReader r){var frame=MpVoiceFrame.Read(kind,r);if(frame==null||!MpVoicePlayback.Admit(owner,frame,Time.unscaledTime))return;frame.Owner=owner;if(frame.Sequence==1)_log?.LogInfo("MP player PTT: "+owner+" net="+frame.Net+" station="+frame.Station);foreach(var peer in Peers.Keys.ToArray())if(peer!=sender)Send(peer,kind,w=>frame.Write(w,true));if(sender!=null)Voice.Receive(frame);}
-  internal static void TickVoice(){if(_cfg!=null&&!_cfg.Enabled.Value){Reset();return;}if(Active)TickTowerTraffic();Voice.Tick(_cfg,_output,_object);}
+  internal static void TickVoice()
+  {
+   if(_cfg!=null&&!_cfg.Enabled.Value){Reset();return;}
+   if(Active)TickTowerTraffic();
+   if(!PlayerVoiceEnabled){Voice.Reset();return;}
+   Voice.Tick(_cfg,_output,_object);
+  }
   sealed class SharedReceipt {internal GroundSpeechReceipt Receipt;internal float Until;internal HashSet<INetworkPlayer> Peers;}
   static readonly MpBroadcastGate SentBroadcastGate=new MpBroadcastGate(),ReceivedBroadcastGate=new MpBroadcastGate();
   static readonly Dictionary<GroundSpeechReceipt,MpBroadcastGate.Entry> ReceiptBroadcastEntries=new Dictionary<GroundSpeechReceipt,MpBroadcastGate.Entry>();
@@ -168,15 +168,21 @@ namespace RadioChatter.Comms {
   static void Heard(INetworkPlayer peer,uint id){if(!SharedReceipts.TryGetValue(id,out var item)||!item.Peers.Contains(peer)||Time.unscaledTime>item.Until)return;GroundSpeechPlayback.Finished(item.Receipt);SharedReceipts.Remove(id);}
   internal static bool FinishSharedReceipt(GroundSpeechReceipt receipt){if(!Host)return true;bool shared=SharedReceipts.Values.Any(x=>ReferenceEquals(x.Receipt,receipt))||FinishedReceipts.Contains(receipt);if(!shared)return true;if(FinishedReceipts.Contains(receipt))return false;if(FinishedReceipts.Count>512)FinishedReceipts.Clear();FinishedReceipts.Add(receipt);return true;}
   internal static string SpeakerName(uint owner){string assigned=_playerCallsigns.Name(owner);if(assigned!=null)return assigned;if(_manager!=null)foreach(var p in _manager.GamePlayers)if(p!=null&&p.PlayerRef.PlayerId==owner)return p.ToString();return "Player "+owner;}
-  internal static void Reset(){ResetTowerTraffic();ResetRadioTimeline();ResetPlayerIdentities();ResetStationReplies();Voice.Reset();SharedReceipts.Clear();FinishedReceipts.Clear();SentBroadcastGate.Clear();ReceivedBroadcastGate.Clear();ReceiptBroadcastEntries.Clear();OfferParts.Clear();_offerRevision=_offerComplete=0;Ledger.Reset();Offers.Clear();Peers.Clear();PeerRates.Clear();Seen.Clear();Assembler.Reset();FriendlyTacticalRegistry.Current.ClearShared();_host=false;_hostPlayer=null;_epoch=0;_trustedHost=_discovering=_hadSession=false;_pendingText=null;_nextHello=_nextState=_nextLease=0;_manager=null;_serverHandler=_clientHandler=null;_mission=_faction=0;}
+  internal static void Reset(){ResetTowerTraffic();ResetRadioTimeline();ResetPlayerIdentities();ResetStationReplies();ResetTeamVoice();SharedReceipts.Clear();FinishedReceipts.Clear();SentBroadcastGate.Clear();ReceivedBroadcastGate.Clear();ReceiptBroadcastEntries.Clear();OfferParts.Clear();_offerRevision=_offerComplete=0;Ledger.Reset();Offers.Clear();Peers.Clear();PeerRates.Clear();Seen.Clear();Assembler.Reset();FriendlyTacticalRegistry.Current.ClearShared();_host=false;_hostPlayer=null;_epoch=0;_trustedHost=_discovering=_hadSession=false;_pendingText=null;_nextHello=_nextState=_nextLease=0;_manager=null;_serverHandler=_clientHandler=null;_mission=_faction=0;}
   internal static void Shutdown(){var server=_serverHandler;var client=_clientHandler;Reset();try{server?.UnregisterHandler<OverwatchRadioWire112>();client?.UnregisterHandler<OverwatchRadioWire112>();}catch{} _serverHandler=_clientHandler=null;_cfg=null;}
  }
  [HarmonyPatch] internal static class MpDiscoveryServerPatch {
   static System.Reflection.MethodBase TargetMethod()=>typeof(NuclearOption.Chat.ChatManager).GetMethods(System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.DeclaredOnly).First(x=>x.Name.StartsWith("UserCode_CmdSendChatMessage_"));
-  static bool Prefix(string __0,INetworkPlayer __2){string prefix=MultiplayerRadio.Hello+" ";if(__0==null||!__0.StartsWith(prefix,StringComparison.Ordinal)||__0.Length>prefix.Length+64)return true;return !MultiplayerRadio.DiscoveryRequest(__2,__0.Substring(prefix.Length));}
+  static bool Prefix(string __0,INetworkPlayer __2){
+   string voicePrefix=MultiplayerRadio.VoiceHello+" ";
+   if(__0!=null&&__0.StartsWith(voicePrefix,StringComparison.Ordinal)){
+    MultiplayerRadio.DiscoverTeamVoice(__2,__0.Substring(voicePrefix.Length));
+    return false;
+   }
+   string prefix=MultiplayerRadio.Hello+" ";if(__0==null||!__0.StartsWith(prefix,StringComparison.Ordinal)||__0.Length>prefix.Length+64)return true;return !MultiplayerRadio.DiscoveryRequest(__2,__0.Substring(prefix.Length));}
  }
  [HarmonyPatch] internal static class MpDiscoveryClientPatch {
   static System.Reflection.MethodBase TargetMethod()=>typeof(NuclearOption.Chat.ChatManager).GetMethods(System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.DeclaredOnly).First(x=>x.Name.StartsWith("UserCode_TargetReceiveMessage_"));
-  static bool Prefix(string __1,NativePlayer __2){if(__1!=MultiplayerRadio.Ready)return true;return !MultiplayerRadio.DiscoveryResponse(__2);}
+  static bool Prefix(string __1,NativePlayer __2){if(__1==MultiplayerRadio.VoiceReady)return !MultiplayerRadio.TeamVoiceDiscoveryResponse(__2);if(__1!=MultiplayerRadio.Ready)return true;return !MultiplayerRadio.DiscoveryResponse(__2);}
  }
 }

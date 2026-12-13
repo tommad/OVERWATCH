@@ -49,7 +49,8 @@ namespace RadioChatter.Speech
 
         public void Tick()
         {
-            if (_config == null || !_config.Enabled.Value || (!_config.VoiceCommandsEnabled.Value&&!MultiplayerRadio.PlayerVoiceEnabled) || (RadioRuntime.RecognitionSnapshot!=null&&!MultiplayerRadioPolicy.ClientAllowed(RadioRuntime.RecognitionSnapshot.Mode,(_config.MultiplayerClientRadio.Value||MultiplayerRadio.ClientSynchronized))))
+            if (_config == null || !_config.Enabled.Value ||
+                (!CanUseControllerVoice() && !MultiplayerRadio.PlayerVoiceEnabled))
             {
                 IsPushToTalkHeld = false;_keyWasHeld=false;_ptt.Reset();
                 if (_recording)
@@ -83,10 +84,10 @@ namespace RadioChatter.Speech
                 return;
 
             string text;
-            if (PlayerRadioIdentity.Waiting)
-                text = "RADIO synchronizing player callsign";
-            else if (_recording)
+            if (_recording)
                 text = "● VOICE transmitting";
+            else if (PlayerRadioIdentity.Waiting && !MultiplayerRadio.PlayerVoiceEnabled)
+                text = "RADIO synchronizing player callsign";
             else if (_transcribing)
                 text = "VOICE processing...";
             else
@@ -116,9 +117,17 @@ namespace RadioChatter.Speech
             return Mathf.Clamp(_config.VoiceMaxCommandSeconds.Value, 2f, 20f);
         }
 
+        private bool CanUseControllerVoice()
+        {
+            var snapshot = RadioRuntime.RecognitionSnapshot;
+            return _config.VoiceCommandsEnabled.Value && (snapshot == null ||
+                MultiplayerRadioPolicy.ClientAllowed(snapshot.Mode,
+                    _config.MultiplayerClientRadio.Value || MultiplayerRadio.ClientSynchronized));
+        }
+
         private void StartRecording()
         {
-            if(PlayerRadioIdentity.Waiting)return;
+            if (PlayerRadioIdentity.Waiting && !MultiplayerRadio.PlayerVoiceEnabled) return;
             string configured = _config.VoiceMicrophoneDevice.Value;
             _device = string.IsNullOrWhiteSpace(configured) ? null : configured.Trim();
 
@@ -141,7 +150,8 @@ namespace RadioChatter.Speech
                 var snapshot=RadioRuntime.RecognitionSnapshot;_captureAircraft=snapshot==null?0:snapshot.Player.AircraftInstanceId;_captureMission=snapshot==null?0:snapshot.MissionInstanceId;_captureFaction=snapshot==null?0:snapshot.LocalFactionInstanceId;
                 _captureMissionTime = snapshot?.Time ?? float.NaN;
                 _captureSelectedContact = snapshot != null && snapshot.HasSelectedTarget ? snapshot.SelectedTarget.Id : 0;
-                _recognizeCapture=_config.VoiceCommandsEnabled.Value&&!_transcribing&&!_ptt.AirOverride&&_ptt.Net!=RadioNet.Air;
+                _recognizeCapture = CanUseControllerVoice() && !PlayerRadioIdentity.Waiting &&
+                    !_transcribing && !_ptt.AirOverride && _ptt.Net != RadioNet.Air;
                 _recording = true;
                 _recordStartedAt = Time.unscaledTime;
                 RadioChatter.Audio.MpVoiceCapture.Begin(_ptt.Net);
