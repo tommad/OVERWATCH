@@ -1,10 +1,10 @@
 # Release status & playtest checklist
 
-[Manual](README.md) · [Download OVERWATCH v1.00](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.0.2) · [What’s next](ROADMAP.md)
+[Manual](README.md) · [Download OVERWATCH v1.00](https://github.com/tommad/OVERWATCH/releases/latest) · [What’s next](ROADMAP.md)
 
 ## Current release
 
-**OVERWATCH v1.00** is build **1.0.2**. The Full ZIP includes team voice on both factions, cameo final calls, the recording bank and offline CPU speech recognition. [Release and matching source](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.0.2)
+**OVERWATCH v1.00** includes team voice on both factions, cameo final calls, the recording bank and offline CPU speech recognition. [Release and matching source](https://github.com/tommad/OVERWATCH/releases/latest)
 
 ## Verification
 
@@ -48,4 +48,3 @@
 - [ ] Reconnect restores radio synchronization.
 
 Report the exact build, mission/time, spoken/transcribed phrase, station/net and observed result. See [troubleshooting](TROUBLESHOOTING.md).
-

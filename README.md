@@ -5,8 +5,9 @@
 <p align="center"><strong>A battlefield you can hear. Crews you can answer. A reason to stay on the net.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.0.2"><strong>Download OVERWATCH v1.00</strong></a> ·
-  <a href="https://github.com/tommad/OVERWATCH/releases/download/overwatch-v1.0.2/OVERWATCH-1.0.2-Source.zip">Matching source</a> ·
+  <a href="https://github.com/tommad/OVERWATCH/releases/latest/download/OVERWATCH-v1.00-Manual.zip"><strong>Download OVERWATCH v1.00</strong></a> ·
+  <a href="https://github.com/tommad/OVERWATCH/releases/latest">Release notes and NOMM ZIP</a> ·
+  <a href="https://github.com/tommad/OVERWATCH/releases/latest/download/OVERWATCH-v1.00-Source.zip">Matching source</a> ·
   <a href="docs/INSTALLATION.md">Install guide</a> ·
   <a href="docs/FIRST-FLIGHT.md">Your first flight</a> ·
   <a href="docs/README.md">Player manual</a> ·
@@ -23,7 +24,7 @@
 
 Answer with your microphone, pick up a named assist, hear the handoff and work the assigned threat. You can also use the digital radio menu and map task board for their supported requests.
 
-> **OVERWATCH v1.00 · build 1.0.2** includes the full recording bank, offline CPU recognition, and the new co-op and cameo features below. [Release notes](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.0.2)
+> **OVERWATCH v1.00** includes the full recording bank, offline CPU recognition, and the new co-op and cameo features below. [Release notes](https://github.com/tommad/OVERWATCH/releases/latest)
 
 ## What's new in v1.00
 
@@ -52,7 +53,7 @@ Answer with your microphone, pick up a named assist, hear the handoff and work t
 
 ## Start here
 
-1. **[Install OVERWATCH v1.00](docs/INSTALLATION.md).** Download `OVERWATCH-NOMM.zip` from the release and extract it into `BepInEx/plugins/OverwatchRadio` with Nuclear Option closed.
+1. **[Install OVERWATCH v1.00](docs/INSTALLATION.md).** With BepInEx 5 installed and Nuclear Option closed, extract the [manual ZIP](https://github.com/tommad/OVERWATCH/releases/latest/download/OVERWATCH-v1.00-Manual.zip) into the folder containing `NuclearOption.exe`. The ZIP already contains the plugin folder.
 2. **Open Settings → OVERWATCH.** Choose your microphone, check service readiness, set your bindings and select **Apply**. The **Tutorial** tab uses your saved controls.
 3. **[Get your callsign and fly](docs/FIRST-FLIGHT.md).** Start on Tower, request your callsign, obtain departure clearance, then check in with Overwatch on Command.
 4. **[Listen and respond](docs/RADIO-AND-COMMANDS.md).** Use the actual callsign of the crew requesting help. Listen for acknowledgement and briefing before working the task.
@@ -73,7 +74,7 @@ Talk to your teammates in co-op using your microphone. The host relays audio ove
 
 **Air-to-Air PTT** goes straight to Air-to-Air and bypasses controller speech recognition. **Selected-channel PTT** transmits on your tuned channel. The host’s team also shares AI broadcasts, callsigns and task assignments.
 
-Everyone needs build **1.0.2** and matching recordings. For a quick test, select Air-to-Air and try a short transmission in both directions. For a 2v2, try speaking on both sides at once. [Multiplayer setup and troubleshooting →](docs/MULTIPLAYER.md)
+Everyone needs **build 1.00** and matching recordings. For a quick test, select Air-to-Air and try a short transmission in both directions. For a 2v2, try speaking on both sides at once. [Multiplayer setup and troubleshooting →](docs/MULTIPLAYER.md)
 
 ## Player manual
 
@@ -98,12 +99,10 @@ Future work includes a voiced WSO or copilot, naval survivor recovery, more radi
 
 OVERWATCH by [tommad](https://github.com/tommad) is based on [RadioChatter](https://github.com/lnenad/radiochatter) by Nenad Lukic (lnenad). Substantial AI assistance has been used for code and voice production.
 
-OVERWATCH is source-available. The uploaded source ZIP and both automatic source archives correspond to the v1.00 release. The build instructions use your installed game and BepInEx reference assemblies. [Download the matching source](https://github.com/tommad/OVERWATCH/releases/download/overwatch-v1.0.2/OVERWATCH-1.0.2-Source.zip) · [Contribution and bug-report guidance](CONTRIBUTING.md)
-
-MIT applies to tommad's original OVERWATCH code contributions. Upstream RadioChatter code, audio, recordings, music, speech models, and bundled third-party dependencies are outside that license scope.
+The original OVERWATCH code is open source. The source download includes the code and build instructions for this release. [Source code](https://github.com/tommad/OVERWATCH/releases/latest/download/OVERWATCH-v1.00-Source.zip) · [Contribution and bug-report guidance](CONTRIBUTING.md)
 
 OVERWATCH is an unofficial Nuclear Option mod.
 
-The project uses NVorbis by Andrew Ward and contributors, Python, and speech model dependencies. The audio bank includes generated performances, Battlefield and Ace Combat voice references, sound effects, and cameo music. Those components retain the terms supplied by their respective creators.
+The project uses NVorbis by Andrew Ward and contributors, Python, and speech model dependencies. The audio bank includes generated performances, Battlefield and Ace Combat voice references, sound effects, and cameo music.
 
 Local diagnostics can contain recognized radio speech; review logs before posting them publicly.
