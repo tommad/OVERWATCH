@@ -27,4 +27,4 @@ Preserve player controls, existing data and a safe retry/rollback path. Audio id
 
 ## Asset contributions
 
-Discuss substantial new voice/model/audio work before submitting a large binary bank. Source visibility does not grant blanket rights to reuse third-party performances, effects or music. Keep attribution and component licenses intact; see [NOTICE.md](NOTICE.md).
+Discuss substantial new voice, model, or audio work before submitting a large binary bank. Include provenance and credit for contributed assets and dependencies. [Development and credits](README.md#development--credits)
