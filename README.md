@@ -60,6 +60,16 @@ Answer with your microphone, pick up a named assist, hear the handoff and work t
 
 [Player rules, ground/air/naval tables and modded aircraft →](docs/CALLSIGNS.md)
 
+## Multiplayer radio
+
+Talk to your teammates using your microphone in co-op. The host relays your voice over Nuclear Option's existing multiplayer connection. Players listening to your channel hear your voice with radio filtering and chirps. On Tower, tune to the same station.
+
+Use **Air-to-Air PTT** to talk to players on Air-to-Air without triggering speech recognition, even when your radio is tuned elsewhere. Use **Selected-channel PTT** to transmit on your current channel.
+
+**Current 1.0 release:** Player radio works for the host's team. A separate test build gives both teams their own voice relay, so PALA and BDF can each talk to their teammates on the same channel. This change is awaiting a live 2v2 playtest.
+
+Use the same OVERWATCH build and matching recordings on every PC. For a quick check, tune to **Air-to-Air** and try a short transmission in both directions. [Multiplayer setup and troubleshooting →](docs/MULTIPLAYER.md)
+
 ## Player manual
 
 | You want to… | Read |
