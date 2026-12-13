@@ -4,6 +4,18 @@ import argparse,ctypes,json,os,sys,time
 from bank_installer import Installer,InstallError,Cancelled,ready,atomic_json,valid_hash
 
 
+def verified_descriptor(root, descriptor):
+ bank=descriptor['bank_id']
+ pin=descriptor['manifest_sha256']
+ all_sizes=descriptor.get('verify_all_sizes',False)
+ if ready(root,bank,pin,all_sizes=all_sizes):return True
+ # v1.00 changes the download locations; the verified NVIDIA files are identical.
+ previous=descriptor.get('previous_manifest_sha256')
+ if bank=='overwatch-nvidia-stt-1' and valid_hash(previous):
+  return ready(root,bank,previous,all_sizes=True)
+ return False
+
+
 def verified_nvidia_bank(data_root, setup_dir):
  descriptor_path=setup_dir/'gpu-release.json'
  if not descriptor_path.is_file():return None
@@ -12,7 +24,7 @@ def verified_nvidia_bank(data_root, setup_dir):
   bank=descriptor['bank_id'];pin=descriptor['manifest_sha256']
   if bank!='overwatch-nvidia-stt-1' or not valid_hash(pin):return None
   addon=Path(data_root).absolute()/'Addons'/'NvidiaSpeech'
-  if ready(addon,bank,pin,all_sizes=True):return str(addon/bank)
+  if verified_descriptor(addon,descriptor):return str(addon/bank)
  except (OSError, InstallError, KeyError, ValueError):pass
  return None
 
@@ -37,7 +49,7 @@ def run():
    if ready(bundled_root,bank,pin):
     verified(bundled_root);return 0
    raise InstallError('The radio bank included in the NOMM package could not be verified. Reinstall OVERWATCH in NOMM.')
-  if ready(a.root,bank,pin,all_sizes=descriptor.get('verify_all_sizes',False)):verified(a.root);return 0
+  if verified_descriptor(a.root,descriptor):verified(a.root);return 0
  except (FileNotFoundError,KeyError,ValueError):pass
  if descriptor.get('delivery')=='catalog':
   raise InstallError('The radio bank included in the NOMM package is incomplete. Reinstall OVERWATCH in NOMM.')
