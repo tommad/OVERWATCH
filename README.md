@@ -66,7 +66,7 @@ Talk to your teammates using your microphone in co-op. The host relays your voic
 
 Use **Air-to-Air PTT** to talk to players on Air-to-Air without triggering speech recognition, even when your radio is tuned elsewhere. Use **Selected-channel PTT** to transmit on your current channel.
 
-**Current 1.0 release:** Player radio works for the host's team. [Team Radio Preview 1](https://github.com/tommad/OVERWATCH/releases/tag/team-radio-preview-1) gives both teams their own voice relay, so PALA and BDF can each talk to their teammates on the same channel. This change is awaiting a live 2v2 playtest.
+**OVERWATCH 1.0** supports separate voice for both teams with the [Team Radio Update](https://github.com/tommad/OVERWATCH/releases/download/overwatch-v1.0.0/OVERWATCH-1.0-Team-Radio-Update.zip). PALA and BDF can each talk to their teammates on the same channel at the same time. Install the update over the original 1.0 download on every participating PC. [Install and test notes](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.0.0#team-radio-update)
 
 Use the same OVERWATCH build and matching recordings on every PC. For a quick check, tune to **Air-to-Air** and try a short transmission in both directions. [Multiplayer setup and troubleshooting →](docs/MULTIPLAYER.md)
 
