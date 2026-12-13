@@ -26,17 +26,22 @@ namespace RadioChatter.Audio
         // Null retains the original effect path. Bypass is marked prepared too.
         internal System.Func<RadioChatter.Speech.ClipData, RadioChatter.Speech.ClipData> CaptureWorker(
             RadioChatter.Comms.RadioRole role, RadioChatter.Comms.RadioEventType type)
-        { if(type==RadioChatter.Comms.RadioEventType.EasterEggLossBurst)return CaptureTerminalWorker();bool terminal=type==RadioChatter.Comms.RadioEventType.TowerImpact||type==RadioChatter.Comms.RadioEventType.TowerNuclearPanic;return CaptureWorkerCore(role,type,type!=RadioChatter.Comms.RadioEventType.TowerImpact,!terminal); }
+        {
+            if(type==RadioChatter.Comms.RadioEventType.EasterEggLossBurst)return CaptureWorkerCore(role,type,false,false);
+            if(type==RadioChatter.Comms.RadioEventType.EasterEggFinalCall)return CaptureWorkerCore(role,type,false,false,true);
+            bool terminal=type==RadioChatter.Comms.RadioEventType.TowerImpact||type==RadioChatter.Comms.RadioEventType.TowerNuclearPanic;
+            return CaptureWorkerCore(role,type,type!=RadioChatter.Comms.RadioEventType.TowerImpact,!terminal);
+        }
         internal System.Func<RadioChatter.Speech.ClipData, RadioChatter.Speech.ClipData> CaptureTerminalWorker()
         { return CaptureWorkerCore(RadioChatter.Comms.RadioRole.Game,RadioChatter.Comms.RadioEventType.GroundSupportHail,false,false); }
         private System.Func<RadioChatter.Speech.ClipData, RadioChatter.Speech.ClipData> CaptureWorkerCore(
-            RadioChatter.Comms.RadioRole role, RadioChatter.Comms.RadioEventType type,bool cues,bool ambience)
+            RadioChatter.Comms.RadioRole role, RadioChatter.Comms.RadioEventType type,bool cues,bool ambience,bool noSquelch=false)
         {
             if (_config == null || !_config.RadioEffectEnabled.Value) return clip => clip;
             if (!_config.CinematicRadioEnabled.Value) return null;
             float strength = _config.RadioCharacter.Value;
             float noise = _config.NoiseLevel.Value;
-            bool squelch = _config.RadioSquelchEnabled.Value;
+            bool squelch = !noSquelch && _config.RadioSquelchEnabled.Value;
             float distortion = _config.RadioDistortion.Value;
             float breakup = _config.RadioBreakup.Value;
             float nativeStrength = Mathf.Clamp(_config.OverlordRadioStrength.Value, 0f, 1f);
@@ -76,7 +81,13 @@ namespace RadioChatter.Audio
                 if (processVoice) samples = WeakSignalDsp.Process(samples, clip.SampleRate,
                     System.Math.Min(breakup, .35f) * (clip.NativeRadioColor ? nativeStrength : 1), seed ^ 0x59);
                 RadioCueProcessor.MatchPreviewLevel(samples, clip.SampleRate, processVoice && squelch);
-                if(easterMusic&&clip.EasterMusic)samples=EasterEggAudio.Mix(samples,clip.SampleRate,seed);
+                if(easterMusic&&clip.EasterMusic)
+                {
+                    bool impact=type==RadioChatter.Comms.RadioEventType.EasterEggLossBurst;
+                    samples=impact||type==RadioChatter.Comms.RadioEventType.EasterEggFinalCall
+                        ? EasterEggAudio.MixPapiCrash(samples,clip.SampleRate,impact)
+                        : EasterEggAudio.Mix(samples,clip.SampleRate,seed);
+                }
                 samples = RadioCueProcessor.Add(samples, clip.SampleRate, style, cueVolume, start, end);
                 if (commandCue) samples = CommandRadioCue.Add(samples, clip.SampleRate, type, cueVolume);
                 return new RadioChatter.Speech.ClipData { SampleRate = clip.SampleRate, Samples = samples };

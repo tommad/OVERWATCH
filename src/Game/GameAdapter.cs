@@ -338,6 +338,12 @@ namespace RadioChatter.Game
                 NavalNativeTelemetry.Observe(unit,snapshot.Time);
                 NativeTowerIncidents.ObserveMissile(unit,snapshot.Time);
                 global::Aircraft aircraft = unit as global::Aircraft;
+                uint id = PersistentId(unit);
+                bool cameo = friendly && aircraft != null &&
+                    EasterConversation.IsSpecial(FriendlyTacticalRegistry.Current.AirCallsign(id));
+                bool cameoAirborne = cameo && aircraft.radarAlt > 8 && !aircraft.IsLanded();
+                bool cameoFallingOnFire = cameoAirborne && unit.rb != null && unit.rb.velocity.y < -18 &&
+                    HasAircraftFire(aircraft);
 
                 bool hasGoal=NativeMovementGoal.Try(unit,out var movementGoal);
                 snapshot.UnitLifecycles.Add(new UnitLifecycleInfo
@@ -356,7 +362,7 @@ namespace RadioChatter.Game
                     HasRadarPayload=HasRadarPayload(aircraft),
                     Velocity = unit.rb == null ? UnityEngine.Vector3.zero : unit.rb.velocity,
                     IsShip = unit is global::Ship, IsBuilding = unit is global::Building,
-                    Id = PersistentId(unit),
+                    Id = id,
                     DisplayName = RadioName(unit),
                     Position = PositionOf(unit),
                     Disabled = unit.disabled || unit.unitState == global::Unit.UnitState.Destroyed,
@@ -365,10 +371,27 @@ namespace RadioChatter.Game
                     IsMissile = unit is global::Missile,
                     IsFriendly = friendly,
                     IsPlayer = MultiplayerRadioPolicy.HumanAircraft(global::GameManager.IsLocalAircraft(unit),WeaponPatchHelpers.HasHumanPilot(aircraft)),
-                    Grounded = friendly && aircraft != null && BattlefieldGrounded(aircraft)
+                    Grounded = friendly && aircraft != null && BattlefieldGrounded(aircraft),
+                    PilotEjected = cameo && aircraft.HasEjected(),
+                    CameoAirborne = cameoAirborne,
+                    CameoFallingOnFire = cameoFallingOnFire
                 });
             }
             snapshot.HasUnitSnapshot=true;
+        }
+
+        private static readonly System.Reflection.FieldInfo FuelTankOnFire =
+            HarmonyLib.AccessTools.Field(typeof(global::FuelTank), "onFire");
+
+        private static bool HasAircraftFire(global::Aircraft aircraft)
+        {
+            var tanks = aircraft.GetFuelTanks();
+            if (tanks != null && FuelTankOnFire != null)
+                foreach (var tank in tanks)
+                    if (tank != null && FuelTankOnFire.GetValue(tank) is bool burning && burning) return true;
+            foreach (var part in aircraft.GetComponentsInChildren<global::UnitPart>())
+                if (part != null && !part.IsDetached() && NavalNativeTelemetry.HasLiveFire(part)) return true;
+            return false;
         }
 
         private static bool BattlefieldGrounded(global::Aircraft aircraft)

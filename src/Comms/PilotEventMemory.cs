@@ -24,6 +24,7 @@ namespace RadioChatter.Comms {
         }
         internal static void Destroyed(uint id){if(Track(id))States[id].Dead=true;}
         internal static bool Dead(uint id)=>States.TryGetValue(id,out var s)&&s.Dead;
+        internal static bool Ejected(uint id)=>States.TryGetValue(id,out var s)&&s.Ejected;
         internal static bool ChatterAllowed(uint id)=>!States.TryGetValue(id,out var s)||(!s.Dead&&!s.Ejected);
         internal static bool Valid(uint id,int rank,int epoch,float at,float now) {
             if(epoch!=Epoch||now-at>10||!States.TryGetValue(id,out var s)||s.Rank!=rank)return false;

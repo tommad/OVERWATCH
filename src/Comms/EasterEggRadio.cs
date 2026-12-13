@@ -3,15 +3,15 @@ using RadioChatter.Game;using RadioChatter.Audio;using RadioChatter.Speech;
 namespace RadioChatter.Comms {
     internal sealed class EasterEggSession {
         internal uint Aircraft;internal string Character,Callsign,Voice;
-        internal bool Rolled,Selected,IntroQueued,IntroHeard,Acknowledged,OpeningComplete,Pending,LossQueued,Exited,WasGrounded,WasEnabled,RadioFound,DebugSpawn;
-        internal float RadioFoundAt,RescueUntil;internal int RescueToken;internal bool HumanLawnmower;
+        internal bool Rolled,Selected,IntroQueued,IntroHeard,Acknowledged,OpeningComplete,Pending,LossQueued,Exited,WasGrounded,WasEnabled,RadioFound,DebugSpawn,FinalCallQueued;
+        internal float RadioFoundAt,RescueUntil,FinalCallUntil,LossSeenAt=float.PositiveInfinity;internal int RescueToken;internal bool HumanLawnmower;
         internal float Started,LastCall=float.NegativeInfinity,NextTurn,PendingUntil,LossDue=float.PositiveInfinity,LastWeapon=float.NegativeInfinity,LastDefensive=float.NegativeInfinity;
         internal int Mission,Faction,Generation,Step,Scene,ChatterCycle,DamageRank,PanicRemaining;
         internal int MusicOffset(uint aircraft,float now)=>Character=="lawnmower"&&Aircraft==aircraft&&RadioFound?(int)Math.Min(86400000,Math.Max(0,now-RadioFoundAt)*1000d):-1;
         internal RadioEvent? DeferredThreat;
         internal float DeferredThreatUntil;
         internal readonly List<EasterTurn> Plan=new List<EasterTurn>();
-        internal void Reset(){Generation++;Aircraft=0;Character=Callsign=Voice=null;Rolled=Selected=IntroQueued=IntroHeard=Acknowledged=OpeningComplete=Pending=LossQueued=Exited=WasGrounded=WasEnabled=RadioFound=HumanLawnmower=DebugSpawn=false;Started=NextTurn=PendingUntil=RadioFoundAt=RescueUntil=0;LastCall=LastWeapon=LastDefensive=float.NegativeInfinity;LossDue=float.PositiveInfinity;DeferredThreat=null;DeferredThreatUntil=0;Mission=Faction=Step=Scene=ChatterCycle=DamageRank=PanicRemaining=RescueToken=0;Plan.Clear();}
+        internal void Reset(){Generation++;Aircraft=0;Character=Callsign=Voice=null;Rolled=Selected=IntroQueued=IntroHeard=Acknowledged=OpeningComplete=Pending=LossQueued=Exited=WasGrounded=WasEnabled=RadioFound=HumanLawnmower=DebugSpawn=FinalCallQueued=false;Started=NextTurn=PendingUntil=RadioFoundAt=RescueUntil=FinalCallUntil=0;LastCall=LastWeapon=LastDefensive=float.NegativeInfinity;LossDue=LossSeenAt=float.PositiveInfinity;DeferredThreat=null;DeferredThreatUntil=0;Mission=Faction=Step=Scene=ChatterCycle=DamageRank=PanicRemaining=RescueToken=0;Plan.Clear();}
         internal static string Name(string key)=>key=="lawnmower"?"Lawnmower 1":key=="papi"?"Dominican Papi 6-9":key=="solo"?"Solo 1":null;
         internal bool SameMission(Snapshot s)=>s!=null&&s.InMission&&Mission==s.MissionInstanceId&&Faction==s.LocalFactionInstanceId&&s.Time>=Started;
         internal void StartDebug(Snapshot s,string character,uint aircraft){
@@ -48,8 +48,19 @@ namespace RadioChatter.Comms {
             }
             _easterRescue.Bind(s.MissionInstanceId,s.LocalFactionInstanceId,_easter.Aircraft,s.Time);
             if(_easter.Aircraft==0)return;
-            if(EasterDestroyed(_easter.Aircraft)){UpdateEasterLoss(s);return;}
-            if(!EasterAlive()||_easter.Exited)return;
+            bool falling=false,airborne=false;
+            bool ejected=PilotEventMemory.Ejected(_easter.Aircraft);
+            foreach(var unit in s.UnitLifecycles){
+                if(unit.Id!=_easter.Aircraft)continue;
+                ejected|=unit.PilotEjected;
+                airborne=unit.CameoAirborne;
+                falling=unit.CameoFallingOnFire;
+                break;
+            }
+            if(ejected)_easter.Exited=true;
+            if(_easter.Exited||falling)QueueEasterFinal(s.Time);
+            if(EasterDestroyed(_easter.Aircraft)){UpdateEasterLoss(s,airborne);return;}
+            if(!EasterAlive()||_easter.Exited||falling||s.Time<_easter.FinalCallUntil)return;
             if(_easter.IntroHeard&&_easter.DeferredThreat.HasValue){
                 var threat=_easter.DeferredThreat.Value;
                 _easter.DeferredThreat=null;
@@ -104,6 +115,32 @@ namespace RadioChatter.Comms {
             if(queued){if(followup!=null&&CasComponentLibrary.Current.RegisterStandalone(followup,out _))EasterConversation.AddFollowup(_easter.Plan,_easter.Step,followup);_easter.Pending=true;_easter.PendingUntil=now+Math.Max(24,speechSeconds+12);if(turn.Key=="easter_intro")_easter.IntroQueued=true;if(turn.Overwatch&&_easter.Scene==0)_easter.Acknowledged=true;}
             return queued;
         }
+        void QueueEasterFinal(float now)
+        {
+            if (_easter.FinalCallQueued || !EasterEggAudio.TryFinalLine(_easter.Character, out var line)) return;
+            CancelEasterSpeech();
+            _easter.PanicRemaining = 0;
+            _easter.DeferredThreat = null;
+            int generation = _easter.Generation;
+            uint id = _easter.Aircraft;
+            float expires = now + 8;
+            bool Current() => _easter.Aircraft == id && _easter.Generation == generation && _easter.SameMission(_easterSnapshot);
+            GroundSpeechPlayback.Plan(id, line.Text, new GroundSpeechReceipt
+            {
+                SpeakerStation = _easter.Callsign,
+                SharedSpeaker = _easter.Callsign,
+                FinishOnCancel = true,
+                SilentOnDestroyed = true,
+                Valid = () => Current() && _easterSnapshot.Time < expires,
+                CompletionValid = Current,
+                OnFinished = () => _easter.FinalCallUntil = _easterSnapshot.Time + .2f,
+            });
+            if (!QueueText(RadioRole.Game, RadioEventType.EasterEggFinalCall, line.Text, now, 97, line.Seconds, 0, false,
+                duplicateWindowSeconds: 0, subjectId: id, bypassStartupHold: true, recordedVoice: line.Voice)) return;
+            _easter.FinalCallQueued = true;
+            _easter.FinalCallUntil = expires + line.Seconds + .5f;
+        }
+
         const float EasterLossBurstWindow=12f;
 
         void QueueEasterLossBurst(Snapshot s){
@@ -117,16 +154,17 @@ namespace RadioChatter.Comms {
                     &&_easterSnapshot.Time<deadline&&EasterDestroyed(id),
                 OnFinished=()=>_easter.LossDue=_easterSnapshot.Time+.5f
             });
+            string voice=_easter.Character=="papi"?TerminalRadioBurst.PapiCameoVoice:TerminalRadioBurst.CameoVoice;
             if(QueueText(RadioRole.Game,RadioEventType.EasterEggLossBurst,text,s.Time,88,1.9f,0,false,
-                duplicateWindowSeconds:0,subjectId:id,bypassStartupHold:true,recordedVoice:TerminalRadioBurst.CameoVoice))
+                duplicateWindowSeconds:0,subjectId:id,bypassStartupHold:true,recordedVoice:voice))
                 _easter.LossDue=deadline;
         }
 
-        void UpdateEasterLoss(Snapshot s){
+        void UpdateEasterLoss(Snapshot s,bool airborne){
+            if(float.IsPositiveInfinity(_easter.LossSeenAt))_easter.LossSeenAt=s.Time;
             if(float.IsPositiveInfinity(_easter.LossDue)){
-                CancelEasterSpeech();
-                _easter.PanicRemaining=0;
-                _easter.DeferredThreat=null;
+                if(!_easter.WasGrounded)QueueEasterFinal(s.Time);
+                if(s.Time<_easter.FinalCallUntil||(!_easter.Exited&&airborne&&s.Time-_easter.LossSeenAt<8))return;
                 _easter.LossDue=s.Time+3;
                 if(!_easter.Exited)QueueEasterLossBurst(s);
             }
@@ -140,8 +178,9 @@ namespace RadioChatter.Comms {
             if(!_config.BattlefieldChatter.Value||_easter.Aircraft==0||evt.SubjectId!=_easter.Aircraft||MultiplayerRadio.ClientSynchronized||!EasterAlive())return false;
             _easterSnapshot=s;string key=null;bool emergency=false;
             if(evt.Type==RadioEventType.FriendlyPilotEvent&&evt.PilotRank==4){
-                _easter.Exited=true;CancelEasterSpeech();return true;
+                _easter.Exited=true;QueueEasterFinal(s.Time);return true;
             }
+            if(_easter.FinalCallQueued&&s.Time<_easter.FinalCallUntil)return true;
             if(!_easter.IntroHeard){
                 if(evt.Type==RadioEventType.FriendlyPilotEvent||evt.Type==RadioEventType.FriendlyDefensiveCall){
                     if(!_easter.DeferredThreat.HasValue||s.Time>_easter.DeferredThreatUntil||evt.PilotRank>=_easter.DeferredThreat.Value.PilotRank){

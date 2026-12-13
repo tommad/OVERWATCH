@@ -11,7 +11,7 @@ $trees = [System.Collections.Generic.List[Microsoft.CodeAnalysis.SyntaxTree]]::n
 Get-ChildItem "$PSScriptRoot\src" -Recurse -Filter *.cs | Where-Object { $_.FullName -notmatch '\\obj\\|\\bin\\' } | ForEach-Object {
     $trees.Add([Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText([IO.File]::ReadAllText($_.FullName), $null, $_.FullName))
 }
-$trees.Add([Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText('[assembly: System.Reflection.AssemblyVersion("1.0.0")] [assembly: System.Reflection.AssemblyInformationalVersion("1.0.0-deterministic-speech")]'))
+$trees.Add([Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText('[assembly: System.Reflection.AssemblyVersion("1.0.2")] [assembly: System.Reflection.AssemblyInformationalVersion("1.0.2-deterministic-speech")]'))
 $refs = [System.Collections.Generic.List[Microsoft.CodeAnalysis.MetadataReference]]::new()
 Get-ChildItem $managed -Filter *.dll | ForEach-Object { $refs.Add([Microsoft.CodeAnalysis.MetadataReference]::CreateFromFile($_.FullName)) }
 foreach ($name in @('BepInEx.dll','0Harmony.dll')) { $refs.Add([Microsoft.CodeAnalysis.MetadataReference]::CreateFromFile((Join-Path $core $name))) }

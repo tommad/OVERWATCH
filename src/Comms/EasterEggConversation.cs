@@ -33,6 +33,7 @@ namespace RadioChatter.Comms {
             {
                 case RadioEventType.EasterEggIntro:
                 case RadioEventType.EasterEggLossBurst:
+                case RadioEventType.EasterEggFinalCall:
                 case RadioEventType.EasterEggChatter:
                 case RadioEventType.EasterEggControl:
                 case RadioEventType.EasterEggEmergency:
@@ -41,6 +42,7 @@ namespace RadioChatter.Comms {
                 default: return false;
             }
         }
+        internal static bool PreemptsRoutine(RadioEventType type)=>type==RadioEventType.EasterEggIntro||type==RadioEventType.EasterEggFinalCall;
         internal static bool IntroCanInterrupt(RadioRole role,RadioEventType type,int priority)
         {
             if(priority>=3 || RadioRoles.IsPlayerRole(role) || role==RadioRole.Player || role==RadioRole.System || role==RadioRole.Tower)return false;

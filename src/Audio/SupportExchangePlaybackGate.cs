@@ -26,7 +26,7 @@ namespace RadioChatter.Audio
         {
             // Global Command traffic must not wait for a unit's pending task handoff.
             // The audio lane still waits for the current transmission to finish.
-            if(type==RadioEventType.EasterEggIntro||type==RadioEventType.EasterEggLossBurst||type==RadioEventType.CommandAuthorization||type==RadioEventType.CommandMission||type==RadioEventType.TowerAirborne)return true;
+            if(type==RadioEventType.EasterEggIntro||type==RadioEventType.EasterEggLossBurst||type==RadioEventType.EasterEggFinalCall||type==RadioEventType.CommandAuthorization||type==RadioEventType.CommandMission||type==RadioEventType.TowerAirborne)return true;
             if(_replyPending&&_valid!=null&&!_valid())Cancel();
             if(_replyPending&&_ackValid!=null&&!_ackValid())Cancel();
             if(_replyPending&&!_playing&&now-_queuedAt>=90f)Cancel();

@@ -155,6 +155,8 @@ namespace RadioChatter.Game
         public bool IsFriendly;
         public bool IsPlayer;
         public bool Grounded;
+        public bool PilotEjected;
+        public bool CameoAirborne, CameoFallingOnFire;
     }
 
     /// <summary>Per-tick view of game state. One instance is reused (main thread only);

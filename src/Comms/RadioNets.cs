@@ -14,7 +14,7 @@ namespace RadioChatter.Comms{
    if(role==RadioRole.Tower||role==RadioRole.PlayerTower)return RadioNet.Tower;
    if(role==RadioRole.Awacs||role==RadioRole.PlayerAwacs)return RadioNet.Command;
    switch(type){
-    case RadioEventType.EasterEggChatter:case RadioEventType.EasterEggControl:case RadioEventType.EasterEggEvent:case RadioEventType.EasterEggEmergency:case RadioEventType.EasterEggIntro:case RadioEventType.EasterEggLossBurst:return RadioNet.Command;
+    case RadioEventType.EasterEggChatter:case RadioEventType.EasterEggControl:case RadioEventType.EasterEggEvent:case RadioEventType.EasterEggEmergency:case RadioEventType.EasterEggIntro:case RadioEventType.EasterEggLossBurst:case RadioEventType.EasterEggFinalCall:return RadioNet.Command;
     case RadioEventType.NavalContact:case RadioEventType.NavalIntercom:case RadioEventType.NavalWarning:case RadioEventType.NavalBrace:case RadioEventType.NavalDamage:return RadioNet.Tactical;
     case RadioEventType.NavalSinking:case RadioEventType.NavalRequest:case RadioEventType.NavalCoordination:case RadioEventType.NavalSupportAcknowledged:return RadioNet.Command;
     case RadioEventType.NavalReply:return RadioNet.Tactical;

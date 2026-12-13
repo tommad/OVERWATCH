@@ -80,7 +80,7 @@ namespace RadioChatter.Comms
         NavalSupportAcknowledged,
         FriendlyFireEvidence,FriendlyFireGround,FriendlyFireAir,FriendlyFireNaval,FriendlyFireTower,FriendlyFireControl,FriendlyFireCommand,
         TowerSectorHandoff,
-        EasterEggIntro,EasterEggLossBurst
+        EasterEggIntro,EasterEggLossBurst,EasterEggFinalCall
     }
 
     internal static class RadioRoles

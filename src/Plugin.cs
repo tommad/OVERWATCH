@@ -15,7 +15,7 @@ namespace RadioChatter
     {
         public const string Guid = "com.lnenad.radiochatter";
         public const string Name = "RadioChatter";
-        public const string Version = "1.0.0";
+        public const string Version = "1.0.2";
 
         internal static ManualLogSource Log;
         internal static Config Cfg;
