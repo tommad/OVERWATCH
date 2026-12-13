@@ -85,6 +85,6 @@ Developed by **[tommad](https://github.com/tommad)**, derived from **[lnenad's R
 
 The matching 1.0.0 source archive includes the build instructions and MIT code license. Supply your own game and BepInEx reference assemblies. [Download the 1.0.0 source](https://github.com/tommad/OVERWATCH/releases/download/overwatch-v1.0.0/OVERWATCH-1.0.0-Source.zip) · [Contribution and bug-report guidance](CONTRIBUTING.md)
 
-Nuclear Option, BepInEx, NOMM and referenced games/creators are separate projects; no affiliation or endorsement is claimed. NVorbis retains its MIT license. Models, performances and other assets retain their respective terms; source availability does not grant a blanket reuse license. See [NOTICE.md](NOTICE.md).
+OVERWATCH is an unofficial Nuclear Option mod. See [NOTICE.md](NOTICE.md) for project credits, audio attribution and third-party license terms.
 
 The public mod contains **no private playtester management agent, remote access, device pairing or personal credentials**. Local diagnostics can contain recognized radio speech; review logs before posting them publicly.
