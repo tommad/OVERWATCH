@@ -29,8 +29,8 @@ Answer with your microphone, pick up a named assist, hear the handoff and work t
 ## What’s new in 1.11
 
 - **Choose a departure mode.** At a field with a usable runway and pad, Tower can offer supported aircraft a vertical or conventional departure. The question uses the assigned controller voice across 19 land stations. Reply “vertical takeoff,” “conventional,” or “standard,” then wait for the clearance.
-- **Recorded tasking choices.** Say “requesting tasking” on Command. Overwatch reads the six mission types and opens a 20-second reply window after playback.
-- **Tower and carrier fixes.** Callsign advisories no longer create a mandatory readback. Departure requests reach Tower even with a readback pending. Carrier and pad controllers report unavailable surfaces and recheck conditions before dispatching a clearance.
+- **Various bug fixes.** Callsign advisories no longer create a mandatory readback. Departure requests reach Tower even with a readback pending. Carrier and pad controllers report unavailable surfaces and recheck conditions before dispatching a clearance. Fixed several bugs regarding requesting tasking and takeoff as well. 
+
 
 [1.11 verification and playtest checklist](docs/RELEASE-STATUS.md#111-verification)
 
