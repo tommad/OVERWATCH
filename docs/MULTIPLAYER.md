@@ -4,7 +4,7 @@
 
 ## Before joining
 
-Everyone in the lobby needs the same [OVERWATCH v1.00 Full package](https://github.com/tommad/OVERWATCH/releases/latest) and matching recordings. Choose your own microphone and PTT bindings. One player can use CPU recognition and another can use the optional NVIDIA model.
+For public-download lobbies, everyone needs the [OVERWATCH v1.00 Full package](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.0.4) and matching recordings. For a 1.10 playtest lobby, use the same 1.10 build and bank on every PC. Choose your own microphone and PTT bindings. One player can use CPU recognition and another can use the optional NVIDIA model.
 
 The host relays voice over Nuclear Option's multiplayer connection. Both factions can talk to their own teammates on the same channel at the same time.
 

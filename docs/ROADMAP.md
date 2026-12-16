@@ -1,6 +1,6 @@
 # OVERWATCH roadmap
 
-[Player manual](README.md) · [Current release](https://github.com/tommad/OVERWATCH/releases/latest)
+[Player manual](README.md) · [Current release](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.0.4)
 
 ## 2.0 — AI tasking and coordinated operations
 
@@ -18,4 +18,4 @@
 - **Two-seat aircraft:** Explore a voiced WSO or copilot with a separate intercom for compatible aircraft. A human crewmate takes precedence.
 - **Larger 2.x missions:** Expand carrier coverage, naval survivor recovery, recurring flight and pilot stories, and logistics.
 
-The order depends on what holds up in single-player and co-op testing. [See what’s already in v1.00](FEATURES.md)
+The order depends on what holds up in single-player and co-op testing. [See the current features](FEATURES.md)

@@ -1,6 +1,8 @@
 # OVERWATCH player manual
 
-**[Download OVERWATCH v1.00](https://github.com/tommad/OVERWATCH/releases/latest)** · [Project home](../README.md) · [Release status](RELEASE-STATUS.md) · [What’s next](ROADMAP.md)
+**[Download OVERWATCH v1.00](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.0.4)** · [Project home](../README.md) · [Release status](RELEASE-STATUS.md) · [What’s next](ROADMAP.md)
+
+The player guide covers the public v1.00 build. See the [1.10 candidate notes](RELEASE-STATUS.md#110-candidate) for the recording changes and playtest status.
 
 New to OVERWATCH? Read **Installation**, then follow **Your first flight**. You do not need to memorize a command list to start.
 
