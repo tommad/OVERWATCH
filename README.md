@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/overwatch-banner.svg" alt="Overwatch | Dynamic Radio Network for Nuclear Option. Every callsign has a story." width="100%">
+  <img src="docs/assets/overwatch-dynamic-radio-network.svg" alt="Overwatch | Dynamic Radio Network for Nuclear Option. Every callsign has a story." width="100%">
 </p>
 
 <p align="center"><strong>A battlefield you can hear. Crews you can answer. A reason to stay on the net.</strong></p>
