@@ -19,12 +19,12 @@ namespace Overwatch.Comms
         internal IEnumerable<string> OtherFlights = Array.Empty<string>();
         internal IEnumerable<string> Objectives = Array.Empty<string>();
         internal IEnumerable<string> Tracks = Array.Empty<string>();
-        internal bool CheckInExpected, ConfirmCheckIn, ConfirmCas, TowerReady, Grounded, CounterBattery, BrokenArrow;
+        internal bool CheckInExpected, ConfirmCheckIn, ConfirmCas, ConfirmTasking, TowerReady, Grounded, CounterBattery, BrokenArrow;
         internal bool VerticalCapable, CanRecover;
         internal bool OnRunway, HasMayday, AssignedNaval;
         internal bool CasualAvailable = true;
         internal bool RecoveryFieldUsable = true, StrikeOffer;
-        internal bool CopyExpected;
+        internal bool CopyExpected, ConfirmDepartureMode;
         internal bool RepeatExpected, ConfirmDeparture;
         internal bool HasSelectedContact;
         internal bool RecentNavalExchange, RecentGroundExchange;
@@ -201,6 +201,8 @@ namespace Overwatch.Comms
                     !Has(n, @"\b(?:new|different|already assigned|do not|don t)\b"))
                     return Run("callsign_delivery_airborne", "requesting a callsign");
                 if (Has(n, Negative)) return Ignore;
+                if (context.ConfirmDepartureMode && context.Grounded && TowerDepartureModePolicy.TryReply(n, out var departureMode))
+                    return Run("tower_departure_mode", "request departure", departureMode.ToString());
                 if (context.ConfirmDeparture && context.Grounded &&
                     Has(n, @"^(?:affirmative|affirm|correct|yes)(?: tower)?$"))
                     return Run("tower_departure_request", "ready for departure");
@@ -444,11 +446,23 @@ namespace Overwatch.Comms
             if (Has(n, @"^(affirm|affirmative|correct|yes|copy|roger)(?:(?: " + Regex.Escape(controller) + @")|(?: over| out))?$") ||
                 context.ConfirmCheckIn && Has(n, @"^(?:that is correct|that s correct)$|\b(yes|yep|affirm|affirmative|correct|that s right)\b.*\b(checking in|reporting in|put me on your scope|i m available)\b"))
                 return context.ConfirmCheckIn ? new RadioCommandDecision("execute", "check_in_confirm", "affirm") : Ignore;
+            if (context.ConfirmTasking)
+            {
+                var choice = Regex.Match(n, @"^(?:the )?(cas|cap|sead|close air support|combat air patrol|suppression of enemy air defen[cs]es?|strike|maritime strike|search and destroy)(?: (?:mission|tasking))?(?: please)?(?: over)?$");
+                if (choice.Success)
+                {
+                    string words = choice.Groups[1].Value;
+                    string role = words.StartsWith("suppression", StringComparison.Ordinal)
+                        ? "SEAD" : RolePhrase(VoiceIntentParser.Parse("mission " + words, context.Controller, context.Player).MissionRole);
+                    if (role != null) return Run("task_role_confirm", "request " + role + " tasking");
+                }
+            }
             if (context.ConfirmCas && !Has(n, @"\b(maybe|might|instead of|or)\b"))
             {
                 string replyWords = Regex.Replace(n, @"\bis what i want\b", "tasking");
                 string role = RolePhrase(VoiceIntentParser.Parse("mission " + replyWords, context.Controller, context.Player).MissionRole);
-                if (role != null && Has(replyWords, @"\b(i meant|that s the one|tasking|i want|yes|the (?:cas|close air support))\b"))
+                if (role != null && (Has(replyWords, @"\b(i meant|that s the one|tasking|i want|yes|the (?:cas|close air support))\b") ||
+                    Has(replyWords,@"^(?:cas|cap|sead|strike|maritime strike|combat air patrol|close air support|search and destroy)$")))
                     return Run("task_role_confirm", "request " + role + " tasking");
             }
             if (Has(n, @"^(?:(?:a |the )?(?:task|mission)|(?:a |the )(?:cas|close air support) (?:task|mission))(?: please)?$"))
@@ -507,6 +521,7 @@ namespace Overwatch.Comms
                         role == FlightMissionRole.SearchAndDestroy ? "search_destroy" : phrase.ToLowerInvariant()), "request " + phrase + " tasking");
             }
             var reason = PlayerRtbReportPolicy.Reason(text);
+            if (PlayerDialoguePolicy.TaskingRequest(text)) return Run("tasking_options", "request tasking");
             if (reason == PlayerRtbReason.None && !Has(n, @"\b(vectors?|where|which|would|should|can|heading to|what|whether)\b"))
             {
                 if (Has(n, @"\b(?:going|heading|returning) (?:back |home )?(?:for|to get) (?:a )?(?:rearm|weapons|ordnance|more ordnance)\b")) reason = PlayerRtbReason.Rearm;

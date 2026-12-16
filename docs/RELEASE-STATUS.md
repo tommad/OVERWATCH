@@ -1,8 +1,14 @@
 # Release status & playtest checklist
 
-[Manual](README.md) · [Download OVERWATCH 1.10](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.1.0) · [What’s next](ROADMAP.md)
+[Manual](README.md) · [Download OVERWATCH 1.11](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.1.1) · [What’s next](ROADMAP.md)
 
-## Current release
+## 1.11 verification
+
+- **Tower and tasking.** The recording provider verified all six airport prompt takes and the dedicated Overwatch tasking prompt. All 14 automated suites passed, including 108 radio regression checks.
+- **Opal playtest.** The pre-release build played Opal’s own Tower recording. Both spoken choices reached the appropriate procedure. The vertical request held while the aircraft was outside the pad, and conventional departure progressed through lineup, clearance and airborne handoff.
+- **Open playtests.** Verify vertical clearance from an available pad, carrier procedures, and live matched-build co-op. [1.11 release and matching source](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.1.1)
+
+## Previous release
 
 **Overwatch | Dynamic Radio Network 1.10** includes the updated recorded cast, the tower-strike fix, team voice on both factions, and offline CPU speech recognition. [Release and matching source](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.1.0)
 
@@ -16,7 +22,7 @@
 | Tower strike audio | The full ZIP contains all 10 strike audio changes and the controller interruption fix. Automated playback checks passed. Live strike timing remains to be tested. |
 | Live playtest | Headset use, matched-build co-op and in-game testing of the optional NVIDIA setup still need verification. |
 
-## Previous release
+## v1.00 archive
 
 [v1.00 release and source](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.0.4)
 
@@ -47,8 +53,10 @@
 - [ ] Verify the radial Requests page, named location audio and Command sinking calls.
 - [ ] In a cameo encounter, compare ordinary damage with a burning descent or ejection. Confirm the final call plays once and finishes. On a Papi crash, listen for the song dropping out during the impact.
 
-### 3. 1.10 recording checks
+### 3. Departure and recording checks
 
+- [ ] Try both departure choices with a Vagrant, Medusa or Vortex at a field with a runway and a pad.
+- [ ] On Command, request tasking and try a spoken choice within 20 seconds after the prompt ends.
 - [ ] Hear the callsign and report in the same voice on air and ground calls.
 - [ ] On the Maris Tower outage exchange, check that Overwatch announces the fallback and Tower retains its own warnings.
 - [ ] Check both conventional and nuclear events. Listen for the explosion interrupting the transmission and the caption ending with it.

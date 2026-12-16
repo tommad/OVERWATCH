@@ -80,6 +80,8 @@ namespace Overwatch.Comms
                 RadioConfirmationIsCurrent(_confirmCheckInUntil, capturedAt, now);
             bool casConfirmation = _clarifyAircraft == aircraft &&
                 RadioConfirmationIsCurrent(_clarifyCasUntil, capturedAt, now);
+            bool taskingConfirmation = net == RadioNet.Command &&
+                _taskingChoices?.CanReply(world, capturedAt, now, RadioConfirmationLifetime) == true;
             string lastSupport = _groundSupport.LiveLastHeard(capturedAt, now);
             var context = new RadioCommandContext
             {
@@ -93,6 +95,7 @@ namespace Overwatch.Comms
                 RepeatExpected = _stationTransmissionHistory.CanResolveFollowup(
                     net == RadioNet.Tower ? VoiceStation.Tower : VoiceStation.Awacs,
                     net == RadioNet.Tower ? towerStation : _config.AwacsCallsign.Value, capturedAt, now),
+                ConfirmDepartureMode = net == RadioNet.Tower && CanReplyToDepartureMode(world, capturedAt, now),
                 ConfirmDeparture = net == RadioNet.Tower && world.Player.Grounded && !string.IsNullOrEmpty(towerStation) &&
                     _departureConfirmation.Aircraft == aircraft && _departureConfirmation.Tower == towerStation &&
                     _departureConfirmation.PromptAt < capturedAt && capturedAt <= now && now - _departureConfirmation.PromptAt <= 15,
@@ -120,8 +123,9 @@ namespace Overwatch.Comms
                 CheckInExpected = _awaitingAwacsCheckIn,
                 ConfirmCheckIn = checkInConfirmation,
                 ConfirmCas = casConfirmation,
+                ConfirmTasking = taskingConfirmation,
                 CopyExpected = net == RadioNet.Tower ? _readbacks.Count > 0 || _towerReplyContext.IsCurrent(aircraft, now) :
-                    checkInConfirmation || casConfirmation,
+                    checkInConfirmation || casConfirmation || taskingConfirmation,
                 TowerReady = _towerReplyContext.IsCurrent(aircraft, now),
                 CounterBattery = _groundSupport.HasCounterBatteryAssignment,
                 BrokenArrow = _groundSupport.HasBrokenArrowAssignment,
@@ -153,6 +157,12 @@ namespace Overwatch.Comms
                 _naval?.Handle(decision.Words, player);
                 return;
             }
+            if (decision.Family == "tower_departure_mode")
+            {
+                if (System.Enum.TryParse<TowerDepartureMode>(decision.Target, out var mode))
+                    SelectDepartureMode(world, player, mode);
+                return;
+            }
             if (decision.Action == "readback")
             {
                 if (SpokenTowerReadbacksEnabled())
@@ -173,6 +183,7 @@ namespace Overwatch.Comms
                     if (decision.Family != "task_role_confirm" || VoiceIntentParser.Parse(decision.Words, context.Controller, player).Kind == VoiceIntentKind.SetMissionRole)
                         _clarifyCasUntil = 0;
                     if (decision.Family != "check_in_confirm") _confirmCheckInUntil = 0;
+                    if (decision.Family != "tasking_options") _taskingChoices = null;
                 }
                 HandleVoiceCommand(world, decision.Words, now, true, net, commandSource: "deterministic-speech");
                 return;

@@ -2,11 +2,11 @@
 
 [Manual](README.md) · [Your first flight →](FIRST-FLIGHT.md)
 
-OVERWATCH 1.10 runs on 64-bit Windows with Nuclear Option and [BepInEx 5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.4). You can use a microphone for radio calls or use the supported actions in the digital radio menu and map task board.
+OVERWATCH 1.11 runs on 64-bit Windows with Nuclear Option and [BepInEx 5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.4). You can use a microphone for radio calls or use the supported actions in the digital radio menu and map task board.
 
 ## Clean manual install
 
-1. Download **[OVERWATCH-1.10-Manual.zip](https://github.com/tommad/OVERWATCH/releases/download/overwatch-v1.1.0/OVERWATCH-1.10-Manual.zip)**. It contains the complete recording bank and offline CPU speech recognition.
+1. Download **[OVERWATCH-1.11-Manual.zip](https://github.com/tommad/OVERWATCH/releases/download/overwatch-v1.1.1/OVERWATCH-1.11-Manual.zip)**. It contains the complete recording bank and offline CPU speech recognition.
 2. Close Nuclear Option. In Steam, choose **Nuclear Option → Manage → Browse local files**. This opens the folder containing `NuclearOption.exe`.
 3. If BepInEx 5 x64 is missing, extract BepInEx into that game folder, run the game once, then close it.
 4. Extract the **contents** of the manual ZIP directly into the same game folder. The ZIP already contains `BepInEx/plugins/OverwatchRadio` and creates those folders as needed.
@@ -25,11 +25,11 @@ OVERWATCH 1.10 runs on 64-bit Windows with Nuclear Option and [BepInEx 5 for Win
 
 5. Start Nuclear Option. Open **Settings → OVERWATCH** to select the microphone and apply your bindings. Start with the **Tutorial**.
 
-Allow about 5 GiB free if the ZIP and extracted files share a drive. Use one OVERWATCH installation per game profile. [1.10 release and matching source](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.1.0)
+Allow about 5 GiB free if the ZIP and extracted files share a drive. Use one OVERWATCH installation per game profile. [1.11 release and matching source](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.1.1)
 
 ## Upgrading from a manager install
 
-1.10 uses the manual ZIP. Remove your previous OVERWATCH plugin through its manager first. Keep your BepInEx configuration and optional data folders.
+When switching to the manual ZIP, remove the previous OVERWATCH plugin through its manager first. Keep the BepInEx configuration and optional data folders. The [1.11 NOMM ZIP](https://github.com/tommad/OVERWATCH/releases/download/overwatch-v1.1.1/OVERWATCH-1.11-NOMM.zip) uses the manager-only plugin layout and is available for catalog review.
 
 ## Speech recognition and VR
 
@@ -43,7 +43,7 @@ Recorded radio playback runs independently of speech recognition. The optional N
 
 ## Update, roll back or uninstall
 
-- Before changing versions, close the game and back up `BepInEx/config/com.tommad.overwatch.cfg` and `BepInEx/config/com.lnenad.radiochatter.cfg` if present. 1.10 imports the legacy settings if the new file is absent.
+- Before changing versions, close the game and back up `BepInEx/config/com.tommad.overwatch.cfg` and `BepInEx/config/com.lnenad.radiochatter.cfg` if present. 1.11 imports the legacy settings if the new file is absent.
 - For a manual update, move the previous OVERWATCH plugin folder **outside** `BepInEx/plugins`, then extract the manual ZIP into the game folder. To roll back, restore the previous complete plugin folder with its matching bank.
 - For a manual uninstall, remove `BepInEx/plugins/OverwatchRadio` while the game is closed. Keep the config to carry bindings over to a reinstall, and keep BepInEx if other mods use it.
 - For a manager-owned install, update or remove it through the manager. Optional data in the configured OVERWATCH data folder is separate from the installed plugin.

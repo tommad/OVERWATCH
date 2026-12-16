@@ -8,6 +8,16 @@ namespace Overwatch.Speech
     internal sealed class RecordedAudioProvider
     {
         internal const string OverlordVoiceId="__overlord_local__",PoolPrefix="__radio_pool__:";
+        internal const string TaskingChoicesText = "Copy your tasking request. State your mission type: close air support, combat air patrol, suppression of enemy air defenses, strike, maritime strike, or search and destroy.";
+        internal const string DepartureChoiceText = "Copy. Do you want a vertical or conventional departure?";
+        const string DepartureChoiceResourcePrefix = "Overwatch.Audio.Cues.departure-choice-";
+        static string DepartureChoiceResource(string actor) => DepartureChoiceResourcePrefix + actor + ".wav";
+        internal static string DepartureChoiceVoiceFor(string actor)
+        {
+            if (string.IsNullOrEmpty(actor)) return null;
+            return typeof(RecordedAudioProvider).Assembly.GetManifestResourceInfo(DepartureChoiceResource(actor)) == null ? null : PoolPrefix + actor;
+        }
+        const string TaskingChoicesResource = "Overwatch.Audio.Cues.overwatch-tasking-choices.wav";
         readonly Config settings;
         readonly object admission=new object();
         readonly HashSet<string> jobs=new HashSet<string>(StringComparer.Ordinal);
@@ -27,7 +37,9 @@ namespace Overwatch.Speech
             if(Audio.TerminalRadioBurst.IsCameoVoice(voice))return true;
             var cameo=Audio.EasterEggAudio.FinalForVoice(voice);
             if(cameo!=null)return cameo.Text==text;
+            if (voice == OverlordVoiceId && text == TaskingChoicesText) return true;
             string actor=Actor(voice);
+            if (text == DepartureChoiceText && voice != null && DepartureChoiceVoiceFor(actor) == voice) return true;
             return actor!=null&&(CasComponentLibrary.Current.IsPrepared(actor,text)||RecordedRadioLibrary.Current.IsPrepared(actor,text));
         }
         public bool Request(string voice,string text,Action<ClipData> onSuccess,Action<string> onFailure,bool allowHolding=true)
@@ -59,6 +71,20 @@ namespace Overwatch.Speech
                 throw new InvalidDataException("The cameo recording does not match its caption.");
             }
             string actor=Actor(voice);
+            bool departureChoice = text == DepartureChoiceText && voice != null && DepartureChoiceVoiceFor(actor) == voice;
+            if (voice == OverlordVoiceId && text == TaskingChoicesText || departureChoice)
+            {
+                string resource = departureChoice ? DepartureChoiceResource(actor) : TaskingChoicesResource;
+                using (var stream = typeof(RecordedAudioProvider).Assembly.GetManifestResourceStream(resource))
+                using (var bytes = new MemoryStream())
+                {
+                    if (stream == null) throw new InvalidDataException("Recorded radio choice clip is missing.");
+                    stream.CopyTo(bytes);
+                    var clip = WavParser.Parse(bytes.ToArray());
+                    clip.NativeRadioColor = true;
+                    return clip;
+                }
+            }
             if(string.IsNullOrEmpty(actor))throw new InvalidDataException("No recorded actor was assigned.");
             Exception unavailable;
             try

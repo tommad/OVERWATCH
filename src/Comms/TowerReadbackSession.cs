@@ -64,7 +64,7 @@ namespace Overwatch.Comms
             }
             if (intent.Station == VoiceStation.Awacs) return false;
             var waiting = ordered[0];
-            if (intent.Station != VoiceStation.Tower && !TowerReadbackMatcher.LooksLikeAttempt(text, waiting.Instruction)) return false;
+            if (!TowerReadbackMatcher.LooksLikeAttempt(text, waiting.Instruction)) return false;
             Fail(waiting, now, true);
             return true;
         }

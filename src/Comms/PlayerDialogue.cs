@@ -19,15 +19,52 @@ namespace Overwatch.Comms {
   static bool RequestOrNegative(string n)=>Regex.IsMatch(n,@"\b(request|requesting|clearance|cleared|not|negative|unable|confirm|are we|am i|can|could|should|would|did|what|when)\b");
   internal static bool TaskStatus(string text)=>Regex.IsMatch(SpeechText.Normalize(text),@"\b(my (?:task|tasking|assignment|mission)|task status|mission status|who am i (?:assisting|supporting)|what (?:is|s) my (?:task|assignment)|repeat (?:my |the )?briefing|recap (?:my |the )?(?:task|briefing))\b")&&!Regex.IsMatch(SpeechText.Normalize(text),@"\b(cancel|abort|drop|terminate|switch|change|accept|decline|unable)\b");
   internal static bool AmbiguousCas(string text)=>Regex.IsMatch(SpeechText.Normalize(text),@"\b(give me|send me|need|want) (?:some |a )?close air(?: support)?$");
+  internal static bool TaskingRequest(string text){
+   string n=SpeechText.Normalize(text);
+   return !Regex.IsMatch(n,@"\b(not|negative|unable|never|don t|dont|do not|cancel|abort|what|how|why|when|if|whether)\b")&&
+    Regex.IsMatch(n,@"\b(?:request(?:ing)?|need|want|give me|assign me|can (?:i|we) (?:get|have)) (?:a |some |new |fresh )?(?:tasking|task|mission|assignment)(?: please)?$");
+  }
+ }
+ internal sealed class TaskingChoiceExchange {
+  readonly int _mission, _aircraft;
+  float _openedAt = float.PositiveInfinity;
+  internal TaskingChoiceExchange(Snapshot world){_mission=world.MissionInstanceId;_aircraft=world.Player.AircraftInstanceId;}
+  internal bool AppliesTo(Snapshot world)=>world!=null&&world.InMission&&world.Player.Valid&&!world.Player.Destroyed&&
+   !world.Player.Ejected&&world.MissionInstanceId==_mission&&world.Player.AircraftInstanceId==_aircraft;
+  internal void Open(float finishedAt){_openedAt=finishedAt;}
+  internal bool CanReply(Snapshot world,float capturedAt,float now,float lifetime)=>
+   AppliesTo(world)&&_openedAt<=capturedAt&&capturedAt<_openedAt+lifetime&&capturedAt<=now&&now-capturedAt<=lifetime;
  }
  internal sealed partial class CommsDirector {
   const float RadioConfirmationLifetime=20;
   float _clarifyCasUntil,_confirmCheckInUntil;int _clarifyAircraft;
+  TaskingChoiceExchange _taskingChoices;
+  void PromptTaskingChoices(Snapshot world,float now){
+   var exchange=new TaskingChoiceExchange(world);
+   if(!exchange.AppliesTo(world))return;
+   const string text=RecordedAudioProvider.TaskingChoicesText;
+   if(!QueueText(RadioRole.Awacs,RadioEventType.VoiceCommandResponse,text,now,VoiceResponsePriority,
+    12,0,false,duplicateWindowSeconds:3,bypassStartupHold:true,recordedVoice:RecordedAudioProvider.OverlordVoiceId))return;
+   _taskingChoices=exchange;
+   GroundSpeechPlayback.Plan(0,text,new GroundSpeechReceipt{
+    SilentOnDestroyed=true,
+    Valid=()=>_taskingChoices==exchange&&exchange.AppliesTo(_experienceSnapshot),
+    OnFinished=()=>{
+     exchange.Open(_experienceSnapshot.Time);
+     _output.ShowSubtitle(RadioRole.System,"Choose CAS, CAP, SEAD, strike, maritime strike, or search and destroy.",RadioConfirmationLifetime);
+    }
+   });
+   _log.LogInfo("Tasking request understood; waiting for the recorded mission choices. Current assignment retained.");
+  }
   bool TryPlayerDialogue(Snapshot s,string text,VoiceIntent intent,RadioNet net,float now){
    _experienceSnapshot=s;
    bool awacs=intent.Station==VoiceStation.Awacs;
    string n=SpeechText.Normalize(text);
    if(TryExpandedDialogue(s,text,intent,now))return true;
+    if(awacs&&PlayerDialoguePolicy.TaskingRequest(text)){
+     _clarifyCasUntil=_confirmCheckInUntil=0;
+     PromptTaskingChoices(s,now);return true;
+    }
    if(_clarifyAircraft==s.Player.AircraftInstanceId&&net==RadioNet.Command){
     if(now<_clarifyCasUntil&&Regex.IsMatch(n,@"^(?:a |the )?(?:cas |close air support )?(?:task|mission)(?: please)?$")){
      _clarifyCasUntil=0;HandleVoiceCommand(s,"Overwatch, "+_config.EffectivePlayerCallsign+", requesting a CAS mission",now,true,net);return true;

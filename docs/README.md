@@ -1,8 +1,8 @@
 # Overwatch | Dynamic Radio Network player manual
 
-**[Download OVERWATCH 1.10](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.1.0)** · [Project home](../README.md) · [Release status](RELEASE-STATUS.md) · [What’s next](ROADMAP.md)
+**[Download OVERWATCH 1.11](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.1.1)** · [Project home](../README.md) · [Release status](RELEASE-STATUS.md) · [What’s next](ROADMAP.md)
 
-The player guide covers the 1.10 release. See the [1.10 release checks](RELEASE-STATUS.md#110-verification) for the recording changes and live playtest status.
+The player guide covers the 1.11 release. See the [1.11 release checks](RELEASE-STATUS.md#111-verification) for the recording changes and live playtest status.
 
 New to OVERWATCH? Read **Installation**, then follow **Your first flight**. You do not need to memorize a command list to start.
 

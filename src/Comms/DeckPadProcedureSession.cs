@@ -5,14 +5,23 @@ namespace Overwatch.Comms {
   internal int AircraftId,BaseId,SurfaceIndex;
   internal bool Arrival,Vertical;
   internal string Stage;
+  internal string FailureReason;
   internal void Reset(){AircraftId=BaseId=0;Stage=null;}
+  // A runway-capable aircraft at a mixed-use land field uses the runway
+  // unless it is actually within the footprint of a departure pad.
+  internal static bool UsePadForLandDeparture(PlayerState player,AirbaseInfo home){
+   if(!player.RunwayProceduresSupported||home.Runways==null||!Array.Exists(home.Runways,r=>r.Takeoff))return true;
+   return home.LandingPads!=null&&Array.Exists(home.LandingPads,p=>GPos.Distance2D(player.Position,p.Position)<=p.RadiusM);
+  }
   internal bool Begin(PlayerState player,AirbaseInfo home,bool arrival){
-   if(!player.Valid||player.Grounded==arrival)return false;
+   FailureReason=null;
+   if(!player.Valid||player.Destroyed||player.Ejected){FailureReason="No active aircraft.";return false;}
+   if(player.Grounded==arrival){FailureReason=arrival?"Aircraft is already on the ground.":"Aircraft is already airborne.";return false;}
    if(AircraftId==player.AircraftInstanceId&&BaseId==home.InstanceId&&Arrival==arrival&&Stage!=null&&Stage!="landed"&&Stage!="handoff"&&Stage!="waveoff")return true;
    bool vertical=player.VerticalOperationsSupported;int index=-1;float best=float.PositiveInfinity;
    if(vertical&&home.LandingPads!=null)foreach(var p in home.LandingPads){float d=GPos.Distance2D(player.Position,p.Position);if(p.Assigned){index=p.Index;break;}if(d<best){best=d;index=p.Index;}}
    if(!vertical&&home.IsCarrier&&home.Runways!=null){int selected=TowerRunwaySelection.Select(home.Runways,player);if(selected>=0)index=home.Runways[selected].Index;foreach(var runway in home.Runways)if(runway.NativeAssigned&&(arrival?runway.Landing:runway.Takeoff)){index=runway.Index;break;}}
-   if(index<0)return false;
+   if(index<0){FailureReason=vertical?"No compatible landing pad is available.":"No compatible carrier runway is available.";return false;}
    AircraftId=player.AircraftInstanceId;BaseId=home.InstanceId;Arrival=arrival;Vertical=vertical;SurfaceIndex=index;Stage=arrival?"inbound":"hold";return true;
   }
   internal bool Surface(PlayerState player,AirbaseInfo home,out bool clear,out bool near,out bool final){
@@ -26,7 +35,8 @@ namespace Overwatch.Comms {
    return false;
   }
   internal string Request(PlayerState player,AirbaseInfo home,bool arrival,bool landing){
-   if(!Begin(player,home,arrival)||!Surface(player,home,out bool clear,out _,out _))return null;
+   if(!Begin(player,home,arrival))return null;
+   if(!Surface(player,home,out bool clear,out _,out _)){FailureReason="The assigned deck surface is no longer available.";return null;}
    if(!arrival)return clear?"depart":"hold";
    return landing?(clear?"land":"continue"):"inbound";
   }

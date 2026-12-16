@@ -1118,6 +1118,7 @@ private void ClearCombatTaskSelection() { ClearMissionCas(); _missionTask.Clear(
         private void RespondTakeoff(Snapshot snapshot, float now, string callsign)
 {
     if (RespondRemoteDeparture(snapshot, callsign)) return;
+    if (PromptDepartureMode(snapshot)) return;
     if (UseProceduralTower(snapshot)) { RespondProcedure(snapshot, callsign, false); return; }
     string phrase = "tower_unable";
     RadioEventType kind = RadioEventType.VoiceCommandResponse;
@@ -1454,7 +1455,17 @@ private void ClearCombatTaskSelection() { ClearMissionCas(); _missionTask.Clear(
 }
 private bool DiscardAtDispatch(PendingTransmission item, float now)
 {
-    if (StaleProcedureClearance(item.Type)) return true;
+    if (StaleProcedureClearance(item.Type)) {
+        _log.LogInfo("Tower reply withheld after traffic changed: "+item.Type+"; "+item.Text);
+        if(_procedureSnapshot!=null&&UseDeckPadTower(_procedureSnapshot)&&TryDeckPadBase(_procedureSnapshot,out var deck)) {
+            if(item.Type==RadioEventType.TowerTakeoff&&_procedureSnapshot.Player.Grounded)
+                QueueDeckPad("hold",_procedureSnapshot,deck,_config.EffectivePlayerCallsign);
+            else if(item.Type==RadioEventType.TowerFinal&&!_procedureSnapshot.Player.Grounded)
+                QueueDeckPad("continue",_procedureSnapshot,deck,_config.EffectivePlayerCallsign);
+            _output.ShowSubtitle(RadioRole.System,"Deck traffic changed. Clearance withheld; await a new clearance.",8);
+        }
+        return true;
+    }
     if (item.Role == RadioRole.Tower && !TowerIncidentPlayback.IsIncident(item.Type) && LocalTowerOffline()) return true;
     if (IsContactInfoCall(item.Type) && IsKnownDestroyed(item.SubjectId)) return true;
     return _config.ReducedRadioCongestion.Value && item.ReducedRoutine && now > item.CreatedAt + 10;

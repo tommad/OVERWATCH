@@ -100,6 +100,6 @@ namespace Overwatch.Comms {
    if(!available&&s.Time-_playerRecovery.LastSpoken>=5&&(_playerRecovery.Field!=0||PlayerRecoveryPolicy.Nearest(s,out var replacement)))SendRecoveryVector(s,false,_playerRecovery.Field!=0);
   }
   static bool RecoveryFieldAvailable(Snapshot s,int id){foreach(var b in s.FriendlyAirbases)if(b.InstanceId==id)return PlayerRecoveryPolicy.Usable(s,b);return false;}
-  void ResetPlayerExperience(){_playerRecovery.Clear();_sortieHome.Clear();_experienceSnapshot=null;PlayerTaskFeedback.Clear();_clarifyCasUntil=_confirmCheckInUntil=0;}
+  void ResetPlayerExperience(){_playerRecovery.Clear();_sortieHome.Clear();_experienceSnapshot=null;PlayerTaskFeedback.Clear();_clarifyCasUntil=_confirmCheckInUntil=0;_taskingChoices=null;_departureMode=null;}
  }
 }

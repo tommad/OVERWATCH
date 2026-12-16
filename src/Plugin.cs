@@ -38,9 +38,9 @@ namespace Overwatch
 
         public const string Name = "Overwatch | Dynamic Radio Network";
 
-        public const string Version = "1.1.0";
+        public const string Version = "1.1.1";
 
-        internal const string DisplayVersion = "1.10";
+        internal const string DisplayVersion = "1.11";
 
 
 

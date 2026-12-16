@@ -4,7 +4,7 @@
 
 ## Before joining
 
-Use the [OVERWATCH 1.10 full package](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.1.0) and matching recordings on every PC. Choose your own microphone and PTT bindings. One player can use CPU recognition and another can use the optional NVIDIA model.
+Use the [OVERWATCH 1.11 full package](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.1.1) and matching recordings on every PC. Choose your own microphone and PTT bindings. One player can use CPU recognition and another can use the optional NVIDIA model.
 
 The host relays voice over Nuclear Option's multiplayer connection. Both factions can talk to their own teammates on the same channel at the same time.
 

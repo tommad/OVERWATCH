@@ -39,6 +39,8 @@ namespace Overwatch.Comms
             if (separator <= 0) return false;
             string identity = original.Substring(0,separator);
             string instruction = SpeechText.Normalize(original.Substring(separator+1));
+            // Assignment announcements contain future contact advice, not a live handoff.
+            if (Regex.IsMatch(instruction, @"\byour (?:call ?sign|assigned callsign) is\b")) return false;
             // The instruction belongs to the addressed aircraft, never the controller name.
             foreach (var kind in new[]{TowerReadbackKind.LineUp,TowerReadbackKind.Takeoff,TowerReadbackKind.Landing,TowerReadbackKind.Handoff})
             {
@@ -46,6 +48,7 @@ namespace Overwatch.Comms
                 string station="";
                 if (kind == TowerReadbackKind.Handoff)
                 {
+                    if (Regex.IsMatch(instruction, @"\b(?:switch|contact)\b[^.]*\b(?:when|once|after)\b")) continue;
                     var match=Regex.Match(instruction,@"\b(?:switch|contact) (?:to )?(?<station>.+?)(?: on |$)");
                     if (!match.Success) return false;
                     station=match.Groups["station"].Value;
@@ -68,6 +71,7 @@ namespace Overwatch.Comms
         public static bool LooksLikeAttempt(string transcript,TowerReadbackExpectation expectation)
         {
             string line=SpeechText.Normalize(transcript);
+            if (Regex.IsMatch(line,@"\b(?:request|requesting|ready|permission|can|could|would|confirm)\b")) return false;
             if (line.Length == 0 || Regex.IsMatch(line,@"\b(?:roger|copy|copied|wilco|affirmative|understood|runway|cleared|clear)\b")) return true;
             string hints=expectation.Kind == TowerReadbackKind.Takeoff ? "takeoff|take off|departure|launch|deck" : expectation.Kind == TowerReadbackKind.Landing ? "land|landing|recover|recovery|deck|full stop" : expectation.Kind == TowerReadbackKind.LineUp ? "line|lining|wait" : "switch|switching|contact|contacting|button";
             return hints.Split('|').Any(hint => SpeechText.IndexOfWord(line,hint)>=0);

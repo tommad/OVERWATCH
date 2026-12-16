@@ -33,31 +33,60 @@ namespace Overwatch.Comms {
   bool UseDeckPadTower(Snapshot snapshot){
    if(!_config.ProceduralTower.Value||!_config.RecordedRadioEnabled.Value||!TryDeckPadBase(snapshot,out var home))return false;
    bool vertical=snapshot.Player.VerticalOperationsSupported;
+   if(SelectedDepartureMode(snapshot,home)==TowerDepartureMode.Conventional)return false;
    if(vertical?(home.LandingPads==null||home.LandingPads.Length==0):!home.IsCarrier)return false;
+   if(vertical&&!home.IsCarrier){
+    bool ongoingRunwayDeparture=!_towerProcedure.Arrival&&_towerProcedure.AircraftId==snapshot.Player.AircraftInstanceId&&
+     _towerProcedure.AirbaseId==home.InstanceId&&_towerProcedure.Stage==TowerProcedureStage.DepartureCleared;
+    if(snapshot.Player.Grounded&&SelectedDepartureMode(snapshot,home)!=TowerDepartureMode.Vertical&&!DeckPadProcedureSession.UsePadForLandDeparture(snapshot.Player,home)||
+       !snapshot.Player.Grounded&&ongoingRunwayDeparture)return false;
+   }
    string voice=DeckPadVoice(home);if(voice==null)return false;
    foreach(string action in DeckPadActions)if(!RecordedRadioLibrary.Current.HasMatching(voice,DeckPadKey(vertical&&!home.IsCarrier,action),DeckPadSlots(home,_config.EffectivePlayerCallsign,action)))return false;
    return true;
   }
-  bool QueueDeckPad(string action,Snapshot snapshot,AirbaseInfo home,string callsign){
+  bool QueueDeckPad(string action,Snapshot snapshot,AirbaseInfo home,string callsign,bool advance=true){
    if(action==null)return false;string voice=DeckPadVoice(home);
    if(voice==null||!RecordedRadioLibrary.Current.TryPick(voice,DeckPadKey(snapshot.Player.VerticalOperationsSupported&&!home.IsCarrier,action),DeckPadSlots(home,callsign,action),out var line))return false;
    string text=line.Text;voice=RecordedRadioLibrary.Current.BindSelected(line);
    RadioEventType type=action=="waveoff"?RadioEventType.TowerGoAround:action=="land"?RadioEventType.TowerFinal:action=="depart"||action=="hold"?RadioEventType.TowerTakeoff:action=="landed"?RadioEventType.TowerLanded:action=="handoff"?RadioEventType.TowerAirborne:RadioEventType.TowerApproach;
    if(action=="waveoff"){CancelTransmissions(RadioEventType.TowerFinal);_finalAnnounced=false;}
    if(!QueueText(RadioRole.Tower,type,text,snapshot.Time,action=="waveoff"?100:VoiceResponsePriority,5,0,action=="waveoff",duplicateWindowSeconds:2,bypassStartupHold:true,recordedVoice:VoicePoolPolicy.Prefix+voice))return false;
-   _deckPad.Commit(action);BindProcedureStation(home);
+   if(advance)_deckPad.Commit(action);BindProcedureStation(home);
    if(action=="depart"){_takeoffClearanceAnnounced=true;_startupGate.NoteTakeoffClearanceQueued(snapshot.Time);}
    if(action=="land")_finalAnnounced=_approachAnnounced=true;
    if(action=="landed")_landedAnnounced=true;
-   if(action=="handoff"){_airborneAnnounced=true;_awaitingAwacsCheckIn=_config.RadioCommandsAvailable&&!_checkedInThisSortie;}
+   if(action=="handoff"){_departureMode=null;_airborneAnnounced=true;_awaitingAwacsCheckIn=_config.RadioCommandsAvailable&&!_checkedInThisSortie;}
    return true;
   }
   void RespondDeckPad(Snapshot snapshot,string callsign,bool arrival,bool landing){
-   if(!TryDeckPadBase(snapshot,out var home))return;
+   if(!TryDeckPadBase(snapshot,out var home)){
+    _log.LogInfo("Deck request unavailable: no friendly deck or pad in range.");
+    _output.ShowSubtitle(RadioRole.System,"No friendly deck or landing pad in range. No clearance issued.",8);return;
+   }
    if(arrival&&!home.IsCarrier&&TowerControlWorld.Available&&(TowerControlWorld.Current==null||TowerControlWorld.Current.Approach||TowerControlWorld.Current.Site.Id!=home.InstanceId)){
     _output.ShowSubtitle(RadioRole.System,"Contact "+TowerAirspacePolicy.ApproachName(TowerControlWorld.Layout.Find(home.Name)?.Parent??home.Name)+" before entering local tower control.",6);return;
    }
-   QueueDeckPad(_deckPad.Request(snapshot.Player,home,arrival,landing),snapshot,home,callsign);
+   string action=_deckPad.Request(snapshot.Player,home,arrival,landing);
+   if(action==null){
+    string reason=_deckPad.FailureReason??"Deck surface state is unavailable.";
+    _log.LogInfo("Deck request unavailable: "+reason+" aircraft="+snapshot.Player.AircraftInstanceId+" base="+home.InstanceId+" grounded="+snapshot.Player.Grounded+" vertical="+snapshot.Player.VerticalOperationsSupported);
+    if(snapshot.Player.Valid&&!snapshot.Player.Destroyed&&!snapshot.Player.Ejected&&snapshot.Player.Grounded!=arrival)
+     QueueDeckPad(arrival?"continue":"hold",snapshot,home,callsign,false);
+    _output.ShowSubtitle(RadioRole.System,reason+" No clearance issued.",8);return;
+   }
+   bool queued=QueueDeckPad(action,snapshot,home,callsign);
+   _log.LogInfo("Deck request result: action="+action+" queued="+queued+" aircraft="+snapshot.Player.AircraftInstanceId+" base="+home.InstanceId+" surface="+_deckPad.SurfaceIndex);
+   if(action=="hold"&&_deckPad.Vertical&&home.LandingPads!=null)
+    foreach(var pad in home.LandingPads)if(pad.Index==_deckPad.SurfaceIndex){
+     var distance=GPos.Distance2D(snapshot.Player.Position,pad.Position);
+     if (distance > pad.RadiusM && SelectedDepartureMode(snapshot,home)==TowerDepartureMode.Vertical)
+      _output.ShowSubtitle(RadioRole.System,"Move to a departure pad and hold for vertical clearance.",8);
+     _log.LogInfo("Pad departure hold: field="+home.Name+" pad="+pad.Index+" distance="+distance.ToString("0")+
+      "m radius="+pad.RadiusM.ToString("0")+"m trafficKnown="+pad.TrafficKnown+" occupied="+pad.Occupied+" available="+pad.Available);
+     break;
+    }
+   if(!queued)_output.ShowSubtitle(RadioRole.System,"Deck request received; radio reply could not be queued. No new clearance issued.",8);
   }
   void UpdateDeckPad(Snapshot snapshot){
    if(!UseDeckPadTower(snapshot))return;

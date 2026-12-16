@@ -62,7 +62,9 @@ namespace Overwatch.Comms {
   }
   bool UseProceduralTower(Snapshot snapshot){
    if(UseDeckPadTower(snapshot))return true;
-   if(!_config.ProceduralTower.Value||!snapshot.Player.RunwayProceduresSupported)return false;
+   if(!_config.ProceduralTower.Value)return false;
+   if(!snapshot.Player.RunwayProceduresSupported&&(!TryDeckPadBase(snapshot,out var modeField)||
+      SelectedDepartureMode(snapshot,modeField)!=TowerDepartureMode.Conventional))return false;
    if(_towerProcedure.AircraftId==snapshot.Player.AircraftInstanceId&&_towerProcedure.Stage!=TowerProcedureStage.None&&_towerProcedure.Stage!=TowerProcedureStage.Vacated&&_towerProcedure.Stage!=TowerProcedureStage.Airborne&&_towerProcedure.Stage!=TowerProcedureStage.GoAround)
     foreach(var b in snapshot.FriendlyAirbases)if(b.InstanceId==_towerProcedure.AirbaseId&&GPos.Distance2D(snapshot.Player.Position,b.Position)<35000)return !b.IsCarrier&&ProcedureStationAllowed(b);
    AirbaseInfo nearest=default;float best=float.PositiveInfinity;
@@ -111,7 +113,7 @@ namespace Overwatch.Comms {
    _towerProcedure.Commit(action,snapshot.Time);
    if(action==TowerProcedureAction.LandClear){_finalAnnounced=_approachAnnounced=true;_towerReplyContext.Clear();}
    if(action==TowerProcedureAction.DepartureClear){_takeoffClearanceAnnounced=true;_startupGate.NoteTakeoffClearanceQueued(snapshot.Time);}
-   if(action==TowerProcedureAction.Airborne){_airborneAnnounced=true;_awaitingAwacsCheckIn=_config.RadioCommandsAvailable&&!_checkedInThisSortie;MultiplayerRadio.ReleaseTowerTraffic();}
+   if(action==TowerProcedureAction.Airborne){_departureMode=null;_airborneAnnounced=true;_awaitingAwacsCheckIn=_config.RadioCommandsAvailable&&!_checkedInThisSortie;MultiplayerRadio.ReleaseTowerTraffic();}
    if(action==TowerProcedureAction.Vacated||action==TowerProcedureAction.GoAround)MultiplayerRadio.ReleaseTowerTraffic();
    if(action==TowerProcedureAction.Vacate||action==TowerProcedureAction.Vacated)_landedAnnounced=true;
    _log.LogInfo("Procedural Tower: "+home.Name+" / "+runway+" / "+_towerProcedure.Stage);
@@ -134,7 +136,13 @@ namespace Overwatch.Comms {
   }
   void UpdateProcedure(Snapshot snapshot){
    _procedureSnapshot=snapshot;
+   if(!snapshot.Player.Grounded&&_departureMode!=null&&
+      _towerProcedure.Stage!=TowerProcedureStage.DepartureCleared&&_deckPad.Stage!="depart")_departureMode=null;
    if(ApproachOwnsArrival(snapshot)){_towerPermit=null;return;}
+   if(snapshot.Player.Grounded&&_departureMode!=null&&_departureMode.Mode==TowerDepartureMode.None&&
+      TryDepartureModeField(snapshot,out var pendingField)&&_departureMode.Matches(snapshot,pendingField)){
+    _towerPermit=null;return;
+   }
    if(UseDeckPadTower(snapshot)){_towerPermit=null;UpdateDeckPad(snapshot);return;}
    if(!UseProceduralTower(snapshot)){_towerPermit=null;return;}
    if(_towerProcedure.Stage==TowerProcedureStage.None&&snapshot.Player.Grounded&&!RequestDrivenComms()&&_config.TakeoffCalls.Value){

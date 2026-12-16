@@ -34,6 +34,8 @@ Follow the actual runway/hold instructions. When ready:
 
 Tower may hold you, give your traffic order, ask you to line up, or clear takeoff when its traffic checks permit it. **Line up and wait is not takeoff clearance.** “Number two” is a sequence position, not permission to enter the runway.
 
+If Tower asks for a departure mode, wait for the recording to finish and say “vertical takeoff” or “conventional.” For vertical departure, move to the departure pad and wait for clearance. For conventional departure, follow Tower’s runway instructions. The question applies to supported dual-mode aircraft at fields with both surfaces.
+
 Read back what you were actually told, for example:
 
 > **You:** “Cleared for takeoff, runway two-four, Falcon one-one.”
@@ -46,7 +48,7 @@ After takeoff, listen for the Tower handoff and watch the separate yellow prompt
 
 > **You:** “Overwatch, Falcon one-one, checking in. On station and available for tasking.”
 
-Wait for Overwatch's acknowledgement. A check-in establishes availability; it does not automatically assign the nearest help call.
+Wait for Overwatch’s acknowledgement. A check-in establishes availability. To choose a mission type, say “Overwatch, Falcon one-one, requesting tasking.” Once the recording finishes, reply within 20 seconds with close air support, combat air patrol, suppression of enemy air defenses, strike, maritime strike, or search and destroy.
 
 To retain routine ground/air chatter, select Tactical or Air-to-Air, enable its monitor, then return to Command. Priority Command monitoring alone does not carry every normal help request.
 

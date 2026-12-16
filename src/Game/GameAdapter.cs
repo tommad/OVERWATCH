@@ -177,6 +177,7 @@ namespace Overwatch.Game
             result.Grounded=aircraft.IsLanded()||HasWeightOnWheels(aircraft)||(result.GearDown&&result.AltitudeAglM<2&&result.SpeedMs<45);
             result.VerticalOperationsSupported=parameters!=null&&parameters.verticalLanding;
             result.RunwayProceduresSupported=parameters!=null&&!parameters.verticalLanding;
+            result.ConventionalVtolDepartureSupported=result.VerticalOperationsSupported&&TowerDepartureModePolicy.SupportsBoth(aircraft.definition?.jsonKey);
             return result;
         }
 

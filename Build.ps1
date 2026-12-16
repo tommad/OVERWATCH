@@ -20,7 +20,10 @@ $refs.Add([Microsoft.CodeAnalysis.MetadataReference]::CreateFromFile((Join-Path 
 $options = [Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions]::new([Microsoft.CodeAnalysis.OutputKind]::DynamicallyLinkedLibrary).WithOptimizationLevel([Microsoft.CodeAnalysis.OptimizationLevel]::Release).WithDeterministic($true)
 $compilation = [Microsoft.CodeAnalysis.CSharp.CSharpCompilation]::Create('Overwatch', $trees, $refs, $options)
 $resourcePath = Join-Path $PSScriptRoot 'src/Speech/phrases.json'
-$provider = [Func[IO.Stream]]{ [IO.File]::OpenRead($resourcePath) }
+# Embed the same resource bytes from a GitHub source archive or a Windows checkout.
+$phraseText = [IO.File]::ReadAllText($resourcePath)
+$phraseBytes = [Text.Encoding]::UTF8.GetBytes(($phraseText -replace "\r?\n", "`r`n"))
+$provider = [Func[IO.Stream]]({ [IO.MemoryStream]::new($phraseBytes, $false) }.GetNewClosure())
 $resources = [System.Collections.Generic.List[Microsoft.CodeAnalysis.ResourceDescription]]::new()
 $resources.Add([Microsoft.CodeAnalysis.ResourceDescription]::new('Overwatch.Speech.phrases.json', $provider, $true))
 Get-ChildItem "$PSScriptRoot\src\Audio\Cues" -Filter *.wav | Sort-Object Name | ForEach-Object {

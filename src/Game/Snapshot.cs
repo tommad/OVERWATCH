@@ -47,6 +47,7 @@ namespace Overwatch.Game
         public bool Ejected;
         public bool Destroyed;
         public bool VerticalOperationsSupported;
+        public bool ConventionalVtolDepartureSupported;
         public bool RunwayProceduresSupported; // fixed-wing native runway approach, not VTOL/deck recovery
     }
 
