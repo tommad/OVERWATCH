@@ -1,5 +1,5 @@
-using System;using System.Collections.Generic;using System.Reflection;using HarmonyLib;using RadioChatter.Comms;using UnityEngine;
-namespace RadioChatter.Game {
+using System;using System.Collections.Generic;using System.Reflection;using HarmonyLib;using Overwatch.Comms;using UnityEngine;
+namespace Overwatch.Game {
  internal static class NativeTowerIncidents {
   internal static readonly Dictionary<int,TowerIncidentFact> Stations=new Dictionary<int,TowerIncidentFact>();
   internal static bool LocalOffline;

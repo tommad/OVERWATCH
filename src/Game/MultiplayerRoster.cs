@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using RadioChatter.Comms;
-namespace RadioChatter.Game {
+using Overwatch.Comms;
+namespace Overwatch.Game {
  internal sealed partial class FriendlyTacticalRegistry {
   internal bool SharedRoster;readonly Dictionary<uint,MpRosterEntry> _sharedNames=new Dictionary<uint,MpRosterEntry>();
   internal void ClearShared(){SharedRoster=false;_sharedNames.Clear();}

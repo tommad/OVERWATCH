@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
-using RadioChatter.Game;
-namespace RadioChatter.Comms {
+using Overwatch.Game;
+namespace Overwatch.Comms {
  internal static class NavalResupplyPolicy {
   internal static bool CallerEligible(string callsign)=>NavalRoster.Supports(callsign)&&!NavalRoster.Small(callsign);
   internal static bool NativeRequest(NavalShipFact f,float now)=>f!=null&&!f.Disabled&&!f.Destroyed&&now>=f.At&&now-f.At<=3&&f.Ammunition!=null&&f.Ammunition.Fresh(now)&&f.Ammunition.Requested&&f.Ammunition.LowMask!=0;

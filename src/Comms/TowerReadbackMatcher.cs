@@ -1,16 +1,10 @@
 using System;
-using static RadioChatter.Comms.SpeechText;
+using System.Linq;
+using System.Text.RegularExpressions;
 
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
-    internal enum TowerReadbackKind
-    {
-        Takeoff,
-        Landing,
-        Handoff,
-        LineUp
-    }
-
+    internal enum TowerReadbackKind { Takeoff, Landing, Handoff, LineUp }
     internal struct TowerReadbackExpectation
     {
         public TowerReadbackKind Kind;
@@ -18,212 +12,65 @@ namespace RadioChatter.Comms
         public string Runway;
         public string HandoffStation;
     }
-
     internal static class TowerReadbackTiming
     {
-        /// <summary>The player's response window begins after Tower finishes speaking. Refreshing
-        /// while correction audio is queued, synthesizing, or playing prevents that audio from
-        /// consuming the retry timeout.</summary>
-        public static float RefreshAwaitingSince(float awaitingSince, float now, bool towerBusy)
-        {
-            return towerBusy ? now : awaitingSince;
-        }
-
-        public static bool HasTimedOut(float awaitingSince, float now, float responseSeconds)
-        {
-            return now - awaitingSince >= responseSeconds;
-        }
+        public static float RefreshAwaitingSince(float awaitingSince,float now,bool towerBusy) => towerBusy ? Math.Max(awaitingSince,now) : awaitingSince;
+        public static bool HasTimedOut(float awaitingSince,float now,float responseSeconds) => now >= awaitingSince + Math.Max(0,responseSeconds);
     }
-
-    /// <summary>Builds and validates the critical parts of a Tower readback. Radio readbacks do
-    /// not normally re-address Tower, so this is intentionally separate from proper-call parsing.</summary>
     internal static class TowerReadbackMatcher
     {
-        public static bool TryCreate(string towerText, out TowerReadbackExpectation expectation)
+        static readonly Regex Runway = new Regex(@"\b(?:runway|rwy) (?<number>\d{1,2}|(?:zero|oh|one|two|three|tree|four|five|fife|six|seven|eight|nine|niner)(?: (?:zero|oh|one|two|three|tree|four|five|fife|six|seven|eight|nine|niner))?)(?: (?<side>left|right|center|centre|l|r|c))?\b",RegexOptions.Compiled);
+        static readonly string[] Actions = { @"\b(?:clear|cleared|go) (?:for )?(?:take ?off|launch)\b", @"\b(?:clear|cleared) (?:to |for )?(?:land|landing|recover|recovery)\b", @"\b(?:switch|switching|contact|contacting)\b", @"\b(?:line|lining) up and wait\b" };
+        static bool Action(string line,TowerReadbackKind kind) => (int)kind >= 0 && (int)kind < Actions.Length && Regex.IsMatch(line,Actions[(int)kind]);
+        static string RunwayId(string line)
         {
-            expectation = default;
-            string normalized = Normalize(towerText);
-            if (normalized.Length == 0)
-                return false;
-
-            string callsign = LeadingCallsign(towerText);
-            if (callsign.Length == 0)
-                return false;
-
-            if(System.Text.RegularExpressions.Regex.IsMatch(normalized,@"\bline up and wait\b"))
+            Match parsed = Runway.Match(line);
+            if (!parsed.Success) return "";
+            string digits = SpeechText.FoldForCompare(parsed.Groups["number"].Value);
+            if (!int.TryParse(digits,out int number) || number < 1 || number > 36) return "";
+            string side = parsed.Groups["side"].Value;
+            return number.ToString("D2") + (side.Length > 0 ? side.Substring(0,1) : "");
+        }
+        public static bool TryCreate(string towerText,out TowerReadbackExpectation expectation)
+        {
+            expectation=default;
+            string original = RadioText.StripRichTextAndCollapseWhitespace(towerText);
+            int separator = original.IndexOf(',');
+            if (separator <= 0) return false;
+            string identity = original.Substring(0,separator);
+            string instruction = SpeechText.Normalize(original.Substring(separator+1));
+            // The instruction belongs to the addressed aircraft, never the controller name.
+            foreach (var kind in new[]{TowerReadbackKind.LineUp,TowerReadbackKind.Takeoff,TowerReadbackKind.Landing,TowerReadbackKind.Handoff})
             {
-                expectation=new TowerReadbackExpectation{Kind=TowerReadbackKind.LineUp,Callsign=callsign,Runway=RunwayWords(normalized)};
-                return true;
-            }
-
-            if (HasTakeoffInstruction(normalized))
-            {
-                expectation = new TowerReadbackExpectation
+                if (!Action(instruction,kind)) continue;
+                string station="";
+                if (kind == TowerReadbackKind.Handoff)
                 {
-                    Kind = TowerReadbackKind.Takeoff,
-                    Callsign = callsign,
-                    Runway = RunwayWords(normalized)
-                };
+                    var match=Regex.Match(instruction,@"\b(?:switch|contact) (?:to )?(?<station>.+?)(?: on |$)");
+                    if (!match.Success) return false;
+                    station=match.Groups["station"].Value;
+                }
+                expectation=new TowerReadbackExpectation { Kind=kind,Callsign=identity,Runway=RunwayId(instruction),HandoffStation=station };
                 return true;
             }
-
-            if (HasLandingInstruction(normalized))
-            {
-                expectation = new TowerReadbackExpectation
-                {
-                    Kind = TowerReadbackKind.Landing,
-                    Callsign = callsign,
-                    Runway = RunwayWords(normalized)
-                };
-                return true;
-            }
-
-            string station = WordSequenceAfter(normalized, "switch", null);
-            if (station.Length == 0)
-                station = WordSequenceAfter(normalized, "contact", "on");
-
-            if (station.Length == 0)
-                return false;
-
-            expectation = new TowerReadbackExpectation
-            {
-                Kind = TowerReadbackKind.Handoff,
-                Callsign = callsign,
-                HandoffStation = station
-            };
-            return true;
-        }
-
-        public static bool IsMatch(string transcript, TowerReadbackExpectation expectation)
-        {
-            string normalized = Normalize(transcript);
-            if (normalized.Length == 0 || !ContainsFolded(normalized, expectation.Callsign))
-                return false;
-            if(System.Text.RegularExpressions.Regex.IsMatch(normalized,@"\b(not|negative|unable|cancel|request|requesting|confirm|can|could|would)\b"))return false;
-
-            switch (expectation.Kind)
-            {
-                case TowerReadbackKind.LineUp:
-                    return System.Text.RegularExpressions.Regex.IsMatch(normalized,@"\b(line up|lining up) and wait\b")&&HasExpectedRunway(normalized,expectation.Runway);
-                case TowerReadbackKind.Takeoff:
-                    return (HasTakeoffInstruction(normalized) ||
-                           System.Text.RegularExpressions.Regex.IsMatch(normalized,@"\bgo for take ?off\b")) &&
-                           HasExpectedRunway(normalized, expectation.Runway);
-
-                case TowerReadbackKind.Landing:
-                    return HasLandingInstruction(normalized) && HasExpectedRunway(normalized, expectation.Runway);
-
-                case TowerReadbackKind.Handoff:
-                    return HasAnyWord(normalized, "switch", "switching", "contact", "contacting") &&
-                           ContainsFolded(normalized, expectation.HandoffStation);
-
-                default:
-                    return false;
-            }
-        }
-
-        public static bool LooksLikeAttempt(string transcript, TowerReadbackExpectation expectation)
-        {
-            string normalized = Normalize(transcript);
-            if (normalized.Length == 0)
-                return true;
-
-            if (HasAnyWord(normalized, "roger", "copy", "copied", "wilco", "affirmative", "understood"))
-                return true;
-
-            switch (expectation.Kind)
-            {
-                case TowerReadbackKind.LineUp:
-                    return HasAnyWord(normalized,"line","lining","wait","runway");
-                case TowerReadbackKind.Takeoff:
-                    return HasAnyWord(normalized, "takeoff", "take off", "departure", "launch", "deck", "runway", "cleared", "clear");
-                case TowerReadbackKind.Landing:
-                    return HasAnyWord(normalized, "land", "landing", "recover", "recovery", "deck", "runway", "cleared", "clear", "full stop");
-                case TowerReadbackKind.Handoff:
-                    return HasAnyWord(normalized, "switch", "switching", "contact", "contacting", "button") ||
-                           ContainsFolded(normalized, expectation.HandoffStation);
-                default:
-                    return false;
-            }
-        }
-
-        private static bool HasTakeoffInstruction(string normalized)
-        {
-            return HasAnyWord(normalized, "clear", "cleared") && HasAnyWord(normalized, "takeoff", "take off", "launch");
-        }
-
-        private static bool HasLandingInstruction(string normalized)
-        {
-            return HasAnyWord(normalized, "clear", "cleared") && HasAnyWord(normalized, "land", "landing", "recover", "recovery");
-        }
-
-        private static bool HasExpectedRunway(string normalized, string expectedRunway)
-        {
-            if (string.IsNullOrEmpty(expectedRunway))
-                return true;
-
-            string spokenRunway = RunwayWords(normalized);
-            string foldedExpected = FoldForCompare(Normalize(expectedRunway));
-            return spokenRunway.Length > 0 &&
-                   string.Equals(FoldForCompare(spokenRunway),foldedExpected,StringComparison.Ordinal);
-        }
-
-        private static string RunwayWords(string normalized)
-        {
-            const string digit=@"(?:[0-9]{1,2}|zero|oh|one|two|three|tree|four|five|fife|six|seven|eight|nine|niner)";
-            var match=System.Text.RegularExpressions.Regex.Match(normalized,@"\b(?:runway|rwy)\s+("+digit+@"(?:\s+"+digit+@")?(?:\s+(?:left|right|center|centre|l|r|c))?)\b");
-            return match.Success?match.Groups[1].Value:string.Empty;
-        }
-
-        private static string LeadingCallsign(string text)
-        {
-            if (string.IsNullOrWhiteSpace(text))
-                return string.Empty;
-
-            int comma = text.IndexOf(',');
-            return comma > 0 ? Normalize(text.Substring(0, comma)) : string.Empty;
-        }
-
-        private static string WordSequenceAfter(string normalized, string keyword, string terminator)
-        {
-            int index = IndexOfWord(normalized, keyword);
-            if (index < 0)
-                return string.Empty;
-
-            int start = index + keyword.Length;
-            while (start < normalized.Length && normalized[start] == ' ')
-                start++;
-
-            if (start >= normalized.Length)
-                return string.Empty;
-
-            int end = normalized.Length;
-            if (!string.IsNullOrEmpty(terminator))
-            {
-                int terminatorIndex = IndexOfWord(normalized, terminator, start);
-                if (terminatorIndex >= 0)
-                    end = terminatorIndex;
-            }
-
-            return normalized.Substring(start, end - start).Trim();
-        }
-
-        private static bool ContainsFolded(string normalizedHaystack, string phrase)
-        {
-            string foldedNeedle = FoldForCompare(Normalize(phrase));
-            return foldedNeedle.Length > 0 && FoldForCompare(normalizedHaystack).Contains(foldedNeedle);
-        }
-
-        private static bool HasAnyWord(string normalized, params string[] words)
-        {
-            for (int i = 0; i < words.Length; i++)
-            {
-                if (IndexOfWord(normalized, words[i]) >= 0)
-                    return true;
-            }
-
             return false;
         }
-
+        public static bool IsMatch(string transcript,TowerReadbackExpectation expectation)
+        {
+            string line=SpeechText.Normalize(transcript);
+            if (!VoiceIntentParser.ContainsSpokenCallsign(line,expectation.Callsign) || Regex.IsMatch(line,@"\b(?:not|negative|unable|cancel|request|requesting|confirm|can|could|would)\b") || !Action(line,expectation.Kind)) return false;
+            if (expectation.Kind == TowerReadbackKind.Handoff)
+                return VoiceIntentParser.ContainsSpokenCallsign(line,expectation.HandoffStation);
+            if (string.IsNullOrEmpty(expectation.Runway)) return true;
+            string expected=Regex.IsMatch(expectation.Runway,@"^[0-9]{2}[lrc]?$") ? expectation.Runway : RunwayId("runway "+expectation.Runway);
+            return expected.Length > 0 && expected == RunwayId(line);
+        }
+        public static bool LooksLikeAttempt(string transcript,TowerReadbackExpectation expectation)
+        {
+            string line=SpeechText.Normalize(transcript);
+            if (line.Length == 0 || Regex.IsMatch(line,@"\b(?:roger|copy|copied|wilco|affirmative|understood|runway|cleared|clear)\b")) return true;
+            string hints=expectation.Kind == TowerReadbackKind.Takeoff ? "takeoff|take off|departure|launch|deck" : expectation.Kind == TowerReadbackKind.Landing ? "land|landing|recover|recovery|deck|full stop" : expectation.Kind == TowerReadbackKind.LineUp ? "line|lining|wait" : "switch|switching|contact|contacting|button";
+            return hints.Split('|').Any(hint => SpeechText.IndexOfWord(line,hint)>=0);
+        }
     }
 }

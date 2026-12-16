@@ -2,9 +2,9 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using UnityEngine;
-using RadioChatter.Game;
+using Overwatch.Game;
 using Mirage;
-namespace RadioChatter.Comms {
+namespace Overwatch.Comms {
  internal static partial class MultiplayerRadio {
   static TowerTrafficRequest _localTowerRequest;static TowerTrafficAdvice _localTowerAdvice;
   static uint _towerRequestSerial;static float _nextTowerRequest;

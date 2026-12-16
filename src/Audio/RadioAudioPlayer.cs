@@ -1,29 +1,29 @@
-using RadioChatter.Comms;
-using RadioChatter.Game;
-using RadioChatter.Speech;
+using Overwatch.Comms;
+using Overwatch.Game;
+using Overwatch.Speech;
 using BepInEx.Logging;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace RadioChatter.Audio
+namespace Overwatch.Audio
 {
     /// <summary>Main-thread playback orchestrator: takes ready TTS clips from the pipeline,
     /// plays them on AudioSources with the radio effect, shows subtitles, and schedules the
-    /// player's automatic replies. All cross-thread TTS state lives in TtsRequestPipeline.</summary>
+    /// player's automatic replies. All cross-thread TTS state lives in RecordedSpeechPipeline.</summary>
     internal sealed class RadioAudioPlayer : IRadioOutput, IClearancePromptOutput, ISpeakerRadioOutput, IRecordedRadioOutput, IPriorityRadioOutput
     {
+        internal System.Action<RadioRole, RadioEventType, string, string> SpeechHeard;
         private const float PendingSpeechSeconds = 90f;
         private const float ContactInfoLifetimeSeconds = 12f;
         private const float BattlefieldChatterLifetimeSeconds = 10f;
 
         private Config _config;
         private ManualLogSource _log;
-        private PocketTtsClient _client;
+        private RecordedAudioProvider _client;
         private SidecarSupervisor _sidecar;
-        private CloneVoiceSupervisor _cloneVoice;
         private GameObject _host;
         private readonly List<ActiveTransmission> _activeSources = new List<ActiveTransmission>(4);
-        private readonly TtsRequestPipeline _pipeline = new TtsRequestPipeline();
+        private readonly RecordedSpeechPipeline _pipeline = new RecordedSpeechPipeline();
         private readonly AcknowledgementQueue _acknowledgements = new AcknowledgementQueue();
         private readonly PlayerResponsePolicy _responsePolicy = new PlayerResponsePolicy();
         private readonly SubtitleOverlay _subtitles = new SubtitleOverlay();
@@ -63,14 +63,26 @@ namespace RadioChatter.Audio
                 CasComponentLibrary.Current=new CasComponentLibrary();
                 log.LogWarning("Recorded CAS bank unavailable; retaining existing voices: "+error.Message);
             }
-            _client = new PocketTtsClient(config);
+            _client = new RecordedAudioProvider(config);
             _sidecar = new SidecarSupervisor(config, log);
-            _cloneVoice = new CloneVoiceSupervisor(config, log);
             _effect = new RadioEffectProcessor(config);
             _host = host;
             // The fallback is only invoked from the pipeline's main-thread entry points
             // (Submit/Tick), never from TTS callbacks, so touching the overlay is safe.
-            _pipeline.Initialize(_client, _sidecar, log, ShowSubtitleFallback, _effect.CaptureWorker);
+            _pipeline.Initialize(_client, log, ShowSubtitleFallback, _effect.CaptureWorker);
+        }
+
+        internal SidecarSupervisor Recognition => _sidecar;
+
+        internal void SharedSpeechHeard(MpStationReply reply)
+        {
+            if (reply == null || reply.Origin != MultiplayerRadio.LocalId) return;
+            SpeechHeard?.Invoke(reply.Role, reply.Type, reply.Text, reply.Station);
+            if (reply.Role == RadioRole.Tower && SpokenTowerReadbacksEnabled() && TowerReadbackMatcher.TryCreate(reply.Text, out _))
+                RadioEventBus.Enqueue(new RadioEvent { Type = RadioEventType.TowerReadbackRequired, Text = reply.Text });
+            if (SupportExchangePlaybackGate.IsControllerLead(reply.Type)) _supportExchange.Finished(reply.Text, _clock);
+            if (reply.Type == RadioEventType.GroundSupportAcknowledged || reply.Type == RadioEventType.GroundSupportCompleted) _supportExchange.Acknowledged(reply.Text);
+            QueueAcknowledgement(ResponseFor(new ReadyClip { Role = reply.Role, Type = reply.Type, Text = reply.Text }));
         }
 
         public void SetPushToTalkActive(bool active)
@@ -127,7 +139,7 @@ namespace RadioChatter.Audio
         internal void TransmitObservedReply(MpStationReply reply)
         {
             if(_config==null||_client==null||reply==null||!reply.AudibleNow())return;
-            if(!RadioChatter.Speech.CasComponentLibrary.Current.ImportPlan(reply.Text,reply.Components)){
+            if(!Overwatch.Speech.CasComponentLibrary.Current.ImportPlan(reply.Text,reply.Components)){
                 _log?.LogWarning("Shared controller reply missing recorded components; playback held.");return;
             }
             // Playback only: never run another pilot's clearance/check-in through our director.
@@ -156,6 +168,8 @@ namespace RadioChatter.Audio
             {
                 case RadioEventType.NuclearMassLaunch:case RadioEventType.NuclearImpactLocations:return 45f;
                 case RadioEventType.NavalBrace:return 3f;
+                case RadioEventType.EasterEggLossBurst:return 12f;
+                case RadioEventType.EasterEggFinalCall:return 8f;
                 case RadioEventType.NavalSinking:return 30f;
                 case RadioEventType.NavalDamage:return 12f;
                 case RadioEventType.CounterBatteryControl:
@@ -250,6 +264,20 @@ namespace RadioChatter.Audio
             for(int i=_activeSources.Count-1;i>=0;i--)if(_activeSources[i].Role==RadioRole.Tower&&!TowerIncidentPlayback.IsIncident(_activeSources[i].Type)){StopAndDestroy(_activeSources[i]);_activeSources.RemoveAt(i);}
         }
 
+        internal void CutTowerThreat(uint towerId)
+        {
+            for (int index = _activeSources.Count - 1; index >= 0; index--)
+            {
+                var active = _activeSources[index];
+                if (active.Type != RadioEventType.TowerThreatReport || active.GroundReceipt?.SubjectId != towerId)
+                    continue;
+                _log?.LogInfo("Radio playback interrupted [Tower/TowerThreatReport]: tower struck; " + active.Text);
+                TowerIncidentPlayback.Cancelled(active.Type);
+                StopAndDestroy(active);
+                _activeSources.RemoveAt(index);
+            }
+        }
+
         public void StopAll()
         {
             _supportExchange.Cancel();
@@ -285,7 +313,6 @@ namespace RadioChatter.Audio
         {
             if(_config!=null)CasComponentLibrary.Enabled=_config.RecordedCasBriefings.Value;
             _sidecar?.Tick();
-            _cloneVoice?.Tick();
             UpdateClock();
             bool missileAlerts = _config == null || _config.RadioMissileAlerts.Value;
             if (!missileAlerts && _missileAlertsEnabled) StopTransmissions(RadioEventType.MissileThreat);
@@ -303,6 +330,7 @@ namespace RadioChatter.Audio
             int maxConcurrent = _config != null ? Mathf.Clamp(_config.MaxConcurrentTransmissions.Value, 1, 6) : 3;
             if(IndependentNets)maxConcurrent=4;
             else if (_config != null && _config.SingleRadioChannel.Value) maxConcurrent = 1;
+            TryPlayEasterPriority(maxConcurrent);
             while (_activeSources.Count < maxConcurrent)
             {
                 ReadyClip clip;
@@ -329,10 +357,44 @@ namespace RadioChatter.Audio
             _subtitles.Tick(_clock);
         }
 
+        private bool SharesIntroLane(ActiveTransmission active,ReadyClip intro)
+        {
+            if(IndependentNets)return RadioNetPolicy.For(active.Role,active.Type)==RadioNet.Command
+                ||RadioSpeakerPolicy.Same(intro.Role,intro.GroundReceipt?.SubjectId??0,active.Role,active.GroundReceipt?.SubjectId??0);
+            return _config.SingleRadioChannel.Value||active.Role==intro.Role;
+        }
+
+        private bool CanCutForIntro(ActiveTransmission active)=>!active.DeathBurst&&!active.RequiresSpokenReadback
+            &&!(active.GroundReceipt?.SharedRadioId>0)&&EasterConversation.IntroCanInterrupt(active.Role,active.Type,active.Priority);
+
+        private void TryPlayEasterPriority(int maxConcurrent)
+        {
+            if(_config==null||_activeSources.Count==0||MultiplayerRadio.Voice.Speaking(RadioNet.Command))return;
+            if(!_pipeline.TryTakeReady(_clock,clip=>{
+                if(!EasterConversation.PreemptsRoutine(clip.Type)||!RadioNetPanel.CanReceive(clip.Role,clip.Type,clip.Priority))return false;
+                int interruptible=0;
+                foreach(var active in _activeSources){
+                    if(!SharesIntroLane(active,clip))continue;
+                    if(!CanCutForIntro(active))return false;
+                    interruptible++;
+                }
+                return interruptible>0&&_activeSources.Count-interruptible<maxConcurrent;
+            },out var intro))return;
+            for(int i=_activeSources.Count-1;i>=0;i--){
+                var active=_activeSources[i];
+                if(!SharesIntroLane(active,intro))continue;
+                StopAndDestroy(active);
+                _activeSources.RemoveAt(i);
+                _log?.LogInfo("Radio playback interrupted ["+active.Role+"/"+active.Type+"]: "+intro.Type+".");
+            }
+            PlayClip(intro);
+        }
+
         private int ReceiveRank(ReadyClip clip)=>RadioReceiveMix.Rank(RadioNetPanel.Selected,clip.Role,clip.Type,clip.Priority);
         private bool CanPlayNow(ReadyClip clip)
         {
             if(!RadioNetPanel.CanReceive(clip.Role,clip.Type,clip.Priority))return false;
+            if(EasterConversation.PreemptsRoutine(clip.Type)&&MultiplayerRadio.Voice.Speaking(RadioNet.Command))return false;
             foreach(var speaking in _activeSources)
                 if(speaking.Source!=null&&RadioSpeakerPolicy.Same(clip.Role,clip.GroundReceipt?.SubjectId??0,speaking.Role,speaking.GroundReceipt?.SubjectId??0))return false;
             if(clip.GroundReceipt?.Observer!=true&&(!IndependentNets||RadioNetPolicy.For(clip.Role,clip.Type)==RadioNet.Command||clip.Type==RadioEventType.GroundSupportAcknowledged||clip.Type==RadioEventType.GroundSupportCompleted)&&!_supportExchange.CanPlay(clip.Type,clip.Priority,_clock))return false;
@@ -368,16 +430,27 @@ namespace RadioChatter.Audio
         /// whole backlog silently drains during a pause.</summary>
         private void UpdateClock()
         {
-            if (Time.frameCount == _lastClockFrame)
-                return;
-
-            _lastClockFrame = Time.frameCount;
-            _paused = AudioListener.pause || Time.timeScale <= 0.0001f;
-            if (!_paused)
-                _clock += Time.unscaledDeltaTime;
+            int frame=Time.frameCount;
+            if(frame==_lastClockFrame)return;
+            _lastClockFrame=frame;
+            bool frozen=AudioListener.pause||Time.timeScale<=.0001f;
+            _paused=frozen;
+            _clock+=frozen?0:Time.unscaledDeltaTime;
         }
 
         internal static bool StaleOwnGoAround(ReadyClip clip,Snapshot world)=>clip.Type==RadioEventType.TowerGoAround&&clip.GroundReceipt?.Observer!=true&&world!=null&&world.Player.Valid&&world.Player.Grounded;
+        private float[] PlaybackSamples(ReadyClip packet)
+        {
+            var raw = packet.Audio.Samples;
+            if (packet.EffectPrepared || _effect == null) return raw;
+            try { return _effect.ProcessLegacy(raw, packet.Audio.SampleRate); }
+            catch (System.Exception failure)
+            {
+                _log?.LogWarning("Recording filter unavailable; using unprocessed samples: " + failure.GetType().Name);
+                return raw;
+            }
+        }
+
         private void PlayClip(ReadyClip clip)
         {
             if(!GroundSpeechPlayback.IsValid(clip.GroundReceipt))return;
@@ -392,23 +465,12 @@ namespace RadioChatter.Audio
             if (clip.GroundReceipt?.Observer!=true&&PlayerResponsePolicy.CancelsOutstandingAutomaticAcknowledgements(clip.Type, clip.Text))
                 CancelOutstandingAutomaticAcknowledgements();
 
-            float[] samples;
-            try
-            {
-                samples = !clip.EffectPrepared && _effect != null
-                    ? _effect.ProcessLegacy(clip.Audio.Samples, clip.Audio.SampleRate)
-                    : clip.Audio.Samples;
-            }
-            catch (System.Exception ex)
-            {
-                _log?.LogWarning($"Radio effect processing failed ({ex.GetType().Name}: {ex.Message}); playing raw TTS.");
-                samples = clip.Audio.Samples;
-            }
+            float[] samples = PlaybackSamples(clip);
 
             if (samples == null || samples.Length == 0)
                 return;
 
-            AudioClip audioClip = AudioClip.Create("RadioChatterTTS", samples.Length, 1, clip.Audio.SampleRate, false);
+            AudioClip audioClip = AudioClip.Create("OverwatchTTS", samples.Length, 1, clip.Audio.SampleRate, false);
             AudioSource source = null;
             int receiveToken=0;GameObject receptionHost=null;ReceptionFilter receptionFilter=null;
             try
@@ -416,7 +478,7 @@ namespace RadioChatter.Audio
                 audioClip.SetData(samples, 0);
 
                 if(_config.RadioReceptionEnabled.Value&&ReceptionPolicy.Filter(clip.Role,clip.Type)){
-                    receptionHost=new GameObject("RadioChatter RX "+RadioNetPolicy.For(clip.Role,clip.Type));receptionHost.transform.SetParent(_host.transform,false);source=receptionHost.AddComponent<AudioSource>();receptionFilter=receptionHost.AddComponent<ReceptionFilter>();receptionFilter.Configure(RadioReceptionWorld.Quality(RadioNetPolicy.For(clip.Role,clip.Type)),_config.RadioReceptionStrength.Value,_config.RadioCharacter.Value,_config.RadioDistortion.Value,_config.OverlordRadioStrength.Value);
+                    receptionHost=new GameObject("Overwatch RX "+RadioNetPolicy.For(clip.Role,clip.Type));receptionHost.transform.SetParent(_host.transform,false);source=receptionHost.AddComponent<AudioSource>();receptionFilter=receptionHost.AddComponent<ReceptionFilter>();receptionFilter.Configure(RadioReceptionWorld.Quality(RadioNetPolicy.For(clip.Role,clip.Type)),_config.RadioReceptionStrength.Value,_config.RadioCharacter.Value,_config.RadioDistortion.Value,_config.OverlordRadioStrength.Value);
                 }else source = _host.AddComponent<AudioSource>();
                 source.playOnAwake = false;
                 source.spatialBlend = 0f;
@@ -457,6 +519,7 @@ namespace RadioChatter.Audio
                 Clip = audioClip,
                 Text = clip.Text,
                 CaptionText = captionText,
+                Station = clip.GroundReceipt?.SpeakerStation ?? (clip.Role == RadioRole.Tower ? RadioNetPanel.TowerStation : _config.AwacsCallsign.Value),
                 GroundReceipt=clip.GroundReceipt,
                 Response = ResponseFor(clip),
                 RequiresSpokenReadback = requiresSpokenReadback,ReadbackKind=readbackExpectation.Kind
@@ -467,54 +530,48 @@ namespace RadioChatter.Audio
             if (!_playbackLogged)
             {
                 _playbackLogged = true;
-                _log?.LogInfo($"RadioChatter voice playback started: {samples.Length} samples @ {clip.Audio.SampleRate} Hz, effect={_config != null && _config.RadioEffectEnabled.Value}");
+                _log?.LogInfo($"Overwatch voice playback started: {samples.Length} samples @ {clip.Audio.SampleRate} Hz, effect={_config != null && _config.RadioEffectEnabled.Value}");
             }
         }
 
         private void CleanupFinishedSources()
         {
-            List<PlayerResponse> acknowledgements = null;
-
-            for (int i = _activeSources.Count - 1; i >= 0; i--)
+            var replies=new List<PlayerResponse>();
+            for(int position=_activeSources.Count-1;position>=0;--position)
             {
-                ActiveTransmission active = _activeSources[i];
-                AudioSource source = active.Source;
-                if(active.GroundReceipt?.Observer==true&&active.GroundReceipt.SharedRadioId==0&&!GroundSpeechPlayback.IsValid(active.GroundReceipt)){StopAndDestroy(active);_activeSources.RemoveAt(i);continue;}
-                if (source != null && source.isPlaying)
-                    continue;
-
-                if(source!=null){GroundSpeechPlayback.Finished(active.GroundReceipt);TowerIncidentPlayback.Finished(active.Type);NuclearBroadcastPlayback.Finished(active.Type,active.Text);}
-                StopAndDestroy(active,false);
-                _activeSources.RemoveAt(i);
-                if(active.GroundReceipt?.Observer!=true&&SupportExchangePlaybackGate.IsControllerLead(active.Type)&&!active.HoldingResponse)_supportExchange.Finished(active.Text,_clock);
-                if(active.GroundReceipt?.Observer!=true&&(active.Type==RadioEventType.GroundSupportAcknowledged||active.Type==RadioEventType.GroundSupportCompleted)&&!active.HoldingResponse)_supportExchange.Acknowledged(active.Text);
-                _log?.LogInfo($"Radio playback finished [{active.Role}/{active.Type}]");
-                if(IndependentNets)_netNextStart[(int)RadioNetPolicy.For(active.Role,active.Type)]=_clock+Mathf.Clamp(_config.RadioCallGap.Value,0f,2f);
-                if (_config != null && _config.SingleRadioChannel.Value)
-                    _nextChannelStart = _clock + Mathf.Clamp(_config.RadioCallGap.Value, 0f, 2f);
-                if (active.RequiresSpokenReadback)
+                var finished=_activeSources[position];
+                bool invalidObserver=finished.GroundReceipt?.Observer==true&&finished.GroundReceipt.SharedRadioId==0&&!GroundSpeechPlayback.IsValid(finished.GroundReceipt);
+                if(!invalidObserver&&finished.Source!=null&&finished.Source.isPlaying)continue;
+                _activeSources.RemoveAt(position);
+                if(invalidObserver){StopAndDestroy(finished);continue;}
+                if(finished.Source!=null)
                 {
-                    RadioEventBus.Enqueue(new RadioEvent
-                    {
-                        Type = RadioEventType.TowerReadbackRequired,
-                        Text = active.Text
-                    });
+                    CompletePlayback(finished);
+                    if((finished.GroundReceipt?.SharedRadioId ?? 0) == 0 && !string.IsNullOrEmpty(finished.Response.Text))replies.Add(finished.Response);
                 }
-
-                if (!string.IsNullOrEmpty(active.Response.Text))
-                {
-                    if (acknowledgements == null)
-                        acknowledgements = new List<PlayerResponse>(2);
-
-                    acknowledgements.Insert(0, active.Response);
-                }
+                StopAndDestroy(finished,false);
             }
+            replies.Reverse();foreach(var reply in replies)QueueAcknowledgement(reply);
+        }
 
-            if (acknowledgements != null)
+        void CompletePlayback(ActiveTransmission finished)
+        {
+            bool own=finished.GroundReceipt?.Observer!=true;
+            bool local=(finished.GroundReceipt?.SharedRadioId??0)==0;
+            bool committed=own&&!finished.HoldingResponse&&GroundSpeechPlayback.IsValid(finished.GroundReceipt);
+            if(committed&&local)SpeechHeard?.Invoke(finished.Role,finished.Type,finished.CaptionText??finished.Text,finished.Station);
+            GroundSpeechPlayback.Finished(finished.GroundReceipt);
+            TowerIncidentPlayback.Finished(finished.Type);NuclearBroadcastPlayback.Finished(finished.Type,finished.Text);
+            if(committed&&local)
             {
-                for (int i = 0; i < acknowledgements.Count; i++)
-                    QueueAcknowledgement(acknowledgements[i]);
+                if(SupportExchangePlaybackGate.IsControllerLead(finished.Type))_supportExchange.Finished(finished.Text,_clock);
+                if(finished.Type==RadioEventType.GroundSupportAcknowledged||finished.Type==RadioEventType.GroundSupportCompleted)_supportExchange.Acknowledged(finished.Text);
             }
+            float gap=_clock+Mathf.Clamp(_config.RadioCallGap.Value,0,2);
+            if(IndependentNets)_netNextStart[(int)RadioNetPolicy.For(finished.Role,finished.Type)]=gap;
+            if(_config.SingleRadioChannel.Value)_nextChannelStart=gap;
+            if(committed&&local&&finished.RequiresSpokenReadback)RadioEventBus.Enqueue(new RadioEvent{Type=RadioEventType.TowerReadbackRequired,Text=finished.Text});
+            _log?.LogInfo("Playback finished: "+finished.Role+" / "+finished.Type);
         }
 
         private void UpdateActiveVolumes()
@@ -533,103 +590,39 @@ namespace RadioChatter.Audio
         private float ReceiveLevel(AudioSource source){float master=_config!=null?_config.Volume.Value:.8f;return source==null||master<=0?0:Mathf.Clamp01(source.volume/master);}
         private float VolumeForRole(RadioRole role)
         {
-            float volume = _config != null ? _config.Volume.Value : 0.8f;
-            if (!_pushToTalkActive || IsPlayerRole(role) || _config == null)
-                return volume;
-
-            return volume * Mathf.Clamp01(_config.PushToTalkReceiveVolume.Value);
+            if (_config == null) return .8f;
+            float receiveScale = _pushToTalkActive && !IsPlayerRole(role) ? Mathf.Clamp01(_config.PushToTalkReceiveVolume.Value) : 1;
+            return receiveScale * _config.Volume.Value;
         }
 
-        private bool IsRoleActive(RadioRole role)
-        {
-            for (int i = 0; i < _activeSources.Count; i++)
-            {
-                ActiveTransmission active = _activeSources[i];
-                if (SameAudioLane(active.Role, role) && active.Source != null)
-                    return true;
-            }
-
-            return false;
-        }
+        private bool IsRoleActive(RadioRole role) => _activeSources.Exists(active=>active.Source!=null&&SameAudioLane(role,active.Role));
 
         private string VoiceForRole(RadioRole role)
         {
-            if (role == RadioRole.Awacs && _config.OverlordVoiceEnabled.Value)
-                return PocketTtsClient.OverlordVoiceId;
-            if (role == RadioRole.Tower)
-                return _config.TowerVoice.Value;
-
-            if (IsPlayerRole(role))
-                return _config.PlayerVoice.Value;
-
-            if (role == RadioRole.Game)
-                return _config.WingmanVoice.Value;
-
-            return _config.AwacsVoice.Value;
+            if(role==RadioRole.Awacs&&_config.OverlordVoiceEnabled.Value)return RecordedAudioProvider.OverlordVoiceId;
+            string actor=role==RadioRole.Tower?_config.TowerVoice.Value:IsPlayerRole(role)?_config.PlayerVoice.Value:role==RadioRole.Game?_config.WingmanVoice.Value:_config.AwacsVoice.Value;
+            if(RecordedAudioProvider.IsLocalVoice(actor))return actor;
+            return RecordedRadioLibrary.Current.HasVoice(actor)?RecordedAudioProvider.PoolPrefix+actor:actor;
         }
 
         private void QueueAcknowledgement(PlayerResponse acknowledgement)
         {
-            if (_config == null || !_config.PlayerAcknowledgements.Value)
-                return;
-
-            if (string.IsNullOrWhiteSpace(acknowledgement.Text))
-                return;
-
-            if (_acknowledgements.ContainsText(acknowledgement.Text))
-                return;
-
-            if (HasResponseWorkForRole(acknowledgement.Role))
-                return;
-
-            _acknowledgements.Enqueue(acknowledgement, _clock);
+            if (_config?.PlayerAcknowledgements.Value != true) return;
+            _acknowledgements.TryEnqueue(acknowledgement, _clock, HasResponseWorkForRole(acknowledgement.Role));
         }
 
         private void ProcessPendingAcknowledgement()
         {
-            if (_acknowledgements.Count == 0)
-                return;
-
-            if (HasNonPlayerAudioWork())
-            {
-                _acknowledgements.Defer(_clock);
-                return;
-            }
-
-            PlayerResponse acknowledgement;
-            if (!_acknowledgements.TryDequeue(_clock, out acknowledgement))
-                return;
-
-            if (!string.IsNullOrWhiteSpace(acknowledgement.Text))
-                Transmit(acknowledgement.Role, RadioEventType.PlayerAcknowledgement, acknowledgement.Text, 2f);
+            if (HasNonPlayerAudioWork()) { _acknowledgements.Defer(_clock); return; }
+            if (_acknowledgements.TryDequeue(_clock, out var response) && !string.IsNullOrWhiteSpace(response.Text))
+                Transmit(response.Role, RadioEventType.PlayerAcknowledgement, response.Text, 2);
         }
 
-        private bool HasNonPlayerAudioWork()
-        {
-            for (int i = 0; i < _activeSources.Count; i++)
-            {
-                ActiveTransmission active = _activeSources[i];
-                if (!IsPlayerRole(active.Role) && active.Source != null)
-                    return true;
-            }
+        private bool HasNonPlayerAudioWork() => _pipeline.HasNonPlayerWork()||_activeSources.Exists(active=>active.Source!=null&&!IsPlayerRole(active.Role));
 
-            return _pipeline.HasNonPlayerWork();
-        }
-
-        private bool HasResponseWorkForRole(RadioRole role)
-        {
-            if (_acknowledgements.HasForRole(role))
-                return true;
-
-            for (int i = 0; i < _activeSources.Count; i++)
-            {
-                ActiveTransmission active = _activeSources[i];
-                if (active.Role == role && active.Source != null)
-                    return true;
-            }
-
-            return _pipeline.HasWorkForRole(role);
-        }
+        private bool HasResponseWorkForRole(RadioRole role) =>
+            _pipeline.HasWorkForRole(role) || _acknowledgements.HasForRole(role) ||
+            _activeSources.Exists(item => item.Source != null && item.Role == role);
 
         private PlayerResponse ResponseFor(ReadyClip clip)
         {
@@ -643,14 +636,13 @@ namespace RadioChatter.Audio
         private void CancelOutstandingAutomaticAcknowledgements()
         {
             _acknowledgements.Clear();
-
-            // Responses are attached to active transmissions and normally enter the pending
-            // queue when their clips finish. Clear those too so none can surface after a prompt.
-            for (int i = 0; i < _activeSources.Count; i++)
+            for (int remaining = _activeSources.Count; remaining != 0;)
             {
-                ActiveTransmission active = _activeSources[i];
-                active.Response = default;
-                _activeSources[i] = active;
+                int index = --remaining;
+                var transmission = _activeSources[index];
+                if (transmission.Response.Text == null) continue;
+                transmission.Response = new PlayerResponse();
+                _activeSources[index] = transmission;
             }
         }
 
@@ -671,11 +663,11 @@ namespace RadioChatter.Audio
                    _config.VoiceRequireTowerReadbacks.Value;
         }
 
+        internal void Suspend() { StopAll(); _sidecar?.Suspend(); }
+
         public void Shutdown()
         {
             _sidecar?.Shutdown();
-            _cloneVoice?.Shutdown();
-            _cloneVoice = null;
             _sidecar = null;
             _client = null;
             _pipeline.Detach();
@@ -684,7 +676,7 @@ namespace RadioChatter.Audio
             _subtitles.Shutdown();
         }
 
-        internal string ServiceStatusLine => "Recognition: "+ServiceHealthPolicy.Label(_config!=null&&!_config.VoiceCommandsEnabled.Value?RadioServiceState.Disabled:_sidecar?.RecognitionState??RadioServiceState.Starting)+" | Interpreter: "+ServiceHealthPolicy.Label(_config!=null&&!_config.LocalLlmEnabled.Value?RadioServiceState.Disabled:LocalBrainService.State)+" | Voice fallback: "+ServiceHealthPolicy.Label(_cloneVoice?.State??RadioServiceState.Starting);
+        internal string ServiceStatusLine => "Recognition: "+ServiceHealthPolicy.Label(_config!=null&&!_config.VoiceCommandsEnabled.Value?RadioServiceState.Disabled:_sidecar?.RecognitionState??RadioServiceState.Starting);
 
         public void DrawGui()
         {
@@ -692,7 +684,7 @@ namespace RadioChatter.Audio
                 return;
 
             if (_config.SidecarStatusDisplay.Value)
-                _statusHud.Draw(_sidecar, _config, _clock, _cloneVoice);
+                _statusHud.Draw(_sidecar, _config, _clock);
 
             if (_config.SubtitlesEnabled.Value)
                 _subtitles.Draw(_clock);
@@ -718,13 +710,13 @@ namespace RadioChatter.Audio
             if(!GroundSpeechPlayback.ShouldUseDeathBurst(active.GroundReceipt)){
                 if(active.GroundReceipt.FinishOnCancel)return false;
                 _subtitles.Interrupt(active.CaptionId,_clock);active.Source.Stop();RadioNetPanel.EndReceiving(active.ReceiveToken);active.DeathBurst=true;active.GroundReceipt=null;active.Response=default;active.RequiresSpokenReadback=false;_activeSources[index]=active;
-                _log?.LogInfo("Radio playback ended ["+active.Role+"/"+active.Type+"]: naval loss handoff; no explosion; "+active.Text);return true;
+                _log?.LogInfo("Radio playback ended ["+active.Role+"/"+active.Type+"]: confirmed loss; no inline explosion; "+active.Text);return true;
             }
             var old=active.Clip;int rate=old.frequency;
             var original=new float[old.samples];old.GetData(original,0);int at=System.Math.Min(original.Length,active.Source.timeSamples);
             var tail=new float[System.Math.Min(original.Length-at,(int)(rate*.12))];System.Array.Copy(original,at,tail,0,tail.Length);
             var samples=TerminalRadioBurst.Build(tail,rate,_effect.CaptureTerminalWorker());
-            var burst=AudioClip.Create("RadioChatter terminal blast",samples.Length,1,rate,false);burst.SetData(samples,0);
+            var burst=AudioClip.Create("Overwatch terminal blast",samples.Length,1,rate,false);burst.SetData(samples,0);
             _subtitles.Interrupt(active.CaptionId,_clock);active.Source.Stop();active.Source.clip=burst;active.Source.Play();Object.Destroy(old);
             RadioNetPanel.EndReceiving(active.ReceiveToken);active.ReceiveToken=RadioNetPanel.Receiving(active.Role,active.Type,3,samples.Length/(float)rate,active.Text,active.GroundReceipt?.SubjectId??0);
             active.Clip=burst;active.DeathBurst=true;active.GroundReceipt=null;active.Response=default;active.RequiresSpokenReadback=false;_activeSources[index]=active;
@@ -759,6 +751,7 @@ namespace RadioChatter.Audio
             public AudioClip Clip;
             public string Text;
             public string CaptionText;
+            public string Station;
             public PlayerResponse Response;
             public bool RequiresSpokenReadback;
             public TowerReadbackKind ReadbackKind;

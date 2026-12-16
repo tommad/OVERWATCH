@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using RadioChatter.Game;
-using RadioChatter.Speech;
-using static RadioChatter.Comms.SpeechText;
+using Overwatch.Game;
+using Overwatch.Speech;
+using static Overwatch.Comms.SpeechText;
 
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
     // Offers are based solely on spotted moving ground vehicles. Hidden AA is never ruled out.
     internal sealed class OperationalRadio
@@ -18,13 +18,28 @@ namespace RadioChatter.Comms
         private float _lastObserved, _nextOffer, _offeredAt;
         private bool _accepted;
         private string _base;
+        private uint _heardTarget;
+        private int _heardAircraft;
+        private float _heardAt;
+        internal uint OfferedTarget => _target;
+        internal void MarkOfferHeard(uint target,int aircraft,float now)
+        {
+            if (target == 0 || target != _target) return;
+            _heardTarget = target; _heardAircraft = aircraft; _heardAt = now;
+        }
+        internal bool HeardCurrentOffer(int aircraft,float capturedAt,float now)
+        {
+            return !_accepted && _target != 0 && _heardTarget == _target && _heardAircraft == aircraft &&
+                _offeredAt <= _heardAt && _heardAt <= capturedAt && capturedAt <= now &&
+                now - _lastObserved <= 60 && now - _offeredAt <= 90;
+        }
         internal bool TryGetAcceptedPosition(out GPos position)
         { position = _lastPosition; return _target != 0 && _accepted; }
-        internal void ClearTask() { _target=0; _accepted=false; _base=null; }
+        internal void ClearTask() { _target=0; _heardTarget=0; _accepted=false; _base=null; }
         internal bool Destroyed(uint id)
         {if(id==0||id!=_target)return false;bool completed=_accepted;ClearTask();return completed;}
         internal void Reset()
-        { _losses.Clear(); _alive.Clear(); _offered.Clear(); _target=0; _nextOffer=0; _accepted=false; }
+        { _losses.Clear(); _alive.Clear(); _offered.Clear(); ClearTask(); _nextOffer=0; }
         internal void Observe(Snapshot snapshot)
         {
             foreach(var unit in snapshot.UnitLifecycles)

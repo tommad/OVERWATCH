@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using RadioChatter.Game;
-namespace RadioChatter.Speech
+using Overwatch.Game;
+namespace Overwatch.Speech
 {
     internal static class SpeechRecognitionVocabulary
     {
         internal const int MaxChars=850;
         internal static string Build(string player,string controller,Snapshot snapshot,Func<uint,string> callsign)=>BuildWithPriority(player,controller,snapshot,callsign,null);
-        internal static string BuildWithPriority(string player,string controller,Snapshot snapshot,Func<uint,string> callsign,IEnumerable<string> priorityCallsigns)
+        internal static string BuildWithPriority(string player,string controller,Snapshot snapshot,Func<uint,string> callsign,IEnumerable<string> priorityCallsigns,string activeTower = null)
         {
             var prompt=new StringBuilder("Military radio vocabulary: ");var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             Action<string> add=value=>{
@@ -18,6 +18,7 @@ namespace RadioChatter.Speech
                 prompt.Append(value).Append(", ");
             };
             add(player);add(controller);add("Tower");add("request clearance delivery, request a callsign");
+            if(activeTower!=null){add(activeTower);add("field in sight, runway in sight, negative visual, go around");}
             if(priorityCallsigns!=null)foreach(string target in priorityCallsigns)add(target);
             add("CAS, CAP, SEAD, RTB, Winchester, ETA");
             add("radio check, check in, request approach, takeoff, landing, runway");

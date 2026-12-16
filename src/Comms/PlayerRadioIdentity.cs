@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
 
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
     // The host assigns people, not airframes. Steam identity stays on the host;
     // only the existing session player ID and a callsign slot cross the radio link.

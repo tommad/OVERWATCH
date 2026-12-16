@@ -1,7 +1,7 @@
 using HarmonyLib;
-using RadioChatter.Comms;
+using Overwatch.Comms;
 using NativePlayer=NuclearOption.Networking.Player;
-namespace RadioChatter.Game {
+namespace Overwatch.Game {
     internal static class EasterRescueTelemetry {
         static bool Enabled=>Plugin.Cfg!=null&&Plugin.Cfg.Enabled.Value&&Plugin.Cfg.EasterEggsEnabled.Value&&Plugin.Cfg.BattlefieldChatter.Value&&!MultiplayerRadio.ClientSynchronized;
         internal static void Attack(Unit victim,Unit source,bool launch=false){

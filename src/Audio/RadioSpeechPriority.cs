@@ -1,5 +1,5 @@
-using RadioChatter.Comms;
-namespace RadioChatter.Audio
+using Overwatch.Comms;
+namespace Overwatch.Audio
 {
     internal static class RadioSpeechPriority
     {
@@ -18,10 +18,13 @@ namespace RadioChatter.Audio
         {
             switch(type)
             {
+                case RadioEventType.CommandAuthorization:return 4;
+                case RadioEventType.CommandMission:return 3;
                 case RadioEventType.FriendlyFireGround:case RadioEventType.FriendlyFireAir:case RadioEventType.FriendlyFireNaval:case RadioEventType.FriendlyFireTower:case RadioEventType.FriendlyFireControl:case RadioEventType.FriendlyFireCommand:return 3;
-                case RadioEventType.EasterEggChatter:case RadioEventType.EasterEggControl:return 0;
-                case RadioEventType.EasterEggEvent:return 2;
-                case RadioEventType.EasterEggEmergency:return 3;
+                case RadioEventType.EasterEggChatter:case RadioEventType.EasterEggControl:
+                case RadioEventType.EasterEggEvent:case RadioEventType.EasterEggEmergency:
+                case RadioEventType.EasterEggLossBurst:return 3;
+                case RadioEventType.EasterEggIntro:case RadioEventType.EasterEggFinalCall:return 4;
                 case RadioEventType.TowerGoAround:case RadioEventType.TowerImpact:case RadioEventType.BrokenArrowCall:case RadioEventType.BrokenArrowControl:return 4;
                 case RadioEventType.TowerThreatReport:case RadioEventType.TowerLossCheck:case RadioEventType.TowerLossBroadcast:case RadioEventType.TowerCevRequest:return 3;
                 case RadioEventType.NavalContact:return 0;
@@ -31,7 +34,7 @@ namespace RadioChatter.Audio
                 case RadioEventType.VoiceCommandResponse: case RadioEventType.SupportHandoff:
                 case RadioEventType.CounterBatteryControl: case RadioEventType.RequestedPicture:
                 case RadioEventType.CasBriefing: case RadioEventType.CasSupportComplete: case RadioEventType.FriendlyPilotEvent:
-                case RadioEventType.TowerTakeoff: case RadioEventType.TowerFinal:
+                case RadioEventType.TowerTakeoff: case RadioEventType.TowerFinal: case RadioEventType.TowerAirborne:
                 case RadioEventType.GroundSupportAcknowledged: case RadioEventType.GroundSupportVector: return 3;
                 case RadioEventType.NuclearMassLaunch:case RadioEventType.NuclearImpactLocations:case RadioEventType.CriticalThreat: case RadioEventType.MissileThreat: return 4;
                 case RadioEventType.CounterBatteryOffer:case RadioEventType.LostContactCheck: case RadioEventType.CasProgress: case RadioEventType.SupportCoordination: case RadioEventType.GroundSupportLead: case RadioEventType.GroundSupportHail: return 2;

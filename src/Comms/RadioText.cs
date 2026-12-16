@@ -1,516 +1,86 @@
 using System;
-using System.Collections.Generic;
-using System.Text;
+using System.Globalization;
+using System.Linq;
 using System.Text.RegularExpressions;
-using RadioChatter.Game;
-using RadioChatter.Speech;
-using UnityEngine;
+using Overwatch.Game;
+using Overwatch.Speech;
 
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
-    /// <summary>Pure text helpers that turn game strings and measurements into radio-friendly speech.
-    /// Stateless; all mission logic lives in <see cref="CommsDirector"/>.</summary>
     internal static class RadioText
     {
-        public static string FormatRange(float meters, UnitsSystem units)
-        {
-            if (units == UnitsSystem.Imperial)
-            {
-                int nautical = Mathf.Max(1, Mathf.RoundToInt(meters / 1852f));
-                return $"{SpokenDistance(nautical)} nautical";
-            }
-
-            int kilometers = Mathf.Max(1, Mathf.RoundToInt(meters / 1000f));
-            return $"{SpokenDistance(kilometers)} kilometers";
-        }
-
-        /// <summary>Distances pair the natural number with a digit-by-digit readout so
-        /// similar-sounding values are unmistakable over the radio — "fifteen, one five"
-        /// versus "fifty, five zero". Single-digit distances are unambiguous, so they are
-        /// spoken plainly.</summary>
-        private static string SpokenDistance(int value)
-        {
-            string natural = NumberSpeech.Natural(value);
-            if (value < 10)
-                return natural;
-
-            return natural + " " + SpellDigits(value.ToString());
-        }
-
-        public static string FormatAltitude(float meters, UnitsSystem units)
-        {
-            if (units == UnitsSystem.Imperial)
-                return $"angels {NumberSpeech.Natural(Mathf.Max(1, meters * 3.28084f / 1000f))}";
-
-            int rounded = Mathf.Max(0, Mathf.RoundToInt(meters / 100f) * 100);
-            return $"altitude {NumberSpeech.Natural(rounded)} meters";
-        }
-
-        public static string FormatRunway(AirbaseInfo home)
-        {
-            if (!string.IsNullOrEmpty(home.RunwayName))
-            {
-                string spoken = RunwayReference(home.RunwayName);
-                if (!string.IsNullOrEmpty(spoken))
-                    return " " + spoken;
-            }
-
-            if (!float.IsNaN(home.RunwayHeadingDeg))
-                return " runway " + SpellDigits(NumberSpeech.HeadingRunway(home.RunwayHeadingDeg));
-
-            return string.Empty;
-        }
-
-        /// <summary>Speaks a runway designator as number-then-side ("two seven left"),
-        /// regardless of how the source string orders the digits and the L/R/C suffix.</summary>
-        public static string SpeakRunway(string name)
-        {
-            if (string.IsNullOrEmpty(name))
-                return string.Empty;
-
-            string label=Regex.Replace(StripRichTextAndCollapseWhitespace(name),@"^(?:runway|rwy)\s*","",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant).Trim();
-            label=Regex.Replace(label,@"\s+short$","",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
-            var match=Regex.Match(label,@"^(?:(?<side>[LRC])\s*)?(?<digits>\d{1,2})(?:\s*(?<side>[LRC]|left|right|center|centre))?$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
-            if(!match.Success)
-                return Regex.IsMatch(label,@"\d")?string.Empty:label;
-            if(!int.TryParse(match.Groups["digits"].Value,out int number)||number<1||number>36)return string.Empty;
-            char side='\0';
-            foreach(System.Text.RegularExpressions.Capture capture in match.Groups["side"].Captures)
-            {
-                char next=char.ToUpperInvariant(capture.Value[0]);
-                if(side!='\0'&&side!=next)return string.Empty;
-                side=next;
-            }
-            string spoken = SpellDigits(match.Groups["digits"].Value);
-            if (side != '\0') spoken += " " + SpellDigits(side.ToString());
-
-            return spoken;
-        }
-
-        internal static string RunwayReference(string name)
-        {
-            string clean=StripRichTextAndCollapseWhitespace(name);
-            if(string.IsNullOrEmpty(clean))return "";
-            string spoken=SpeakRunway(clean);if(string.IsNullOrEmpty(spoken))return "";
-            bool numbered=Regex.IsMatch(clean,@"\d");
-            return numbered?(Regex.IsMatch(clean,@"\s+short$",RegexOptions.IgnoreCase)?"short runway ":"runway ")+spoken:spoken;
-        }
-
+        static readonly Regex Markup = new Regex(@"<[^>]*>", RegexOptions.Compiled);
+        static readonly Regex Spaces = new Regex(@"\s+", RegexOptions.Compiled);
+        static readonly Regex Designator = new Regex(@"^(?:runway\s*|rwy\s*)?(?<prefix>[LRC])?\s*(?<number>\d{1,2})\s*(?<side>left|right|center|centre|[LRC])?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        static readonly Regex Compact = new Regex(@"(?<![\w.])(?<n>\d[\d,.]*)\s*(?<u>m/s|mps|ft|m)(?![\w/])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        public static string StripRichTextAndCollapseWhitespace(string text) => Spaces.Replace(Markup.Replace(text ?? "", ""), " ").Trim();
+        public static int CountWords(string text) => string.IsNullOrWhiteSpace(text) ? 0 : Regex.Matches(text, @"\S+").Count;
         public static string SpellDigits(string value)
         {
-            if (string.IsNullOrEmpty(value))
-                return string.Empty;
-
-            List<string> words = new List<string>(value.Length);
-            for (int i = 0; i < value.Length; i++)
-            {
-                switch (value[i])
-                {
-                    case '0': words.Add("zero"); break;
-                    case '1': words.Add("one"); break;
-                    case '2': words.Add("two"); break;
-                    case '3': words.Add("three"); break;
-                    case '4': words.Add("four"); break;
-                    case '5': words.Add("five"); break;
-                    case '6': words.Add("six"); break;
-                    case '7': words.Add("seven"); break;
-                    case '8': words.Add("eight"); break;
-                    case '9': words.Add("niner"); break;
-                    case 'L':
-                    case 'l': words.Add("left"); break;
-                    case 'R':
-                    case 'r': words.Add("right"); break;
-                    case 'C':
-                    case 'c': words.Add("center"); break;
-                }
-            }
-
-            return words.Count > 0 ? string.Join(" ", words.ToArray()) : value;
+            if (string.IsNullOrEmpty(value)) return "";
+            var words = value.Select(c => c >= '0' && c <= '9' ? NumberSpeech.RadioDigits[c-'0'] : char.ToUpperInvariant(c) == 'L' ? "left" : char.ToUpperInvariant(c) == 'R' ? "right" : char.ToUpperInvariant(c) == 'C' ? "center" : "").Where(w => w.Length > 0).ToArray();
+            return words.Length > 0 ? string.Join(" ", words) : value;
         }
-
-        public static string SpokenUnitName(string displayName)
+        public static string FormatRange(float meters, UnitsSystem units)
         {
-            if (string.IsNullOrEmpty(displayName))
-                return "target";
-
-            if (displayName.Contains("SmallFighter1"))
-                return "Vortex";
-            if (displayName.Contains("Multirole1"))
-                return "Ifrit";
-            if (displayName.Contains("EW1"))
-                return "Medusa";
-
-            return displayName.Replace("_", " ").Replace("-", " ");
+            int amount = Math.Max(1, (int)Math.Round(meters / (units == UnitsSystem.Imperial ? 1852d : 1000d)));
+            return NumberSpeech.Natural(amount) + (amount >= 10 ? " " + SpellDigits(amount.ToString(CultureInfo.InvariantCulture)) : "") + (units == UnitsSystem.Imperial ? " nautical" : " kilometers");
         }
-
-        public static string SanitizeGameComms(string text)
+        public static string FormatAltitude(float meters, UnitsSystem units) => units == UnitsSystem.Imperial
+            ? "angels " + NumberSpeech.Natural(Math.Max(1, meters * .00328084f))
+            : "altitude " + NumberSpeech.Natural(Math.Max(0, (int)Math.Round(meters / 100d) * 100)) + " meters";
+        public static string SpeakRunway(string name)
         {
-            return ExpandCompactUnits(StripRichTextAndCollapseWhitespace(text));
+            string clean = StripRichTextAndCollapseWhitespace(name);
+            clean = Regex.Replace(clean, @"\s+short$", "", RegexOptions.IgnoreCase);
+            Match parsed = Designator.Match(clean);
+            if (!parsed.Success) return clean.Any(char.IsDigit) ? "" : Regex.Replace(clean, @"^(runway|rwy)\s+", "", RegexOptions.IgnoreCase);
+            if (!int.TryParse(parsed.Groups["number"].Value, out int number) || number < 1 || number > 36) return "";
+            string before = parsed.Groups["prefix"].Value.ToUpperInvariant();
+            string after = parsed.Groups["side"].Value.ToUpperInvariant();
+            if (before.Length > 0 && after.Length > 0 && before[0] != after[0]) return "";
+            string side = after.Length > 0 ? after.Substring(0,1) : before;
+            return SpellDigits(parsed.Groups["number"].Value) + (side.Length == 0 ? "" : " " + SpellDigits(side));
         }
-
-        public static string FormatPlayerWeaponCall(string text)
+        internal static string RunwayReference(string name)
         {
-            string clean = StripRichTextAndCollapseWhitespace(text);
-            if (string.IsNullOrEmpty(clean))
-                return string.Empty;
-
-            string[] words = clean.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            return FormatPlayerWeaponWords(words, IsRepeatedGunsCall(words));
+            string spoken = SpeakRunway(name);
+            return spoken.Length == 0 ? "" : (name.Any(char.IsDigit) ? Regex.IsMatch(name, @"\s+short$", RegexOptions.IgnoreCase) ? "short runway " : "runway " : "") + spoken;
         }
-
-        public static bool IsGunsCall(string text)
+        public static string FormatRunway(AirbaseInfo home)
         {
-            return text.StartsWith("GUNS!", StringComparison.OrdinalIgnoreCase);
+            string reference = RunwayReference(home.RunwayName ?? "");
+            if (reference.Length == 0 && !float.IsNaN(home.RunwayHeadingDeg)) reference = "runway " + SpellDigits(NumberSpeech.HeadingRunway(home.RunwayHeadingDeg));
+            return reference.Length == 0 ? "" : " " + reference;
         }
-
-        public static string StripRichTextAndCollapseWhitespace(string text)
-        {
-            if (string.IsNullOrWhiteSpace(text))
-                return string.Empty;
-
-            StringBuilder builder = new StringBuilder(text.Length);
-            bool inTag = false;
-            bool previousWhitespace = false;
-
-            for (int i = 0; i < text.Length; i++)
-            {
-                char c = text[i];
-                if (c == '<')
-                {
-                    inTag = true;
-                    continue;
-                }
-
-                if (c == '>')
-                {
-                    inTag = false;
-                    continue;
-                }
-
-                if (inTag)
-                    continue;
-
-                if (char.IsWhiteSpace(c))
-                {
-                    if (!previousWhitespace && builder.Length > 0)
-                    {
-                        builder.Append(' ');
-                        previousWhitespace = true;
-                    }
-
-                    continue;
-                }
-
-                builder.Append(c);
-                previousWhitespace = false;
-            }
-
-            return builder.ToString().Trim();
-        }
-
         public static string ExtractRunwayName(string text)
         {
-            string clean = StripRichTextAndCollapseWhitespace(text);
-            if (TryFindRunwayKeyword(clean, out int runwayIndex, out int keywordLength))
-                return ReadRunwayName(clean, runwayIndex + keywordLength);
-
-            if (TryFindLandingOnPhrase(clean, out int landingOnIndex))
-                return ReadRunwayName(clean, landingOnIndex);
-
-            return string.Empty;
+            Match match = Regex.Match(StripRichTextAndCollapseWhitespace(text), @"\b(?:runway|rwy|cleared for landing on)\s*[:#-]?\s*(?:runway\s+)?(?<n>\d{1,2})(?!\d)\s*(?<s>left|right|center|centre|[LRC])?\b", RegexOptions.IgnoreCase);
+            if (!match.Success) return "";
+            string name = match.Groups["n"].Value;
+            if (match.Groups["s"].Success) name += char.ToUpperInvariant(match.Groups["s"].Value[0]);
+            return SpeakRunway(name).Length == 0 ? "" : name;
         }
-
-        public static int CountWords(string text)
+        public static string SpokenUnitName(string displayName)
         {
-            if (string.IsNullOrEmpty(text))
-                return 0;
-
-            int words = 0;
-            bool inWord = false;
-            for (int i = 0; i < text.Length; i++)
-            {
-                if (char.IsWhiteSpace(text[i]))
-                {
-                    inWord = false;
-                    continue;
-                }
-
-                if (!inWord)
-                {
-                    words++;
-                    inWord = true;
-                }
-            }
-
-            return words;
+            if (string.IsNullOrEmpty(displayName)) return "target";
+            string[] models = {"SmallFighter1", "Multirole1", "EW1"};
+            string[] names = {"Vortex", "Ifrit", "Medusa"};
+            for (int index = 0; index < models.Length; ++index) if (displayName.Contains(models[index])) return names[index];
+            return displayName.Replace('_',' ').Replace('-',' ');
         }
-
-        private static string FormatPlayerWeaponWords(string[] words, bool exclaimEveryWord)
+        public static string SanitizeGameComms(string text) => Compact.Replace(StripRichTextAndCollapseWhitespace(text), match => {
+            string numeral = match.Groups["n"].Value;
+            bool one = double.TryParse(numeral, NumberStyles.Number, CultureInfo.InvariantCulture, out double number) && number == 1;
+            string unit = match.Groups["u"].Value.ToLowerInvariant();
+            return numeral + " " + (unit == "ft" ? one ? "foot" : "feet" : unit == "m" ? one ? "meter" : "meters" : "meters per second");
+        });
+        public static bool IsGunsCall(string text) => Regex.IsMatch(text ?? "", @"^guns!", RegexOptions.IgnoreCase);
+        public static string FormatPlayerWeaponCall(string text)
         {
-            StringBuilder builder = new StringBuilder(words.Length * 8);
-            for (int i = 0; i < words.Length; i++)
-            {
-                string word = words[i].Trim('!', '.', ',', ';', ':');
-                if (string.IsNullOrEmpty(word))
-                    continue;
-
-                if (builder.Length > 0)
-                    builder.Append(' ');
-
-                builder.Append(word.ToLowerInvariant());
-                if (exclaimEveryWord)
-                    builder.Append('!');
-            }
-
-            if (!exclaimEveryWord && builder.Length > 0)
-                builder.Append('!');
-
-            return builder.ToString();
-        }
-
-        private static bool IsRepeatedGunsCall(string[] words)
-        {
-            if (words == null || words.Length < 2)
-                return false;
-
-            for (int i = 0; i < words.Length; i++)
-            {
-                string word = words[i].Trim('!', '.', ',', ';', ':');
-                if (!string.Equals(word, "guns", StringComparison.OrdinalIgnoreCase))
-                    return false;
-            }
-
-            return true;
-        }
-
-        private static string ReadRunwayName(string text, int index)
-        {
-            int i = SkipRunwaySeparators(text, index);
-
-            if (StartsWithKeywordAt(text, i, "runway", out int keywordEnd) ||
-                StartsWithKeywordAt(text, i, "rwy", out keywordEnd))
-            {
-                i = SkipRunwaySeparators(text, keywordEnd);
-            }
-
-            StringBuilder runway = new StringBuilder(4);
-            while (i < text.Length && char.IsDigit(text[i]) && runway.Length < 3)
-            {
-                runway.Append(text[i]);
-                i++;
-            }
-
-            int sideIndex = SkipRunwaySeparators(text, i);
-
-            if (runway.Length > 0 && sideIndex < text.Length && IsRunwaySideLetter(text[sideIndex]))
-                runway.Append(text[sideIndex]);
-            else if (runway.Length > 0 && TryReadRunwaySideWord(text, sideIndex, out char side))
-                runway.Append(side);
-
-            if (runway.Length > 0)
-                return runway.ToString();
-
-            int start = i;
-            while (i < text.Length && char.IsLetterOrDigit(text[i]))
-                i++;
-
-            return i > start ? text.Substring(start, i - start) : string.Empty;
-        }
-
-        private static int SkipRunwaySeparators(string text, int index)
-        {
-            while (index < text.Length && (char.IsWhiteSpace(text[index]) || text[index] == ':' || text[index] == '#' || text[index] == '-'))
-                index++;
-
-            return index;
-        }
-
-        private static bool TryFindLandingOnPhrase(string text, out int index)
-        {
-            int phraseIndex = text.IndexOf("cleared for landing on", StringComparison.OrdinalIgnoreCase);
-            if (phraseIndex >= 0)
-            {
-                index = phraseIndex + "cleared for landing on".Length;
-                return true;
-            }
-
-            index = -1;
-            return false;
-        }
-
-        private static bool TryReadRunwaySideWord(string text, int index, out char side)
-        {
-            if (StartsWithKeywordAt(text, index, "left", out _))
-            {
-                side = 'L';
-                return true;
-            }
-
-            if (StartsWithKeywordAt(text, index, "right", out _))
-            {
-                side = 'R';
-                return true;
-            }
-
-            if (StartsWithKeywordAt(text, index, "center", out _) ||
-                StartsWithKeywordAt(text, index, "centre", out _))
-            {
-                side = 'C';
-                return true;
-            }
-
-            side = '\0';
-            return false;
-        }
-
-        private static bool StartsWithKeywordAt(string text, int index, string keyword, out int end)
-        {
-            end = index + keyword.Length;
-            if (index < 0 || end > text.Length)
-                return false;
-
-            for (int i = 0; i < keyword.Length; i++)
-            {
-                if (char.ToLowerInvariant(text[index + i]) != keyword[i])
-                    return false;
-            }
-
-            bool beforeBoundary = index == 0 || !char.IsLetterOrDigit(text[index - 1]);
-            bool afterBoundary = end >= text.Length || !char.IsLetterOrDigit(text[end]);
-            return beforeBoundary && afterBoundary;
-        }
-
-        private static bool TryFindRunwayKeyword(string text, out int index, out int length)
-        {
-            if (TryFindKeyword(text, "runway", out index))
-            {
-                length = "runway".Length;
-                return true;
-            }
-
-            if (TryFindKeyword(text, "rwy", out index))
-            {
-                length = "rwy".Length;
-                return true;
-            }
-
-            index = -1;
-            length = 0;
-            return false;
-        }
-
-        private static bool TryFindKeyword(string text, string keyword, out int index)
-        {
-            int searchStart = 0;
-            while (searchStart < text.Length)
-            {
-                int found = text.IndexOf(keyword, searchStart, StringComparison.OrdinalIgnoreCase);
-                if (found < 0)
-                    break;
-
-                int end = found + keyword.Length;
-                bool beforeBoundary = found == 0 || !char.IsLetterOrDigit(text[found - 1]);
-                bool afterBoundary = end >= text.Length || !char.IsLetterOrDigit(text[end]);
-                if (beforeBoundary && afterBoundary)
-                {
-                    index = found;
-                    return true;
-                }
-
-                searchStart = end;
-            }
-
-            index = -1;
-            return false;
-        }
-
-        private static bool IsRunwaySideLetter(char c)
-        {
-            return c == 'L' || c == 'l' || c == 'R' || c == 'r' || c == 'C' || c == 'c';
-        }
-
-        private static string ExpandCompactUnits(string text)
-        {
-            if (string.IsNullOrEmpty(text))
-                return string.Empty;
-
-            StringBuilder builder = new StringBuilder(text.Length + 16);
-            for (int i = 0; i < text.Length;)
-            {
-                if (!char.IsDigit(text[i]))
-                {
-                    builder.Append(text[i]);
-                    i++;
-                    continue;
-                }
-
-                int numberStart = i;
-                while (i < text.Length && (char.IsDigit(text[i]) || text[i] == ',' || text[i] == '.'))
-                    i++;
-
-                int numberEnd = i;
-                int unitStart = i;
-                while (unitStart < text.Length && text[unitStart] == ' ')
-                    unitStart++;
-
-                if (StartsWithUnit(text, unitStart, "ft", out int unitEnd) && IsUnitBoundary(text, unitEnd))
-                {
-                    string number = text.Substring(numberStart, numberEnd - numberStart);
-                    builder.Append(number).Append(IsSingularNumber(number) ? " foot" : " feet");
-                    i = unitEnd;
-                    continue;
-                }
-
-                if (StartsWithUnit(text, unitStart, "m/s", out unitEnd) && IsUnitBoundary(text, unitEnd) ||
-                    StartsWithUnit(text, unitStart, "mps", out unitEnd) && IsUnitBoundary(text, unitEnd))
-                {
-                    string number = text.Substring(numberStart, numberEnd - numberStart);
-                    builder.Append(number).Append(" meters per second");
-                    i = unitEnd;
-                    continue;
-                }
-
-                if (StartsWithUnit(text, unitStart, "m", out unitEnd) && IsUnitBoundary(text, unitEnd))
-                {
-                    string number = text.Substring(numberStart, numberEnd - numberStart);
-                    builder.Append(number).Append(IsSingularNumber(number) ? " meter" : " meters");
-                    i = unitEnd;
-                    continue;
-                }
-
-                builder.Append(text, numberStart, i - numberStart);
-            }
-
-            return builder.ToString();
-        }
-
-        private static bool StartsWithUnit(string text, int index, string unit, out int end)
-        {
-            end = index + unit.Length;
-            if (index < 0 || end > text.Length)
-                return false;
-
-            for (int i = 0; i < unit.Length; i++)
-            {
-                if (char.ToLowerInvariant(text[index + i]) != unit[i])
-                    return false;
-            }
-
-            return true;
-        }
-
-        private static bool IsUnitBoundary(string text, int index)
-        {
-            if (index >= text.Length)
-                return true;
-
-            char next = text[index];
-            return !char.IsLetterOrDigit(next) && next != '/';
-        }
-
-        private static bool IsSingularNumber(string number)
-        {
-            return number == "1" || number == "1.0" || number == "1.00";
+            var words = StripRichTextAndCollapseWhitespace(text).Split(new[]{' '}, StringSplitOptions.RemoveEmptyEntries).Select(w => w.Trim('!','.',',',';',':').ToLowerInvariant()).Where(w => w.Length > 0).ToArray();
+            if (words.Length == 0) return "";
+            return words.Length > 1 && words.All(w => w == "guns") ? string.Join(" ", words.Select(w => w + "!")) : string.Join(" ", words) + "!";
         }
     }
 }

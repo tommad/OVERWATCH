@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
-namespace RadioChatter.Speech
+namespace Overwatch.Speech
 {
     // Metadata is loaded once. PCM decoding/checksums only run on the voice worker.
     internal sealed class CasComponentLibrary
@@ -30,7 +30,9 @@ namespace RadioChatter.Speech
                 foreach(string row in File.ReadLines(index))
                 {
                     if(++count>4096)break;if(row.Length>8192)continue;
-                    string key=MiniJson.ExtractString(row,"key"),file=MiniJson.ExtractString(row,"file"),text=MiniJson.ExtractString(row,"text"),hash=MiniJson.ExtractString(row,"sha256"),voice=MiniJson.ExtractString(row,"voice"),contour=MiniJson.ExtractString(row,"contour");
+                    var fields = MiniJson.ParseObject(row);
+                    if (fields == null) continue;
+                    string key=MiniJson.ExtractString(fields,"key"),file=MiniJson.ExtractString(fields,"file"),text=MiniJson.ExtractString(fields,"text"),hash=MiniJson.ExtractString(fields,"sha256"),voice=MiniJson.ExtractString(fields,"voice"),contour=MiniJson.ExtractString(fields,"contour");
                     if(voice!="overlord"||!Regex.IsMatch(key??"",@"^[a-z0-9_/-]{1,96}$")||string.IsNullOrWhiteSpace(text)||text.Length>512||
                        string.IsNullOrEmpty(file)||file!=Path.GetFileName(file)||!VorbisAudio.SupportedName(file)||
                        !Regex.IsMatch(hash??"",@"^[a-fA-F0-9]{64}$")||(contour!="sentence"&&contour!="continuation"))continue;
@@ -55,15 +57,26 @@ namespace RadioChatter.Speech
             foreach(var p in _parts.Values)if(p.Key.StartsWith("rtb/home-plate/",StringComparison.Ordinal)&&BaseName(p.Text)==wanted)return p.Key;
             return null;
         }
-        private static string LocationAlias(string phrase)=>RadioChatter.Comms.SpeechText.FoldForCompare(RadioChatter.Comms.SpeechText.Normalize(phrase));
+        private static string LocationAlias(string phrase)=>Overwatch.Comms.SpeechText.FoldForCompare(Overwatch.Comms.SpeechText.Normalize(phrase));
         internal string PhraseKey(string phrase){if(!Enabled||phrase==null)return null;if(_phrases.TryGetValue(phrase,out string key))return key;return _locationAliases.TryGetValue(LocationAlias(phrase),out key)?key:null;}
+        internal string[] LocationKeys(string phrase){
+            string whole=PhraseKey(phrase);if(whole!=null)return new[]{whole};
+            // Keep the approved continuous reads where they exist. Other map
+            // landmarks use the same actor's direction and exact name pieces.
+            var match=Regex.Match(phrase??"",@"^Target area (inside|north of|northeast of|east of|southeast of|south of|southwest of|west of|northwest of) (.+)\.$",RegexOptions.IgnoreCase);
+            if(!Enabled||!match.Success)return new string[0];
+            string prefix="location-prefix/"+match.Groups[1].Value.ToLowerInvariant().Replace(" of","");
+            string wanted=BaseName(match.Groups[2].Value);if(!Has(prefix))return new string[0];
+            foreach(var p in _parts.Values)if((p.Key.StartsWith("alert/impact-location/",StringComparison.Ordinal)||p.Key.StartsWith("location-name/",StringComparison.Ordinal))&&BaseName(p.Text)==wanted)return new[]{prefix,p.Key};
+            return new string[0];
+        }
         private static string BaseName(string value)=>Regex.Replace((value??"").ToLowerInvariant(),@"[^a-z0-9]","").Replace("ninertwo","92").Replace("ninetwo","92");
         internal string AlertLocation(string name){if(!Enabled||string.IsNullOrWhiteSpace(name))return null;string wanted=BaseName("of "+name+".");foreach(var p in _parts.Values)if(p.Key.StartsWith("alert/location/",StringComparison.Ordinal)&&BaseName(p.Text)==wanted)return p.Key;return null;}
         internal bool Register(string fullPrefix,IList<string> bodyKeys,out string body)
             =>RegisterWithHeader(fullPrefix,bodyKeys,PlayerHeader(fullPrefix),out body);
         private static string PlayerHeader(string prefix)
         {
-            string player=(prefix??"").Split(',')[0];int slot=RadioChatter.Comms.PlayerCallsignRoster.SlotFor(player);
+            string player=(prefix??"").Split(',')[0];int slot=Overwatch.Comms.PlayerCallsignRoster.SlotFor(player);
             return slot>0?"header/falcon-1-"+slot:"header/unsupported-player";
         }
         internal bool RegisterBroadcast(string fullPrefix,IList<string> bodyKeys,bool vicinity,out string body)
@@ -93,7 +106,7 @@ namespace RadioChatter.Speech
         }
         private bool RegisterWithHeader(string fullPrefix,IList<string> bodyKeys,string headerKey,out string body)
         {
-            body=null;if(!Enabled||bodyKeys==null||bodyKeys.Count>95||!_parts.TryGetValue(headerKey,out var header))return false;
+            body=null;if(!Enabled||bodyKeys==null||bodyKeys.Count>63||!_parts.TryGetValue(headerKey,out var header))return false;
             var parts=new Part[bodyKeys.Count+1];parts[0]=header;var words=new string[bodyKeys.Count];
             for(int i=0;i<bodyKeys.Count;i++){if(!_parts.TryGetValue(bodyKeys[i],out var p))return false;parts[i+1]=p;words[i]=p.Text;if(bodyKeys[i].StartsWith("alert/source/",StringComparison.Ordinal)&&i+1<bodyKeys.Count&&bodyKeys[i+1]=="track/prefix")words[i]=p.Text.TrimEnd('.')+",";}
             if(headerKey=="alert/impact-header")for(int i=0;i<bodyKeys.Count-1;i++)if(bodyKeys[i].StartsWith("alert/impact-location/",StringComparison.Ordinal))words[i]=words[i].TrimEnd('.')+(bodyKeys.Count==3?"":",");

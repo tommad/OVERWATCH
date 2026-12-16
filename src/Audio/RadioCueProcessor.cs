@@ -1,9 +1,9 @@
 using System;
 using System.IO;
-using RadioChatter.Comms;
-using RadioChatter.Speech;
+using Overwatch.Comms;
+using Overwatch.Speech;
 
-namespace RadioChatter.Audio
+namespace Overwatch.Audio
 {
     internal enum RadioCueStyle { Off, Prc, Mbitr, TowerBeep }
 
@@ -23,7 +23,7 @@ namespace RadioChatter.Audio
             if(type==RadioEventType.FriendlyFireGround)return ground;
             if(FriendlyFireTypes.Speech(type))return awacs;
             if (role == RadioRole.Game && (type == RadioEventType.EasterEggChatter || type == RadioEventType.EasterEggControl ||
-                type == RadioEventType.EasterEggEvent || type == RadioEventType.EasterEggEmergency)) return awacs;
+                type == RadioEventType.EasterEggEvent || type == RadioEventType.EasterEggEmergency || type == RadioEventType.EasterEggIntro)) return awacs;
             if(role==RadioRole.Game&&(type==RadioEventType.NavalSupportAcknowledged||type==RadioEventType.NavalContact||type==RadioEventType.NavalRequest||type==RadioEventType.NavalReply||type==RadioEventType.NavalWarning||type==RadioEventType.NavalBrace||type==RadioEventType.NavalDamage||type==RadioEventType.NavalSinking||type==RadioEventType.NavalIntercom||type==RadioEventType.FriendlyPilotRtb))return awacs;
             if (role == RadioRole.Game && (type == RadioEventType.BrokenArrowCall || type == RadioEventType.GroundRoutineChatter || type == RadioEventType.GroundSupportLead || type == RadioEventType.GroundSupportHail ||
                 type == RadioEventType.GroundSupportAcknowledged || type == RadioEventType.GroundSupportCompleted ||
@@ -125,7 +125,7 @@ namespace RadioChatter.Audio
 
         private static ClipData Load(string name)
         {
-            using (Stream stream = typeof(RadioCueProcessor).Assembly.GetManifestResourceStream("RadioChatter.Audio.Cues." + name + ".wav"))
+            using (Stream stream = typeof(RadioCueProcessor).Assembly.GetManifestResourceStream("Overwatch.Audio.Cues." + name + ".wav"))
             {
                 if (stream == null) throw new InvalidDataException("Missing radio cue: " + name);
                 using (var copy = new MemoryStream()) { stream.CopyTo(copy); return WavParser.Parse(copy.ToArray()); }

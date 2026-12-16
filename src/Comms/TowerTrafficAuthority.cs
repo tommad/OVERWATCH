@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using System.Collections.Generic;
-namespace RadioChatter.Comms {
+namespace Overwatch.Comms {
  internal sealed class TowerTrafficRequest {
   internal uint Sequence,Aircraft;internal string Field;internal int Runway;internal bool Reversed,Arrival,Release;
   internal bool Same(TowerTrafficRequest other)=>other!=null&&Aircraft==other.Aircraft&&Field==other.Field&&Runway==other.Runway&&Reversed==other.Reversed&&Arrival==other.Arrival&&Release==other.Release;

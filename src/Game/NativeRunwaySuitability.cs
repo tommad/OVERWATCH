@@ -1,5 +1,5 @@
 using System;
-namespace RadioChatter.Game {
+namespace Overwatch.Game {
  internal sealed partial class GameAdapter {
   // Use the same aircraft/runway suitability rule as the native landing AI.
   // Recovery vectors and tower clearances must not send a jet to a short strip

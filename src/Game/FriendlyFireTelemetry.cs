@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using HarmonyLib;
-using RadioChatter.Comms;
+using Overwatch.Comms;
 using UnityEngine;
-namespace RadioChatter.Game {
+namespace Overwatch.Game {
  internal static class FriendlyFireTelemetry {
   static readonly Dictionary<uint,Unit> Victims=new Dictionary<uint,Unit>();
   static readonly Dictionary<ulong,float> NearAt=new Dictionary<ulong,float>();static float _time;

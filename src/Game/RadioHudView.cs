@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using RadioChatter.Comms;
+using Overwatch.Comms;
 using UnityEngine;
 
-namespace RadioChatter.Game {
+namespace Overwatch.Game {
  internal static class RadioHudView {
   internal sealed class Row {
    internal RadioNet Net;

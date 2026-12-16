@@ -1,8 +1,8 @@
 using System;
-using RadioChatter.Game;
-using RadioChatter.Speech;
-using RadioChatter.Audio;
-namespace RadioChatter.Comms {
+using Overwatch.Game;
+using Overwatch.Speech;
+using Overwatch.Audio;
+namespace Overwatch.Comms {
  internal static class EmergencyArrivalPolicy {
   internal static string Text(string callsign,int variant){
    string call=string.Equals(callsign,"Falcon 1-1",StringComparison.OrdinalIgnoreCase)?"Falcon one-one":callsign;
@@ -15,7 +15,7 @@ namespace RadioChatter.Comms {
   void RespondEmergencyArrival(Snapshot snapshot,string callsign){
    if(!snapshot.InMission||!snapshot.Player.Valid||snapshot.Player.Grounded||!TryDeckPadBase(snapshot,out var home))return;
    var approach=TowerControlWorld.Current;
-   string voice=approach?.Approach==true?ProductionCast.Current.TowerVoice(approach.Site.Name):DeckPadVoice(home);if(voice==null||!_config.RecordedRadioEnabled.Value||!_config.ExpandedCastEnabled.Value)return;
+   string voice=approach?.Approach==true?ProductionCast.Current.TowerVoice(approach.Site.Name):DeckPadVoice(home);if(voice==null||!_config.RecordedRadioEnabled.Value)return;
    if(_emergencyAircraft==snapshot.Player.AircraftInstanceId&&_emergencyBase==home.InstanceId&&snapshot.Time>=_emergencyAcknowledgedAt&&snapshot.Time-_emergencyAcknowledgedAt<15)return;
    string text=EmergencyArrivalPolicy.Text(callsign,_emergencyVariant);
    if(!RecordedRadioLibrary.Current.IsPrepared(voice,text))return;

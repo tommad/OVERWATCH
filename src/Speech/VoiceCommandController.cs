@@ -1,321 +1,165 @@
 using System;
-using System.IO;
-using System.Net;
-using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
-using BepInEx;
 using BepInEx.Logging;
-using RadioChatter.Comms;
-using RadioChatter.Game;
+using BepInEx;
+using Overwatch.Audio;
+using Overwatch.Comms;
+using Overwatch.Game;
 using UnityEngine;
 
-namespace RadioChatter.Speech
+namespace Overwatch.Speech
 {
-    /// <summary>Push-to-talk voice commands. Holding the PTT key records the microphone
-    /// (main thread, Unity Microphone API); releasing it hands the samples to a background
-    /// task that WAV-encodes them and asks the sidecar's /transcribe endpoint for text.
-    /// The transcript is posted to the RadioEventBus as a PlayerVoiceCommand and handled
-    /// by CommsDirector on the next poll tick.</summary>
     internal sealed class VoiceCommandController
     {
-        private const int RequestedSampleRate = 16000;
-        private const float MinCommandSeconds = 0.35f;
-        private const int TranscribeTimeoutMs = 15000;
-
-        private readonly Config _config;
-        private readonly ManualLogSource _log;
-
-        private AudioClip _clip;
-        private string _device;
-        private float _recordStartedAt;
-        private bool _recording,_recognizeCapture;
-        private volatile bool _transcribing;
-        private bool _keyWasHeld;
-        private readonly RadioPttState _ptt=new RadioPttState();
-        public RadioNet TransmitNet=>_ptt.Net;
-        private int _captureAircraft,_captureMission,_captureFaction;
-        private bool _micWarningLogged;
-        private GUIStyle _style;
-
-        public VoiceCommandController(Config config, ManualLogSource log)
+        sealed class Capture
         {
-            _config = config;
-            _log = log;
+            internal AudioClip Clip;internal string Device,Station;internal RadioNet Net;
+            internal int Aircraft,Mission,Faction,Generation;internal float MissionTime,Started;internal uint Selected;
+            internal bool Recognize;
+            internal bool Matches(Snapshot world)=>world!=null&&world.InMission&&world.Player.Valid&&!world.Player.Destroyed&&!world.Player.Ejected&&world.Player.AircraftInstanceId==Aircraft&&world.MissionInstanceId==Mission&&world.LocalFactionInstanceId==Faction;
         }
-
-        public bool IsPushToTalkHeld { get; private set; }
-
+        readonly Config settings;
+        readonly SidecarSupervisor recognizer;
+        readonly ManualLogSource log;
+        readonly RadioPttState ptt=new RadioPttState();
+        readonly object publication=new object();
+        Capture capture;
+        volatile bool disposed;
+        int generation,running,workGeneration;
+        RadioNet workNet;
+        bool lastHeld,warned;
+        GUIStyle indicator;
+        public bool IsPushToTalkHeld{get;private set;}
+        public RadioNet TransmitNet=>capture?.Net??ptt.Net;
+        bool Running=>Volatile.Read(ref running)!=0;
+        bool CurrentWork=>Running&&workGeneration==generation;
+        internal bool AwaitingTowerRecognition=>!disposed&&(capture?.Recognize==true&&capture.Net==RadioNet.Tower||CurrentWork&&workNet==RadioNet.Tower);
+        public VoiceCommandController(Config config,ManualLogSource logger,SidecarSupervisor recognition){settings=config;log=logger;recognizer=recognition;}
+        bool ControllerAvailable(Snapshot world)=>settings.VoiceCommandsEnabled.Value&&world!=null&&world.InMission&&world.Player.Valid&&!world.Player.Destroyed&&!world.Player.Ejected&&MultiplayerRadioPolicy.ClientAllowed(world.Mode,settings.MultiplayerClientRadio.Value||MultiplayerRadio.ClientSynchronized);
+        float Limit=>Math.Max(2,Math.Min(20,settings.VoiceMaxCommandSeconds.Value));
         public void Tick()
         {
-            if (_config == null || !_config.Enabled.Value || (!_config.VoiceCommandsEnabled.Value&&!MultiplayerRadio.PlayerVoiceEnabled) || (RadioRuntime.RecognitionSnapshot!=null&&!MultiplayerRadioPolicy.ClientAllowed(RadioRuntime.RecognitionSnapshot.Mode,(_config.MultiplayerClientRadio.Value||MultiplayerRadio.ClientSynchronized))))
-            {
-                IsPushToTalkHeld = false;_keyWasHeld=false;_ptt.Reset();
-                if (_recording)
-                    CancelRecording();
-                return;
-            }
-
-            if(!Application.isFocused||RadioSettingsMenu.IsOpen){IsPushToTalkHeld=false;_keyWasHeld=false;_ptt.Reset();if(_recording)CancelRecording();return;}
-            bool held = _ptt.Update(UnityInput.Current.GetKey(_config.VoicePushToTalkKey.Value),UnityInput.Current.GetKey(_config.VoiceAirPushToTalkKey.Value),RadioNetPanel.Selected);
-            IsPushToTalkHeld = held;
-
-            if (_recording)
-            {
-                RadioChatter.Audio.MpVoiceCapture.Pump(_clip,Microphone.GetPosition(_device));
-                // Finish slightly before the non-looping clip fills so Microphone.GetPosition
-                // is still live and reports a valid sample count.
-                if (!held || Time.unscaledTime - _recordStartedAt >= MaxCommandSeconds())
-                    FinishRecording();
-            }
-            else if (held && !_keyWasHeld && (!_transcribing||MultiplayerRadio.PlayerVoiceEnabled))
-            {
-                StartRecording();
-            }
-
-            _keyWasHeld = held;
-        }
-
-        public void DrawGui()
-        {
-            if (_config == null || (!_config.VoiceCommandsEnabled.Value&&!MultiplayerRadio.PlayerVoiceEnabled))
-                return;
-
-            string text;
-            if (PlayerRadioIdentity.Waiting)
-                text = "RADIO synchronizing player callsign";
-            else if (_recording)
-                text = "● VOICE transmitting";
-            else if (_transcribing)
-                text = "VOICE processing...";
-            else
-                return;
-
-            if (_style == null)
-            {
-                _style = new GUIStyle(GUI.skin.label)
-                {
-                    alignment = TextAnchor.MiddleLeft,
-                    fontSize = 13
-                };
-            }
-
-            _style.normal.textColor = _recording
-                ? new Color(1f, 0.45f, 0.35f, 0.95f)
-                : new Color(0.85f, 0.85f, 0.85f, 0.95f);
-
-            Vector2 size = _style.CalcSize(new GUIContent(text));
-            Rect rect = new Rect(Screen.width - size.x - 32f, Screen.height - 62f, size.x + 16f, 24f);
-            GUI.Box(rect, GUIContent.none);
-            GUI.Label(new Rect(rect.x + 8f, rect.y + 2f, size.x, 20f), text, _style);
-        }
-
-        private float MaxCommandSeconds()
-        {
-            return Mathf.Clamp(_config.VoiceMaxCommandSeconds.Value, 2f, 20f);
-        }
-
-        private void StartRecording()
-        {
-            if(PlayerRadioIdentity.Waiting)return;
-            string configured = _config.VoiceMicrophoneDevice.Value;
-            _device = string.IsNullOrWhiteSpace(configured) ? null : configured.Trim();
-
+            var world=RadioRuntime.RecognitionSnapshot;
+            bool usable=!disposed&&settings?.Enabled.Value==true&&Application.isFocused&&!RadioSettingsMenu.IsOpen&&(ControllerAvailable(world)||MultiplayerRadio.PlayerVoiceEnabled);
+            if(!usable){if(capture!=null)StopCapture(false);IsPushToTalkHeld=lastHeld=false;ptt.Reset();return;}
+            bool pressed=ptt.Update(UnityInput.Current.GetKey(settings.VoicePushToTalkKey.Value),UnityInput.Current.GetKey(settings.VoiceAirPushToTalkKey.Value),RadioNetPanel.Selected);
+            IsPushToTalkHeld=pressed;
             try
             {
-                if (Microphone.devices == null || Microphone.devices.Length == 0)
+                if(capture!=null)
                 {
-                    WarnOnce("No microphone found; voice commands are unavailable.");
-                    return;
+                    if(!capture.Matches(world))StopCapture(false);
+                    else if(!pressed||Time.unscaledTime-capture.Started>=Limit)StopCapture(true);
+                    else MpVoiceCapture.Pump(capture.Clip,Microphone.GetPosition(capture.Device));
                 }
-
-                int lengthSec = Mathf.CeilToInt(MaxCommandSeconds()) + 1;
-                _clip = Microphone.Start(_device, false, lengthSec, RequestedSampleRate);
-                if (_clip == null)
+                else if(pressed&&!lastHeld&&(!Running||MultiplayerRadio.PlayerVoiceEnabled))Begin(world);
+            }
+            catch(Exception failure)
+            {
+                StopCapture(false);Warn("Microphone unavailable: "+failure.GetType().Name);
+            }
+            lastHeld=pressed;
+        }
+        void Begin(Snapshot world)
+        {
+            if(world==null||!world.InMission||!world.Player.Valid||world.Player.Destroyed||world.Player.Ejected)return;
+            if(PlayerRadioIdentity.Waiting&&!MultiplayerRadio.PlayerVoiceEnabled)return;
+            string preferred=settings.VoiceMicrophoneDevice.Value?.Trim();
+            if(Microphone.devices==null||Microphone.devices.Length==0){Warn("No microphone is available.");return;}
+            var next=new Capture{Device=string.IsNullOrEmpty(preferred)?null:preferred,Aircraft=world.Player.AircraftInstanceId,Mission=world.MissionInstanceId,Faction=world.LocalFactionInstanceId,Generation=generation,Started=Time.unscaledTime,MissionTime=world.Time,Selected=world.HasSelectedTarget?world.SelectedTarget.Id:0,Net=ptt.Net};
+            next.Station=next.Net==RadioNet.Tower?RadioNetPanel.TowerStation:settings.AwacsCallsign.Value;
+            next.Recognize=ControllerAvailable(world)&&!Running&&!PlayerRadioIdentity.Waiting&&!ptt.AirOverride&&next.Net!=RadioNet.Air;
+            capture=next;
+            next.Clip=Microphone.Start(next.Device,false,(int)Math.Ceiling(Limit)+1,16000);
+            if(next.Clip==null){StopCapture(false);Warn("The microphone could not start.");return;}
+            MpVoiceCapture.Begin(next.Net);
+        }
+        void StopCapture(bool submit)
+        {
+            var owned=capture;capture=null;
+            if(owned==null)return;
+            float[] audio=null;int rate=16000,channels=1;
+            try
+            {
+                if(owned.Clip!=null&&submit)
                 {
-                    WarnOnce($"Microphone.Start failed for device '{_device ?? "default"}'.");
-                    return;
+                    rate=owned.Clip.frequency;channels=Math.Max(1,owned.Clip.channels);
+                    int position=Microphone.GetPosition(owned.Device);
+                    if(position<=0)position=Math.Min(owned.Clip.samples,(int)Math.Round((Time.unscaledTime-owned.Started)*rate));
+                    position=Math.Max(0,Math.Min(position,owned.Clip.samples));
+                    MpVoiceCapture.Pump(owned.Clip,position,true);
+                    if(owned.Recognize&&position>=.35f*rate){audio=new float[checked(position*channels)];if(!owned.Clip.GetData(audio,0))audio=null;}
                 }
-
-                var snapshot=RadioRuntime.RecognitionSnapshot;_captureAircraft=snapshot==null?0:snapshot.Player.AircraftInstanceId;_captureMission=snapshot==null?0:snapshot.MissionInstanceId;_captureFaction=snapshot==null?0:snapshot.LocalFactionInstanceId;
-                _recognizeCapture=_config.VoiceCommandsEnabled.Value&&!_transcribing&&!_ptt.AirOverride;
-                _recording = true;
-                _recordStartedAt = Time.unscaledTime;
-                RadioChatter.Audio.MpVoiceCapture.Begin(_ptt.Net);
             }
-            catch (Exception ex)
+            catch(Exception failure){log?.LogWarning("Capture ended without recognition: "+failure.GetType().Name);}
+            finally
             {
-                _clip = null;
-                _recording = false;
-                WarnOnce($"Microphone start failed: {ex.GetType().Name}: {ex.Message}");
+                MpVoiceCapture.End();
+                try{Microphone.End(owned.Device);}catch(Exception){}
+                if(owned.Clip!=null)UnityEngine.Object.Destroy(owned.Clip);
             }
+            if(audio==null||!Audible(audio)||owned.Generation!=generation||disposed)return;
+            string vocabulary=SpeechRecognitionVocabulary.BuildWithPriority(settings.EffectivePlayerCallsign,settings.AwacsCallsign.Value,RadioRuntime.RecognitionSnapshot,id=>FriendlyTacticalRegistry.Current.UnitCallsign(id),RadioSpeechContext.Targets(RadioRuntime.RecognitionSnapshot),owned.Net==RadioNet.Tower?RadioNetPanel.TowerDisplay:null);
+            if(Interlocked.CompareExchange(ref running,1,0)!=0)return;
+            workGeneration=owned.Generation;workNet=owned.Net;RadioInputHealth.Busy=true;RadioInputHealth.Error=null;
+            Task.Run(()=>Recognize(owned,audio,rate,channels,vocabulary));
         }
-
-        private void CancelRecording()
+        static bool Audible(float[] audio)
         {
-            RadioChatter.Audio.MpVoiceCapture.End();
-            _recording = false;
-            AudioClip clip = _clip;
-            _clip = null;
-
-            try
+            double power=0;float peak=0;
+            foreach(float sample in audio)
             {
-                Microphone.End(_device);
+                if(float.IsNaN(sample)||float.IsInfinity(sample))continue;
+                power+=(double)sample*sample;peak=Math.Max(peak,Math.Abs(sample));
             }
-            catch (Exception)
-            {
-                // Nothing actionable; the device may already be gone.
-            }
-
-            if (clip != null)
-                UnityEngine.Object.Destroy(clip);
+            return peak>=.006f||Math.Sqrt(power/Math.Max(1,audio.Length))>=.0008;
         }
-
-        private void FinishRecording()
-        {
-            _recording = false;
-            AudioClip clip = _clip;
-            _clip = null;
-            if (clip == null)
-                return;
-
-            int position = 0;
-            try
-            {
-                position = Microphone.GetPosition(_device);
-                RadioChatter.Audio.MpVoiceCapture.Pump(clip,position,true);
-                RadioChatter.Audio.MpVoiceCapture.End();
-                Microphone.End(_device);
-            }
-            catch (Exception ex)
-            {
-                _log?.LogWarning($"Microphone stop failed: {ex.GetType().Name}: {ex.Message}");
-            }
-
-            int channels = Mathf.Max(1, clip.channels);
-            int frequency = clip.frequency;
-
-            // If the position probe failed (device unplugged mid-utterance, driver quirk),
-            // fall back to the wall-clock estimate of how much was recorded.
-            int elapsedSamples = Mathf.Clamp(
-                Mathf.RoundToInt((Time.unscaledTime - _recordStartedAt) * frequency), 0, clip.samples);
-            int sampleCount = position > 0 ? Mathf.Min(position, clip.samples) : elapsedSamples;
-
-            if (sampleCount < MinCommandSeconds * frequency)
-            {
-                UnityEngine.Object.Destroy(clip);
-                return;
-            }
-
-            float[] frames = new float[sampleCount * channels];
-            clip.GetData(frames, 0);
-            UnityEngine.Object.Destroy(clip);
-
-            if(!_recognizeCapture)return;
-            double power = 0; float peak = 0;
-            foreach(float frame in frames) { power += frame*frame; peak = Mathf.Max(peak, Mathf.Abs(frame)); }
-            if (peak < .006f && System.Math.Sqrt(power/System.Math.Max(1,frames.Length)) < .0008)
-            { _log?.LogDebug("Ignoring silent PTT recording."); return; }
-            string url = SidecarHttp.BuildUrl(_config, "/transcribe");
-            string prompt = BuildPrompt();
-            RadioNet capturedNet=_ptt.Net;
-            _transcribing = true;RadioInputHealth.Busy=true;RadioInputHealth.Error=null;
-            int aircraft=_captureAircraft,mission=_captureMission,faction=_captureFaction;
-            Task.Run(() => TranscribeAndDispatch(url, frames, frequency, channels, prompt,aircraft,mission,faction,capturedNet));
-        }
-
-        private void TranscribeAndDispatch(string url, float[] frames, int frequency, int channels, string prompt,int aircraft,int mission,int faction,RadioNet capturedNet)
+        void Recognize(Capture context,float[] audio,int rate,int channels,string vocabulary)
         {
             var timer=System.Diagnostics.Stopwatch.StartNew();
             try
             {
-                byte[] wav = EncodeWavMono16(frames, frequency, channels);
-                string transcript = PostTranscribe(url, wav, prompt);
-                _log?.LogInfo($"Speech recognition completed in {timer.ElapsedMilliseconds}ms.");
-                if (!SpeechTranscriptFilter.HasWords(transcript))
+                string words=recognizer.Transcribe(WaveCodec.Encode(audio,rate,channels),vocabulary);
+                lock(publication)
                 {
-                    _log?.LogDebug("Ignoring push-to-talk recording with no recognized speech.");
-                    return;
+                    if(disposed||context.Generation!=generation||!SpeechTranscriptFilter.HasWords(words))return;
+                    var fact=new RadioEvent();fact.Type=RadioEventType.PlayerVoiceCommand;fact.Text=words.Trim();
+                    fact.PlayerAircraftInstanceId=context.Aircraft;fact.SourceMissionInstanceId=context.Mission;fact.SourceFactionInstanceId=context.Faction;
+                    fact.SourceCapturedAt=context.MissionTime;fact.SourceSelectedContact=context.Selected;fact.SourceRadioNet=context.Net;fact.SourceStation=context.Station;
+                    RadioInputHealth.Success();RadioEventBus.Enqueue(fact);
                 }
-
-                RadioInputHealth.Success();
-                RadioEventBus.Enqueue(new RadioEvent
-                {
-                    Type = RadioEventType.PlayerVoiceCommand,PlayerAircraftInstanceId=aircraft,SourceMissionInstanceId=mission,SourceFactionInstanceId=faction,SourceRadioNet=capturedNet,
-                    Text = transcript.Trim()
-                });
             }
-            catch (Exception ex)
+            catch(Exception failure)
             {
-                RadioInputHealth.Error="Transcription failed - check speech service";
-                _log?.LogWarning($"Voice command transcription failed: {ex.GetType().Name}: {ex.Message}");
+                lock(publication)if(!disposed&&context.Generation==generation)RadioInputHealth.Error="Recognition failed. Check the speech service.";
+                log?.LogWarning("Recognition request failed: "+failure.GetType().Name);
             }
             finally
             {
-                _transcribing = false;RadioInputHealth.Busy=false;
+                lock(publication){if(context.Generation==generation)RadioInputHealth.Busy=false;Interlocked.Exchange(ref running,0);}
+                log?.LogInfo("Recognition request finished in "+timer.ElapsedMilliseconds+" ms.");
             }
         }
-
-        /// <summary>Vocabulary bias for whisper: callsigns and the expected phraseology
-        /// dramatically improve recognition of radio-speak on small models.</summary>
-        private string BuildPrompt()
+        internal void Suspend()
         {
-            // Build on the main thread, then pass only this immutable string to STT.
-            return SpeechRecognitionVocabulary.BuildWithPriority(_config.EffectivePlayerCallsign,_config.AwacsCallsign.Value,
-                RadioRuntime.RecognitionSnapshot,id=>FriendlyTacticalRegistry.Current.UnitCallsign(id),RadioSpeechContext.Targets(RadioRuntime.RecognitionSnapshot));
+            lock(publication){generation++;RadioInputHealth.Busy=false;}
+            StopCapture(false);IsPushToTalkHeld=lastHeld=false;ptt.Reset();
+            // A canceled native inference retains its physical slot until its worker returns.
         }
-
-        private static string PostTranscribe(string url, byte[] wav, string prompt)
+        internal void Shutdown(){disposed=true;Suspend();}
+        void Warn(string text){if(!warned){warned=true;log?.LogWarning(text);}}
+        public void DrawGui()
         {
-            string requestBody =
-                "{\"audio_b64\":\"" + Convert.ToBase64String(wav) + "\",\"prompt\":\"" + MiniJson.Escape(prompt) + "\"}";
-            byte[] response = SidecarHttp.PostJson(url, requestBody, "application/json", TranscribeTimeoutMs);
-            return MiniJson.ExtractString(Encoding.UTF8.GetString(response), "text");
-        }
-
-        private static byte[] EncodeWavMono16(float[] frames, int frequency, int channels)
-        {
-            int frameCount = frames.Length / channels;
-            using (MemoryStream memory = new MemoryStream(44 + frameCount * 2))
-            using (BinaryWriter writer = new BinaryWriter(memory))
-            {
-                int dataBytes = frameCount * 2;
-                writer.Write(Encoding.ASCII.GetBytes("RIFF"));
-                writer.Write(36 + dataBytes);
-                writer.Write(Encoding.ASCII.GetBytes("WAVE"));
-                writer.Write(Encoding.ASCII.GetBytes("fmt "));
-                writer.Write(16);
-                writer.Write((short)1);          // PCM
-                writer.Write((short)1);          // mono
-                writer.Write(frequency);
-                writer.Write(frequency * 2);     // byte rate
-                writer.Write((short)2);          // block align
-                writer.Write((short)16);         // bits per sample
-                writer.Write(Encoding.ASCII.GetBytes("data"));
-                writer.Write(dataBytes);
-
-                for (int frame = 0; frame < frameCount; frame++)
-                {
-                    float sum = 0f;
-                    int offset = frame * channels;
-                    for (int channel = 0; channel < channels; channel++)
-                        sum += frames[offset + channel];
-
-                    float sample = Mathf.Clamp(sum / channels, -1f, 1f);
-                    writer.Write((short)Mathf.RoundToInt(sample * 32767f));
-                }
-
-                writer.Flush();
-                return memory.ToArray();
-            }
-        }
-
-        private void WarnOnce(string message)
-        {
-            if (_micWarningLogged)
-                return;
-
-            _micWarningLogged = true;
-            _log?.LogWarning(message);
+            if(disposed||settings?.Enabled.Value!=true)return;
+            string text=capture!=null?"VOICE TRANSMITTING":CurrentWork?"VOICE PROCESSING":PlayerRadioIdentity.Waiting&&!MultiplayerRadio.PlayerVoiceEnabled?"RADIO SYNCHRONIZING":null;
+            if(text==null)return;
+            if(indicator==null)indicator=new GUIStyle(GUI.skin.label){fontSize=13,alignment=TextAnchor.MiddleCenter};
+            indicator.normal.textColor=capture!=null?new Color(1,.45f,.35f,.95f):Color.white;
+            var extent=indicator.CalcSize(new GUIContent(text));
+            var box=new Rect(Screen.width-extent.x-48,Screen.height-62,extent.x+24,26);
+            GUI.Box(box,GUIContent.none);GUI.Label(box,text,indicator);
         }
     }
 }
+

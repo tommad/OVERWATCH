@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-namespace RadioChatter.Game {
+namespace Overwatch.Game {
  internal sealed class StrategicReleaseDedup {
   struct Stamp {internal int Ammo;internal float Time;}
   readonly Dictionary<long,Stamp> _last=new Dictionary<long,Stamp>();float _clock=-1;

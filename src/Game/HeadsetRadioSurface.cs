@@ -1,13 +1,13 @@
 using System;
 using System.Linq;
 using System.Reflection;
-using RadioChatter.Audio;
-using RadioChatter.Comms;
+using Overwatch.Audio;
+using Overwatch.Comms;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.XR;
-namespace RadioChatter.Game {
+namespace Overwatch.Game {
  internal static class HeadsetSurfacePolicy {
   internal static int Layer(int mask){for(int i=0;i<32;i++)if((mask&(1<<i))!=0)return i;return -1;}
   internal static bool Active(bool enabled,bool live,bool stereo,bool device)=>enabled&&live&&(stereo||device);

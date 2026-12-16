@@ -1,7 +1,7 @@
 using BepInEx;
 using BepInEx.Configuration;
 using UnityEngine;
-namespace RadioChatter.Game {
+namespace Overwatch.Game {
  internal static class RadioShortcut {
   // HOTAS software can hold an unrelated modifier. Require configured modifiers,
   // but do not reject the radio key solely because another modifier is also held.

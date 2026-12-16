@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using RadioChatter.Game;
-namespace RadioChatter.Comms{
+using Overwatch.Game;
+namespace Overwatch.Comms{
  internal enum CounterBatteryPhase{None,Searching,Located,Complete,Cancelled}
  internal sealed class CounterBatteryTask{
   internal readonly CasBriefingSession Cas=new CasBriefingSession();

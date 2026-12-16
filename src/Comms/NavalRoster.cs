@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-namespace RadioChatter.Comms {
+namespace Overwatch.Comms {
  internal static class NavalRoster {
   internal static readonly string[] Families={"Flounder","Leviathan","Gator","Orca","Kraken","Barracuda","Albacore","Mako","Moray","Stingray","Manatee","Skipper","Puffer"};
   internal static bool Supports(string callsign){if(string.IsNullOrEmpty(callsign))return false;int at=callsign.LastIndexOf(' ');if(at<1||!int.TryParse(callsign.Substring(at+1),out int n)||n<1)return false;string family=callsign.Substring(0,at);return Array.IndexOf(Families,family)>=0&&n<=(family=="Mako"?10:5)&&callsign==family+" "+n;}

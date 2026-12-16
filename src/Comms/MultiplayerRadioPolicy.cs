@@ -1,5 +1,5 @@
-using RadioChatter.Game;
-namespace RadioChatter.Comms {
+using Overwatch.Game;
+namespace Overwatch.Comms {
  // Phase one is private local radio over the game's replicated world. It does
  // not claim shared task ownership, common roster numbering, or human voice relay.
  internal static class MultiplayerRadioPolicy {
@@ -9,9 +9,10 @@ namespace RadioChatter.Comms {
   internal static bool HumanAircraft(bool nativeLocal,bool hasHumanPilot)=>nativeLocal||hasHumanPilot;
   internal static uint UnitId(bool multiplayer,uint persistent,int localInstance)=>persistent!=0?persistent:multiplayer?0:unchecked((uint)localInstance);
   internal static bool VoiceScope(RadioEvent evt,Snapshot snapshot)=>
-   (evt.PlayerAircraftInstanceId==0||evt.PlayerAircraftInstanceId==snapshot.Player.AircraftInstanceId)&&
-   (evt.SourceMissionInstanceId==0||evt.SourceMissionInstanceId==snapshot.MissionInstanceId)&&
-   (evt.SourceFactionInstanceId==0||evt.SourceFactionInstanceId==snapshot.LocalFactionInstanceId);
+   evt.PlayerAircraftInstanceId != 0 && evt.SourceMissionInstanceId != 0 && evt.SourceFactionInstanceId != 0 &&
+   evt.PlayerAircraftInstanceId == snapshot.Player.AircraftInstanceId &&
+   evt.SourceMissionInstanceId == snapshot.MissionInstanceId &&
+   evt.SourceFactionInstanceId == snapshot.LocalFactionInstanceId;
  }
  internal sealed class RadioSessionEpoch {
   bool _known;int _mission,_faction;GameMode _mode;float _time;

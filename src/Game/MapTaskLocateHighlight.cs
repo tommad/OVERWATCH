@@ -1,10 +1,10 @@
 using System;
 using HarmonyLib;
-using RadioChatter.Comms;
+using Overwatch.Comms;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace RadioChatter.Game {
+namespace Overwatch.Game {
  internal sealed class MapTaskLocatePulse {
   const float Duration=6;
   int _mission,_aircraft;uint _target;string _callsign;float _start;bool _active;

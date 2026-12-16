@@ -1,5 +1,5 @@
-using System;using System.Collections.Generic;using RadioChatter.Audio;using RadioChatter.Game;using RadioChatter.Speech;
-namespace RadioChatter.Comms {
+using System;using System.Collections.Generic;using Overwatch.Audio;using Overwatch.Game;using Overwatch.Speech;
+namespace Overwatch.Comms {
  internal sealed partial class CommsDirector : INavalCalloutSink,INavalConditionSink,INavalAmmoSink,INavalHitSink {
   bool INavalHitSink.NavalHitAudible=>MultiplayerRadio.Host||RadioNetPanel.CanReceive(RadioRole.Game,RadioEventType.NavalDamage,85);
   bool INavalHitSink.NavalHitAckFor(string caller)=>RecordedRadioLibrary.Current.TryPick("overlord","naval87_ow_hit",Slots("type",caller,"callsign",_config.EffectivePlayerCallsign,"awacs",_config.AwacsCallsign.Value),out var line);
@@ -50,7 +50,7 @@ namespace RadioChatter.Comms {
   bool INavalCalloutSink.NavalBrief(NavalSession ship,CasReport report,Func<bool> valid,Action finished){
    if(_navalWorld==null||!ship.Cas.TryRecorded(_navalWorld,report,_config.EffectivePlayerCallsign,_config.AwacsCallsign.Value,true,out var body))return false;string text=_config.EffectivePlayerCallsign+", "+_config.AwacsCallsign.Value+". "+body;
    GroundSpeechPlayback.Plan(ship.Id,text,new GroundSpeechReceipt{Valid=valid,OnFinished=finished});
-   return QueueText(RadioRole.Awacs,RadioEventType.CasBriefing,text,_pilotNow,70,10f,0,false,duplicateWindowSeconds:0,subjectId:ship.Id,bypassStartupHold:true,recordedVoice:PocketTtsClient.OverlordVoiceId);
+   return QueueText(RadioRole.Awacs,RadioEventType.CasBriefing,text,_pilotNow,70,10f,0,false,duplicateWindowSeconds:0,subjectId:ship.Id,bypassStartupHold:true,recordedVoice:RecordedAudioProvider.OverlordVoiceId);
   }
   void INavalCalloutSink.NavalCancelSpeech(uint id){if(_naval!=null)foreach(var ship in _naval.Ships)if(ship.Id==id){ship.CrewSpeechUntil=0;ship.CrewSpeechToken++;}_queue.RemoveAll(x=>x.SubjectId==id&&(NavalType(x.Type)||x.Type==RadioEventType.CasBriefing));CasTrackVisuals.Clear("naval:"+id);}
   private static bool NavalType(RadioEventType t)=>t==RadioEventType.NavalSupportAcknowledged||t==RadioEventType.NavalContact||t==RadioEventType.NavalRequest||t==RadioEventType.NavalReply||t==RadioEventType.NavalWarning||t==RadioEventType.NavalBrace||t==RadioEventType.NavalDamage||t==RadioEventType.NavalSinking||t==RadioEventType.NavalCoordination||t==RadioEventType.NavalIntercom;

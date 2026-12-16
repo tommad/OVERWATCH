@@ -1,5 +1,5 @@
-using System.Collections.Generic;using RadioChatter.Audio;using RadioChatter.Game;using RadioChatter.Speech;
-namespace RadioChatter.Comms{
+using System.Collections.Generic;using Overwatch.Audio;using Overwatch.Game;using Overwatch.Speech;
+namespace Overwatch.Comms{
  internal sealed partial class GroundSupportCoordinator{
   internal bool RoutineGroupBusy(uint id,float now){foreach(var g in _groups)if(!g.Closed&&!g.Resolved&&(g.Id==id||g.MemberIds.Contains(id))&&(g.Accepted||now-g.LastAttackAt<30f))return true;return false;}
   internal void CollectRoutineBusyGroups(HashSet<uint> result,float now){result.Clear();foreach(var g in _groups)if(!g.Closed&&!g.Resolved&&(g.Accepted||now-g.LastAttackAt<30f)){result.Add(g.Id);foreach(uint id in g.MemberIds)result.Add(id);}}
@@ -15,7 +15,7 @@ namespace RadioChatter.Comms{
   private static readonly string[] RoutineKeys={"tac_moving","tac_stationary","tac_report_ground","tac_report_helicopter","tac_report_aircraft","tac_contact_front","tac_contact_left","tac_contact_right","tac_contact_rear","tac_engaging_ground","tac_engaging_helicopter","tac_engaging_jet"};
   private void UpdateTacticalRoutine(Snapshot snapshot){
    _routineSnapshot=snapshot;
-   if(!_config.RadioNetsEnabled.Value||!_config.BattlefieldChatter.Value||!_config.RecordedRadioEnabled.Value||!_config.VoicePoolEnabled.Value||!_config.ElevenLabsPilotEnabled.Value||(!MultiplayerRadio.Host&&!RadioNetPanel.CanReceive(RadioRole.Game,RadioEventType.GroundRoutineChatter,0))||snapshot.Time<_nextRoutineScan)return;
+   if(!_config.RadioNetsEnabled.Value||!_config.BattlefieldChatter.Value||!_config.RecordedRadioEnabled.Value||!_config.VoicePoolEnabled.Value||(!MultiplayerRadio.Host&&!RadioNetPanel.CanReceive(RadioRole.Game,RadioEventType.GroundRoutineChatter,0))||snapshot.Time<_nextRoutineScan)return;
    _nextRoutineScan=snapshot.Time+3f;
    if(_queue.Count>0||_output.HasAudioWork(RadioRole.Awacs)||_output.HasAudioWork(RadioRole.Tower)||_output.HasAudioWork(RadioRole.Game)||ShouldHoldTacticalRoutine(snapshot.Time))return;
    _routineEligible.Clear();_groundSupport.CollectRoutineBusyGroups(_routineBusy,snapshot.Time);

@@ -1,8 +1,8 @@
 using System;
-namespace RadioChatter.Comms {
+namespace Overwatch.Comms {
  internal sealed class TowerIncidentFact {
   internal int AirbaseId,LossSerial;internal uint TowerId;internal string Name;
-  internal bool Known,Offline,Friendly,FriendlyAtLoss,NuclearLoss;internal float LastInbound=-999,LastLoss=-999;internal RadioChatter.Game.GPos Position;
+  internal bool Known,Offline,Friendly,FriendlyAtLoss,NuclearLoss;internal float LastInbound=-999,LastLoss=-999;internal Overwatch.Game.GPos Position;
   internal void Observe(bool alive){if(Known&&!Offline&&!alive)ConfirmLoss(0);Known=true;Offline=!alive;if(alive){NuclearLoss=false;FriendlyAtLoss=false;}}
   internal void ConfirmLoss(float now){if(Offline&&Known)return;FriendlyAtLoss=Friendly;Known=true;Offline=true;LossSerial++;LastLoss=now;}
  }

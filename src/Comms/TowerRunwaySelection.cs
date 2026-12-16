@@ -1,6 +1,6 @@
 using System;
-using RadioChatter.Game;
-namespace RadioChatter.Comms {
+using Overwatch.Game;
+namespace Overwatch.Comms {
  internal static class TowerRunwaySelection {
   internal static int Select(RunwayInfo[] runways,PlayerState player){
    if(runways==null)return -1;

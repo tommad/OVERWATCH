@@ -1,5 +1,5 @@
-using RadioChatter.Comms;
-namespace RadioChatter.Audio
+using Overwatch.Comms;
+namespace Overwatch.Audio
 {
     // Audio readiness is not conversational order. A holding clip is not a handoff.
     internal sealed class SupportExchangePlaybackGate
@@ -24,6 +24,9 @@ namespace RadioChatter.Audio
         internal void Cancel(){_expected=null;_playing=false;_replyPending=false;_acknowledgement=null;_valid=_ackValid=null;}
         internal bool CanPlay(RadioEventType type,int priority,float now)
         {
+            // Global Command traffic must not wait for a unit's pending task handoff.
+            // The audio lane still waits for the current transmission to finish.
+            if(type==RadioEventType.EasterEggIntro||type==RadioEventType.EasterEggLossBurst||type==RadioEventType.EasterEggFinalCall||type==RadioEventType.CommandAuthorization||type==RadioEventType.CommandMission||type==RadioEventType.TowerAirborne)return true;
             if(_replyPending&&_valid!=null&&!_valid())Cancel();
             if(_replyPending&&_ackValid!=null&&!_ackValid())Cancel();
             if(_replyPending&&!_playing&&now-_queuedAt>=90f)Cancel();

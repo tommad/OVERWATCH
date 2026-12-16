@@ -1,5 +1,5 @@
-using System;using System.Collections.Generic;using System.Text.RegularExpressions;using RadioChatter.Game;using RadioChatter.Speech;using UnityEngine;
-namespace RadioChatter.Comms {
+using System;using System.Collections.Generic;using System.Text.RegularExpressions;using Overwatch.Game;using Overwatch.Speech;using UnityEngine;
+namespace Overwatch.Comms {
  internal static class RecordedControllerReports {
   private static bool Allowed(string caller,string controller)=>PlayerCallsignRoster.SlotFor(caller)>0&&string.Equals(controller?.Trim(),"Overwatch",StringComparison.OrdinalIgnoreCase);
   private static bool Finite(GPos p)=>!float.IsNaN(p.x)&&!float.IsNaN(p.y)&&!float.IsNaN(p.z)&&!float.IsInfinity(p.x)&&!float.IsInfinity(p.y)&&!float.IsInfinity(p.z);
@@ -10,16 +10,23 @@ namespace RadioChatter.Comms {
   }
   private static bool Geometry(List<string> keys,Snapshot s,ContactInfo c,bool aspect){
    if(!s.Player.Valid||!Finite(s.Player.Position)||!Finite(c.Position))return false;
-   keys.Add("bearing/"+(Mathf.RoundToInt(GPos.Bearing(s.Player.Position,c.Position))%360).ToString("000"));
-   int distance=Math.Max(1,Mathf.RoundToInt(GPos.Distance2D(s.Player.Position,c.Position)/(s.Units==UnitsSystem.Imperial?1852f:1000f)));
-   string range="range/"+(s.Units==UnitsSystem.Imperial?"imperial":"metric")+"/"+distance;
-   if(CasComponentLibrary.Current.Has(range))keys.Add(range);
-   else{keys.Add("report/range");string digits=distance.ToString();for(int i=0;i<digits.Length;i++)keys.Add("digit/"+digits[i]+"/continuing");keys.Add(s.Units==UnitsSystem.Imperial?"report/nautical-miles":"report/klicks");}
+   AppendBearingRange(keys,s,c.Position);
    if(c.IsAircraft&&!float.IsNaN(c.AltitudeMslM)&&!float.IsInfinity(c.AltitudeMslM)){
     int level=Math.Max(0,Mathf.RoundToInt(c.AltitudeMslM*(s.Units==UnitsSystem.Imperial?3.28084f:1)/1000f));keys.Add("altitude/"+(s.Units==UnitsSystem.Imperial?"imperial":"metric")+"/"+level);
    }
    if(aspect&&c.IsAircraft&&!float.IsNaN(c.HeadingDeg)&&!float.IsInfinity(c.HeadingDeg)){float delta=Math.Abs(Mathf.DeltaAngle(c.HeadingDeg,GPos.Bearing(c.Position,s.Player.Position)));keys.Add("aspect/"+(delta<45?"hot":delta>135?"cold":"flanking"));}
    return true;
+  }
+  internal static void AppendBearingRange(List<string> keys, Snapshot snapshot, GPos destination) {
+   bool imperial = snapshot.Units == UnitsSystem.Imperial;
+   int bearing = Mathf.RoundToInt(GPos.Bearing(snapshot.Player.Position, destination)) % 360;
+   int distance = Math.Max(1, Mathf.RoundToInt(GPos.Distance2D(snapshot.Player.Position, destination) / (imperial ? 1852f : 1000f)));
+   keys.Add("bearing/" + bearing.ToString("000"));
+   string range = "range/" + (imperial ? "imperial" : "metric") + "/" + distance;
+   if (CasComponentLibrary.Current.Has(range)) { keys.Add(range); return; }
+   keys.Add("report/range");
+   foreach (char digit in distance.ToString()) keys.Add("digit/" + digit + "/continuing");
+   keys.Add(imperial ? "report/nautical-miles" : "report/klicks");
   }
   internal static bool Contact(Snapshot s,ContactInfo c,bool vector,string caller,string controller,out string text){
    text=null;if(!Allowed(caller,controller)||!c.Observed||c.Id==0||c.IsMissile)return false;

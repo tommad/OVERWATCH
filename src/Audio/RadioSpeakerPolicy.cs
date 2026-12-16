@@ -1,5 +1,5 @@
-using RadioChatter.Comms;
-namespace RadioChatter.Audio {
+using Overwatch.Comms;
+namespace Overwatch.Audio {
  // A physical crew has one microphone even when its reports use different nets.
  internal static class RadioSpeakerPolicy {
   internal static bool Same(RadioRole a,uint subjectA,RadioRole b,uint subjectB){

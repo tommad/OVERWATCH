@@ -1,5 +1,5 @@
-using System.Collections.Generic;using RadioChatter.Comms;
-namespace RadioChatter.Game {
+using System.Collections.Generic;using Overwatch.Comms;
+namespace Overwatch.Game {
  // Base communications are distinct from tower health: a missing/lost tower falls back to a smaller command-post relay.
  internal sealed class AirfieldRelayState {
   readonly Dictionary<int,RadioRelayInfo> _fields=new Dictionary<int,RadioRelayInfo>();

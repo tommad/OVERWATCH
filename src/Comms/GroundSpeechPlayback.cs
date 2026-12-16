@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
     // An audible, completed report establishes context; queued/failed/cancelled speech does not.
     internal sealed class GroundSpeechMemory

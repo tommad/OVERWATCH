@@ -1,7 +1,7 @@
-using RadioChatter.Audio;
-using RadioChatter.Game;
-using RadioChatter.Speech;
-namespace RadioChatter.Comms {
+using Overwatch.Audio;
+using Overwatch.Game;
+using Overwatch.Speech;
+namespace Overwatch.Comms {
     internal sealed partial class CommsDirector {
         private float _pilotNow;
         private void QueuePilotRtb(Snapshot snapshot,RadioEvent evt){

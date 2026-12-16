@@ -1,4 +1,4 @@
-namespace RadioChatter.Comms{
+namespace Overwatch.Comms{
  // Stable IDs are separate from audio priority; Auto accommodates older callers.
  internal enum RadioNet{Auto=0,Command=1,Tactical=2,Air=3,Tower=4}
  internal static class RadioNetPolicy{
@@ -14,9 +14,9 @@ namespace RadioChatter.Comms{
    if(role==RadioRole.Tower||role==RadioRole.PlayerTower)return RadioNet.Tower;
    if(role==RadioRole.Awacs||role==RadioRole.PlayerAwacs)return RadioNet.Command;
    switch(type){
-    case RadioEventType.EasterEggChatter:case RadioEventType.EasterEggControl:case RadioEventType.EasterEggEvent:case RadioEventType.EasterEggEmergency:return RadioNet.Command;
-    case RadioEventType.NavalContact:case RadioEventType.NavalIntercom:case RadioEventType.NavalWarning:case RadioEventType.NavalBrace:case RadioEventType.NavalDamage:case RadioEventType.NavalSinking:return RadioNet.Tactical;
-    case RadioEventType.NavalRequest:case RadioEventType.NavalCoordination:case RadioEventType.NavalSupportAcknowledged:return RadioNet.Command;
+    case RadioEventType.EasterEggChatter:case RadioEventType.EasterEggControl:case RadioEventType.EasterEggEvent:case RadioEventType.EasterEggEmergency:case RadioEventType.EasterEggIntro:case RadioEventType.EasterEggLossBurst:case RadioEventType.EasterEggFinalCall:return RadioNet.Command;
+    case RadioEventType.NavalContact:case RadioEventType.NavalIntercom:case RadioEventType.NavalWarning:case RadioEventType.NavalBrace:case RadioEventType.NavalDamage:return RadioNet.Tactical;
+    case RadioEventType.NavalSinking:case RadioEventType.NavalRequest:case RadioEventType.NavalCoordination:case RadioEventType.NavalSupportAcknowledged:return RadioNet.Command;
     case RadioEventType.NavalReply:return RadioNet.Tactical;
     // Actual help requests use Command; routine contact/fighting reports use Tactical.
     case RadioEventType.GroundSupportHail:case RadioEventType.GroundSupportLead:case RadioEventType.GroundSupportAcknowledged:return RadioNet.Command;
@@ -27,6 +27,7 @@ namespace RadioChatter.Comms{
    }
   }
   internal static bool Direct(RadioEventType type){switch(type){
+   case RadioEventType.TowerAirborne:return true;
    case RadioEventType.TowerGoAround:return true;
    case RadioEventType.NavalReply:case RadioEventType.NavalSinking:case RadioEventType.NavalSupportAcknowledged:return true;
    case RadioEventType.VoiceCommandResponse:case RadioEventType.RequestedPicture:case RadioEventType.GroundSupportAcknowledged:case RadioEventType.GroundSupportCompleted:case RadioEventType.GroundSupportDeclined:case RadioEventType.GroundSupportCanceled:case RadioEventType.GroundSupportVector:case RadioEventType.SupportHandoff:case RadioEventType.CasBriefing:case RadioEventType.CasProgress:case RadioEventType.CasSupportComplete:case RadioEventType.CounterBatteryControl:case RadioEventType.PostEngagementRequest:case RadioEventType.PostEngagementReport:case RadioEventType.PostEngagementAck:case RadioEventType.LostContactCheck:case RadioEventType.TowerTakeoff:case RadioEventType.TowerApproach:case RadioEventType.TowerFinal:case RadioEventType.TowerLanded:return true;
@@ -34,7 +35,7 @@ namespace RadioChatter.Comms{
   internal static bool Receive(bool enabled,RadioNet selected,bool monitorCommand,RadioRole role,RadioEventType type,int priority,bool monitorTactical=false,bool monitorAir=false,bool monitorFullCommand=false,bool monitorTower=false){
    if(!enabled||RadioRoles.IsPlayerRole(role)||role==RadioRole.System)return true;
    var net=For(role,type);if(net==selected||Direct(type))return true;
-   if(FriendlyFireTypes.Speech(type)&&monitorCommand)return true;
+   if(monitorCommand&&(FriendlyFireTypes.Speech(type)||EasterConversation.PriorityBroadcast(type)))return true;
    if(type==RadioEventType.TowerNuclearPanic&&monitorCommand)return true;
    if(net==RadioNet.Command&&(type==RadioEventType.GroundSupportHail||type==RadioEventType.GroundSupportLead||type==RadioEventType.NavalRequest||type==RadioEventType.BrokenArrowCall))return selected==RadioNet.Command||selected==RadioNet.Tactical||monitorFullCommand;
    if(type==RadioEventType.MissileThreat)return true; // Own-aircraft warning, not passive net monitoring.

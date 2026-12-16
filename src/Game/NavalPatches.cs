@@ -1,5 +1,5 @@
-using System;using System.Collections.Generic;using System.Reflection;using HarmonyLib;using RadioChatter.Comms;using UnityEngine;
-namespace RadioChatter.Game {
+using System;using System.Collections.Generic;using System.Reflection;using HarmonyLib;using Overwatch.Comms;using UnityEngine;
+namespace Overwatch.Game {
  internal static partial class NavalNativeTelemetry {
   private static readonly FieldInfo CriticalParts=AccessTools.Field(typeof(Ship),"criticalParts"),AllParts=AccessTools.Field(typeof(Ship),"parts"),CriticalRatio=AccessTools.Field(typeof(Ship),"criticalRatio"),MissileTarget=AccessTools.Field(typeof(Missile),"target"),MissileInfo=AccessTools.Field(typeof(Missile),"info");
   private static readonly Dictionary<uint,float> NextScan=new Dictionary<uint,float>();private static float _clock;

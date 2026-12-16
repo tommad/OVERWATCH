@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
-using RadioChatter.Game;
+using Overwatch.Game;
 
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
     internal enum MapTaskKind { Assist, Naval, CounterBattery, BrokenArrow, Mission, NavalResupply }
     internal enum MapTaskFilter { All, Help, Missions, Assigned }
-    internal enum MapTaskAction { Accept, Brief, Cancel }
+    internal enum MapTaskAction { Accept, Brief, Cancel, Join }
 
     internal sealed class MapTaskRow
     {
@@ -67,7 +67,7 @@ namespace RadioChatter.Comms
         }
         internal static bool SameScope(MapTaskBoardState state, MapTaskRequest request) =>
             state != null && state.CanCommand && state.Mission == request.Mission && state.Aircraft == request.Aircraft &&
-            request.Aircraft != 0 && !string.IsNullOrEmpty(request.Key) && request.Action >= MapTaskAction.Accept && request.Action <= MapTaskAction.Cancel;
+            request.Aircraft != 0 && !string.IsNullOrEmpty(request.Key) && request.Action >= MapTaskAction.Accept && request.Action <= MapTaskAction.Join;
 
         internal static int FreeMfdSlot(bool[] buttons, bool[] occupied)
         {
@@ -76,6 +76,7 @@ namespace RadioChatter.Comms
             return -1;
         }
 
+        internal static bool CanJoin(MapTaskRow row) => row != null && row.Kind == MapTaskKind.Mission && row.OtherOwner && !row.Awaiting;
         internal static bool CanAccept(MapTaskRow row) => row != null && !row.Assigned && !row.OtherOwner && !row.Awaiting;
 
         internal static FlightMissionRole SuggestedRole(UnitLifecycleInfo unit, ContactInfo contact)

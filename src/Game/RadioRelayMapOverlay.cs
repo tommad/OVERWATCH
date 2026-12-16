@@ -1,5 +1,5 @@
 using System;using System.Collections.Generic;using HarmonyLib;using TMPro;using UnityEngine;using UnityEngine.UI;
-namespace RadioChatter.Game {
+namespace Overwatch.Game {
  [HarmonyPatch(typeof(DynamicMap),"UpdateIcons")]
  internal static class RadioRelayMapOverlay {
   sealed class Entry {internal GameObject Ring,Caption,Badge;internal RadioRelayRingGraphic Graphic;internal RadioRelayBadgeGraphic Antenna;internal TextMeshProUGUI Text;internal string Label;internal bool Used;internal int State=-1;internal float Range=-1;}

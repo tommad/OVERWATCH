@@ -1,6 +1,6 @@
-using RadioChatter.Game;
-using RadioChatter.Speech;
-namespace RadioChatter.Comms
+using Overwatch.Game;
+using Overwatch.Speech;
+namespace Overwatch.Comms
 {
     internal sealed partial class CommsDirector
     {
@@ -31,7 +31,7 @@ namespace RadioChatter.Comms
                 return;
             }
             QueueText(RadioRole.Awacs, type, notice.Text, snapshot.Time, notice.Nuclear ? 94 : 88,
-                8f, 0f, false, bypassStartupHold:true, recordedVoice:RadioChatter.Audio.VoicePoolPolicy.Prefix + CommandAnnouncementPolicy.Voice);
+                8f, 0f, false, bypassStartupHold:true, recordedVoice:Overwatch.Audio.VoicePoolPolicy.Prefix + CommandAnnouncementPolicy.Voice);
         }
     }
 }

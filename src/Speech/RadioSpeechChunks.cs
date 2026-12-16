@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-namespace RadioChatter.Speech
+namespace Overwatch.Speech
 {
     internal static class RadioSpeechChunks
     {

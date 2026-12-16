@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace RadioChatter.Game {
+namespace Overwatch.Game {
     // Text and navigation only. Reading a lesson cannot tune the radio, transmit,
     // allocate a callsign, save settings or advance a live mission.
     internal sealed class RadioTutorialContext {
@@ -28,6 +28,7 @@ namespace RadioChatter.Game {
         internal bool HasNext(int count)=>Index+1<count;
     }
     internal static class RadioTutorial {
+        internal const string MapTasksId = "map-tasks";
         internal static RadioTutorialLesson[] Lessons(RadioTutorialContext context) {
             var c=context??new RadioTutorialContext();
             string pilot=string.IsNullOrWhiteSpace(c.Callsign)?"Falcon 1-1":c.Callsign;
@@ -35,7 +36,7 @@ namespace RadioChatter.Game {
             return new[]{
                 new RadioTutorialLesson("setup","Setup","Before your first flight",
                     "Follow this guide at your own pace. Read a lesson, return to the cockpit and try it. Next only turns the page; examples do not transmit.",
-                    new RadioTutorialBlock("1. Check readiness","The services display separates recorded audio, speech recognition, interpreter and microphone status. Wait for recognition to show READY before using voice commands. LOADING and WARMING UP mean it is preparing; FAILED or NOT RESPONDING need attention."),
+                    new RadioTutorialBlock("1. Check readiness","The services display separates recorded audio, speech recognition and microphone status. Wait for recognition to show READY before using voice commands. LOADING and WARMING UP mean it is preparing; FAILED or NOT RESPONDING need attention."),
                     new RadioTutorialBlock("2. Select your microphone","Open Voice & controls, select the input you actually use, then select Apply. Hold your selected-channel push-to-talk button while speaking, and release it when finished. The microphone becomes verified after a successful transcription, not just because a device exists."),
                     new RadioTutorialBlock("3. Find your radio","The radio panel appears inside an aircraft cockpit. HUD controls adjust its display and captions. Headset radio surface is available for NOVR; verify its position and readability in your own headset."),
                     new RadioTutorialBlock("Your saved transmit controls","Selected-channel PTT: "+c.Binding("ptt")+"\nAir-to-Air PTT: "+c.Binding("airPtt")+"\nBindings in this guide are your applied settings. Apply any edits before using them.")),
@@ -61,9 +62,14 @@ namespace RadioChatter.Game {
                     "Use the crew actually requesting help. Hunter three below is an example, not a guaranteed mission target.",
                     new RadioTutorialBlock("Accept the named crew","Overwatch, "+pilot+", inbound to assist Hunter three.",true),
                     new RadioTutorialBlock("Wait for the handoff","Listen for Overwatch's support handoff and the crew's threat/location report. Review the task on the map and HUD before attacking. If a crew has been lost or the threat is no longer actionable, the request may be unavailable."),
-                    new RadioTutorialBlock("Use the task board","Open the map and select TASK. Help calls are listed ahead of strike opportunities; urgent calls are highlighted. Locate briefly highlights the friendly requester. Select a task to review its details; use its accept action when available."),
+                    new RadioTutorialBlock("Find help calls on the map","See the Map Tasks lesson to find and accept a live call from the tactical map."),
                     new RadioTutorialBlock("Counter-battery and resupply","Counter-battery uses a suspected launcher area, marked with a red search circle after acceptance. Search for the launchers; a precise target may not yet be known. Naval resupply requires delivering supplies, not just reaching the ship. Follow the active task instructions."),
                     new RadioTutorialBlock("Cancel if you cannot continue","Overwatch, "+pilot+", cancel my current task.",true)),
+                new RadioTutorialLesson(MapTasksId,"Map Tasks","Find and manage tasks on the map",
+                    "Open the tactical map during a mission and select TASK on the right. This is Overwatch’s list of help calls and available tasking.",
+                    new RadioTutorialBlock("Choose a call","Assists appear first and are highlighted. HELP shows requests from friendly crews, TASKS shows other opportunities, and ASSIGNED shows assignments. Select a row to see its details."),
+                    new RadioTutorialBlock("Locate the requester","LOCATE centers the map on the task. For a friendly help call, it briefly highlights the requesting unit with a blue circle. Use the briefing to identify the threat before engaging."),
+                    new RadioTutorialBlock("Accept or cancel","ACCEPT requests the assignment. In co-op, wait for the board to show YOUR TASK. Use BRIEF to request the briefing again or CANCEL TASK to release it. Task requests and briefings use Command.")),
                 new RadioTutorialLesson("recovery","Recovery","Return, approach and emergencies",
                     "Tell Overwatch why you are returning, then work with the local controller for the arrival.",
                     new RadioTutorialBlock("Returning to rearm","Overwatch, "+pilot+", returning to base for rearm.",true),

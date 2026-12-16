@@ -1,4 +1,4 @@
-namespace RadioChatter.Game{
+namespace Overwatch.Game{
  internal static class CounterBatterySearchVisual{
   internal static bool Active;
   internal static GPos Position;

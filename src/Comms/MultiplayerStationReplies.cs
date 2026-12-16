@@ -2,12 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using RadioChatter.Audio;
-using RadioChatter.Game;
+using Overwatch.Audio;
+using Overwatch.Game;
 using Mirage;
 using UnityEngine;
 
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
     // Addressed replies remain locally controlled, but their audio belongs on the shared net.
     internal sealed class MpStationReply

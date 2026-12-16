@@ -1,5 +1,5 @@
-using System;using System.Collections.Generic;using System.Text.RegularExpressions;using RadioChatter.Game;using RadioChatter.Comms;
-namespace RadioChatter.Speech {
+using System;using System.Collections.Generic;using System.Text.RegularExpressions;using Overwatch.Game;using Overwatch.Comms;
+namespace Overwatch.Speech {
  internal static class RadioSpeechContext {
   static int _aircraft;static float _at;static string[] _targets=new string[0];
   internal static void Set(Snapshot snapshot,List<string> targets){_aircraft=snapshot.Player.AircraftInstanceId;_at=snapshot.Time;_targets=targets.ToArray();}
@@ -7,7 +7,7 @@ namespace RadioChatter.Speech {
  }
  internal static class RadioTranscriptRecovery {
   // Limited lexical repairs, not a fuzzy intent guess. Raw recognition stays in the log/subtitles.
-  internal static string Correct(string raw,string player,IEnumerable<string> openTargets,out string reason){
+  internal static string Correct(string raw,string player,IEnumerable<string> openTargets,out string reason,bool allowFuzzyStem=true){
    string text=raw??"";reason=null;
    text=Regex.Replace(text,@"^\s*(?:uh|um|hey|okay|ok|alright)[\s,.:;-]+(?=(?:overwatch|over\s+watch|tower|awacs)\b)","",RegexOptions.IgnoreCase);
    text=Regex.Replace(text,@"^\s*(over\s+watch|overwash|over\s+wash|a\s+wacs|awax)\b","Overwatch",RegexOptions.IgnoreCase);
@@ -35,7 +35,7 @@ namespace RadioChatter.Speech {
     // Broader callsign repair still requires the number to match and a unique live
     // request. It cannot turn ordinary words or an uncertain response into an order.
     var head=Regex.Match(candidate,@"^\s*([a-z]+)(?:\s+([a-z]+))?",RegexOptions.IgnoreCase);
-    if(head.Success&&stem.Length>=6){
+    if(allowFuzzyStem&&head.Success&&stem.Length>=6){
      foreach(int words in new[]{1,2}){
       string heard=head.Groups[1].Value.ToLowerInvariant()+(words==2?head.Groups[2].Value.ToLowerInvariant():"");
       if(words==2&&!head.Groups[2].Success)continue;

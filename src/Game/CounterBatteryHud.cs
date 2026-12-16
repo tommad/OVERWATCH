@@ -1,5 +1,5 @@
 using UnityEngine;
-namespace RadioChatter.Game{
+namespace Overwatch.Game{
  internal static class CounterBatteryHud{
   internal static bool Active;internal static string Phase,Requester;private static GUIStyle _style;
   internal static void Set(bool active,string phase,string requester){Active=active;Phase=phase;Requester=requester;}

@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
-using RadioChatter.Game;
-using RadioChatter.Speech;
-namespace RadioChatter.Comms
+using System.Linq;
+using Overwatch.Game;
+using Overwatch.Speech;
+namespace Overwatch.Comms
 {
     internal sealed class MissionTaskCoordinator
     {
@@ -26,6 +27,19 @@ namespace RadioChatter.Comms
         private static UnitLifecycleInfo Unit(Snapshot s,uint id)
         {foreach(var u in s.UnitLifecycles)if(u.Id==id)return u;return default(UnitLifecycleInfo);}
         internal bool TryAssign(Snapshot s,FlightMissionRole role,string pilot,string station,out string reply,uint exactTarget=0,IEnumerable<uint> exactTargets=null)
+        {
+            var candidate = new MissionTaskCoordinator();
+            if (!candidate.TrySelect(s, role, pilot, station, out reply, exactTarget, exactTargets))
+            { FailureReason = candidate.FailureReason; return false; }
+            if (exactTargets != null && !new HashSet<uint>(candidate.TargetIds).SetEquals(exactTargets))
+            { FailureReason = "One or more requested targets are no longer available."; reply = null; return false; }
+            Clear();
+            Active = candidate.Active; TargetId = candidate.TargetId; KeyId = candidate.KeyId;
+            TargetIds.AddRange(candidate.TargetIds); Position = candidate.Position; Label = candidate.Label;
+            Role = candidate.Role; _seenAt = candidate._seenAt; FailureReason = null;
+            return true;
+        }
+        private bool TrySelect(Snapshot s,FlightMissionRole role,string pilot,string station,out string reply,uint exactTarget,IEnumerable<uint> exactTargets)
         {
             Clear();reply=null;Role=role;FailureReason="No currently observed enemy target matches that role within eighty kilometers.";
             if(role==FlightMissionRole.None)return false;

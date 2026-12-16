@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-namespace RadioChatter.Game
+namespace Overwatch.Game
 {
     // All coordinates are in the canvas plane, independent of map zoom/rotation.
     internal sealed class TacticalLabelLayout

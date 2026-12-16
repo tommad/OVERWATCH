@@ -1,7 +1,7 @@
 using HarmonyLib;
-using RadioChatter.Comms;
+using Overwatch.Comms;
 using UnityEngine;
-namespace RadioChatter.Game {
+namespace Overwatch.Game {
     internal struct PilotDamageCapture {internal Aircraft Aircraft;internal float Before;internal bool Critical;}
     [HarmonyPatch(typeof(UnitPart),"ApplyDamage")]
     internal static class PilotPartDamagePatch {

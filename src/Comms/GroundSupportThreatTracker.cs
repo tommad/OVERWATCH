@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
     /// <summary>Tracks the distinct hostile ground units responsible for one spatial support
     /// request. A request is complete only after the last known attacker is destroyed.</summary>

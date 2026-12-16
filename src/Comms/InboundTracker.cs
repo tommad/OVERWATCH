@@ -1,58 +1,40 @@
-namespace RadioChatter.Comms
+using System;
+
+namespace Overwatch.Comms
 {
-    /// <summary>Debounced "flying toward a point" detector shared by the approach and RTB
-    /// callouts: the caller reports whether this tick looks inbound; the tracker requires the
-    /// state to persist for a duration, forgiving brief dropouts within a grace window.</summary>
+    // An inbound episode survives a brief interruption. Clock rollback starts
+    // a fresh episode; missing distance telemetry cannot establish closure.
     internal sealed class InboundTracker
     {
-        private float _previousDistance = float.NaN;
-        private float _inboundStartedAt = float.NaN;
-        private float _lastInboundAt = float.NaN;
+        float? distance, beginning, lastGood, clock;
+        static bool Finite(float n) => !float.IsNaN(n) && !float.IsInfinity(n);
 
-        /// <summary>True when the distance shrank by at least <paramref name="minClosingMeters"/>
-        /// since the previous sample (or on the first sample).</summary>
         public bool UpdateClosing(float distanceM, float minClosingMeters)
         {
-            bool closing = float.IsNaN(_previousDistance) || distanceM < _previousDistance - minClosingMeters;
-            _previousDistance = distanceM;
-            return closing;
+            if (!Finite(distanceM)) { distance = null; return false; }
+            float? previous = distance;
+            distance = distanceM;
+            return !previous.HasValue || previous.Value - distanceM > Math.Max(0, minClosingMeters);
         }
 
-        /// <summary>Advances the inbound timer, dropping it once the condition has lapsed for
-        /// longer than the grace window.</summary>
         public void Track(bool inbound, float now, float graceSeconds)
         {
+            if (!Finite(now)) { ResetInbound(); return; }
+            if (clock.HasValue && now < clock.Value) ResetInbound();
+            clock = now;
             if (inbound)
             {
-                if (float.IsNaN(_inboundStartedAt))
-                    _inboundStartedAt = now;
-
-                _lastInboundAt = now;
+                beginning = beginning ?? now;
+                lastGood = now;
+                return;
             }
-            else if (float.IsNaN(_lastInboundAt) || now - _lastInboundAt > graceSeconds)
-            {
-                _inboundStartedAt = float.NaN;
-                _lastInboundAt = float.NaN;
-            }
+            if (!lastGood.HasValue || now > lastGood.Value + Math.Max(0, graceSeconds))
+            { beginning = null; lastGood = null; }
         }
 
-        public bool InboundFor(float now, float requiredSeconds)
-        {
-            return !float.IsNaN(_inboundStartedAt) && now - _inboundStartedAt >= requiredSeconds;
-        }
-
-        /// <summary>Clears the inbound timer but keeps the distance history (used when the
-        /// player leaves the detection envelope without invalidating the closing baseline).</summary>
-        public void ResetInbound()
-        {
-            _inboundStartedAt = float.NaN;
-            _lastInboundAt = float.NaN;
-        }
-
-        public void Reset()
-        {
-            _previousDistance = float.NaN;
-            ResetInbound();
-        }
+        public bool InboundFor(float now, float requiredSeconds) =>
+            beginning.HasValue && Finite(now) && now >= beginning.Value + Math.Max(0, requiredSeconds);
+        public void ResetInbound() { beginning = lastGood = clock = null; }
+        public void Reset() { distance = null; ResetInbound(); }
     }
 }

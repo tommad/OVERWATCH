@@ -4,8 +4,8 @@ using System.Linq;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.UI;
-using RadioChatter.Comms;
-namespace RadioChatter.Game {
+using Overwatch.Comms;
+namespace Overwatch.Game {
  internal static class TowerCoveragePolicy {internal const float RangeMeters=35000;internal static bool Visible(bool friendly,bool hasTower,bool attached)=>friendly&&hasTower&&!attached;}
  [HarmonyPatch(typeof(DynamicMap),"UpdateIcons")]
  internal static class TowerCoverageMap {

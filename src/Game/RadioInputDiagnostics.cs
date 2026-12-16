@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using BepInEx;
 using BepInEx.Configuration;
 using UnityEngine;
-namespace RadioChatter.Game {
+namespace Overwatch.Game {
  // Deliberately samples only configured radio/PTT controls in a focused mission.
  // No text input, global hooks, clipboard, or keys from other applications.
  internal static class RadioInputDiagnostics {

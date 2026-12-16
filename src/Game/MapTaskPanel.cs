@@ -3,14 +3,14 @@ using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using NuclearOption.UIStyleSystem;
-using RadioChatter.Comms;
+using Overwatch.Comms;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
-namespace RadioChatter.Game
+namespace Overwatch.Game
 {
     [HarmonyPatch(typeof(VirtualMFD), "Start")]
     internal static class MapTaskMfdPatch
@@ -224,7 +224,7 @@ namespace RadioChatter.Game
             _previous = Button("Previous page", "<", () => { if (_page > 0) _page--; Refresh(); });
             _next = Button("Next page", ">", () => { _page++; Refresh(); }); _pageText = Label("Page", 13); _pageText.alignment = TextAlignmentOptions.Center;
             _details = Label("Task details", 14); _notice = Label("Request status", 12);
-            _accept = Button("Accept task", "ACCEPT", () => Act(MapTaskAction.Accept));
+            _accept = Button("Accept task", "ACCEPT", () => Act(MapTaskBoardPolicy.CanJoin(Selected()) ? MapTaskAction.Join : MapTaskAction.Accept));
             _focus = Button("Locate task", "LOCATE", Focus);
             _brief = Button("Task briefing", "BRIEF", () => Act(MapTaskAction.Brief));
             _cancel = Button("Cancel task", "CANCEL TASK", () => Act(MapTaskAction.Cancel));
@@ -305,8 +305,9 @@ namespace RadioChatter.Game
             _notice.text = message ?? "Requests and briefings use Command. Native map controls remain available outside this page.";
             bool own = selected != null && selected.Assigned && !selected.OtherOwner;
             _accept.gameObject.SetActive(!own); _cancel.gameObject.SetActive(own);
-            _accept.interactable = _state.CanCommand && !_state.RequestPending && MapTaskBoardPolicy.CanAccept(selected);
-            _cancel.interactable = _state.CanCommand && !_state.RequestPending && own;
+            foreach(var label in _accept.GetComponentsInChildren<TMP_Text>(true)) label.text = MapTaskBoardPolicy.CanJoin(selected) ? "JOIN TASK" : "ACCEPT";
+            _accept.interactable = _state.CanCommand && !_state.RequestPending && (MapTaskBoardPolicy.CanAccept(selected) || MapTaskBoardPolicy.CanJoin(selected));
+            _cancel.interactable = _state.CanCommand && own;
             _brief.interactable = _state.CanCommand && !_state.RequestPending && own;
             _focus.interactable = selected != null && selected.HasPosition && MapTaskBoardPolicy.Finite(selected.Position);
         }

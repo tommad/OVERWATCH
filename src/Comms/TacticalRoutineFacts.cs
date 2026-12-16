@@ -1,5 +1,5 @@
-using System;using System.Collections.Generic;using RadioChatter.Game;
-namespace RadioChatter.Comms{
+using System;using System.Collections.Generic;using Overwatch.Game;
+namespace Overwatch.Comms{
  internal sealed class TacticalRoutineFact{
   internal uint GroupId,SpeakerId,ContactId;
   internal string Callsign,Key;

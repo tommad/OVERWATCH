@@ -1,5 +1,5 @@
 using System;
-namespace RadioChatter.Game
+namespace Overwatch.Game
 {
     internal static class CallsignRoster
     {

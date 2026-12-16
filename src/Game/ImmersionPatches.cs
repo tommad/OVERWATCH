@@ -1,78 +1,37 @@
 using HarmonyLib;
-
-namespace RadioChatter.Game
+namespace Overwatch.Game
 {
-    [HarmonyPatch(typeof(global::ObjectiveOverlay), "UpdateOverlay")]
+    [HarmonyPatch(typeof(ObjectiveOverlay),"UpdateOverlay")]
     internal static class ObjectiveOverlayUpdateOverlayPatch
     {
-        private static bool Prefix(global::ObjectiveOverlay __instance)
+        static bool Prefix(ObjectiveOverlay __instance)
         {
-            Config cfg = Plugin.Cfg;
-            if (cfg == null || !cfg.Enabled.Value || !cfg.HideObjectiveHudMarkers.Value)
-                return true;
-
-            __instance.HideOverlay();
-            return false;
+            bool hidden=Plugin.Cfg?.Enabled.Value==true&&Plugin.Cfg.HideObjectiveHudMarkers.Value;
+            if(hidden)__instance.HideOverlay();
+            return !hidden;
         }
     }
-
-    /// <summary>
-    /// Hides the friendly-airbase nav marker and distance label on the HUD.
-    /// <c>AirbaseOverlay.LateUpdate</c> calls <c>DisplayMarkers(show)</c> (the only place that
-    /// toggles the marker/label images) after <c>PositionMarkers</c> decides whether to show
-    /// them; forcing <c>show</c> false hides them through the game's own path while the runway
-    /// borders / glideslope landing aids and the taxi/landing clearance logic (in
-    /// <c>UpdateNearestAirbase</c>) keep working.
-    /// </summary>
-    [HarmonyPatch(typeof(global::AirbaseOverlay), "DisplayMarkers")]
+    [HarmonyPatch(typeof(AirbaseOverlay),"DisplayMarkers")]
     internal static class AirbaseOverlayDisplayMarkersPatch
     {
-        private static void Prefix(ref bool show)
-        {
-            Config cfg = Plugin.Cfg;
-            if (cfg == null || !cfg.Enabled.Value || !cfg.HideAirbaseHudMarkers.Value)
-                return;
-
-            show = false;
-        }
+        static void Prefix(ref bool show)=>show=show&&!(Plugin.Cfg?.Enabled.Value==true&&Plugin.Cfg.HideAirbaseHudMarkers.Value);
     }
-
-    /// <summary>
-    /// Drives the game's own tactical-map filter flags (MapOptions) while the immersion
-    /// options are on. The map re-reads these every frame, so forcing the flag is enough;
-    /// the player's original setting is restored when the option is turned off.
-    /// </summary>
     internal static class ImmersionMapOptions
     {
-        private static bool _forcingObjectives;
-        private static bool _previousShowObjectives;
-
+        static MapOptions owned;static bool previous;
+        internal static void Reset()
+        {
+            if(owned!=null)owned.showObjectives=previous;
+            owned=null;
+        }
         public static void Tick(Config cfg)
         {
-            if (cfg == null)
-                return;
-
-            global::MapOptions options = global::SceneSingleton<global::MapOptions>.i;
-            if (options == null)
-                return;
-
-            bool enabled = cfg.Enabled.Value;
-
-            if (enabled && cfg.HideMapObjectiveMarkers.Value)
-            {
-                if (!_forcingObjectives)
-                {
-                    _previousShowObjectives = options.showObjectives;
-                    _forcingObjectives = true;
-                }
-
-                options.showObjectives = false;
-            }
-            else if (_forcingObjectives)
-            {
-                options.showObjectives = _previousShowObjectives;
-                _forcingObjectives = false;
-            }
+            var live=SceneSingleton<MapOptions>.i;
+            bool hide=cfg?.Enabled.Value==true&&cfg.HideMapObjectiveMarkers.Value;
+            if(owned!=null&&(live!=owned||!hide))Reset();
+            if(!hide||live==null)return;
+            if(owned==null){owned=live;previous=live.showObjectives;}
+            live.showObjectives=false;
         }
     }
 }

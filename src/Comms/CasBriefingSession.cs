@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using RadioChatter.Game;
-using RadioChatter.Speech;
-namespace RadioChatter.Comms
+using Overwatch.Game;
+using Overwatch.Speech;
+namespace Overwatch.Comms
 {
     internal sealed class CasTarget
     {

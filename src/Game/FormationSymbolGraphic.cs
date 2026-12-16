@@ -1,6 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
-namespace RadioChatter.Game
+namespace Overwatch.Game
 {
     // Deliberately NATO-inspired role cues, not a claim of full APP-6 symbology.
     internal sealed class FormationSymbolGraphic : MaskableGraphic

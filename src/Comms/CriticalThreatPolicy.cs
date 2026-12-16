@@ -1,5 +1,5 @@
-using System;using RadioChatter.Game;
-namespace RadioChatter.Comms {
+using System;using Overwatch.Game;
+namespace Overwatch.Comms {
  internal static class CriticalThreatPolicy {
   internal static AirbaseInfo? TargetBase(Snapshot s,RadioEvent evt){
    if(s==null||float.IsNaN(evt.Position.x)||float.IsNaN(evt.Position.z)||float.IsInfinity(evt.Position.x)||float.IsInfinity(evt.Position.z))return null;

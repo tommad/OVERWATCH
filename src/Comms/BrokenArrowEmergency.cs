@@ -1,5 +1,5 @@
 using System;using System.Collections.Generic;
-namespace RadioChatter.Comms {
+namespace Overwatch.Comms {
  internal struct BrokenArrowFacts {
   internal int Objective;internal bool Friendly,Enabled,Inside,KnownBreach,UnderAttack;internal float Control;internal int Strength,Losses,Survivors;internal float? DefenderSince;
  }
@@ -20,7 +20,7 @@ namespace RadioChatter.Comms {
   internal static string Delivery(uint caller,int objective,int personalLosses,int localStrength,int localLosses){if(personalLosses>=2||localStrength>0&&localLosses*4>=localStrength*3)return "desperate";return personalLosses==0&&((caller^(uint)objective)&3)==0?"urgent":"desperate";}
  }
  internal sealed class BrokenArrowEmergency {
-  internal int Objective,DefenderStrength,DefenderLosses;internal uint CallerId;internal string Caller,ObjectiveName,CallDelivery;internal RadioChatter.Game.GPos Position;
+  internal int Objective,DefenderStrength,DefenderLosses;internal uint CallerId;internal string Caller,ObjectiveName,CallDelivery;internal Overwatch.Game.GPos Position;
   internal float OpenedAt,CallHeardAt=-1,AckHeardAt=-1,ClearSince=-1;internal bool AcceptanceQueued,Accepted,Closed,Failed,CallQueued,AckQueued,Repeated,HonorQueued;
   internal readonly HashSet<uint> Targets=new HashSet<uint>(),Destroyed=new HashSet<uint>();
   internal readonly CasBriefingSession Cas=new CasBriefingSession();internal CasReport Report;

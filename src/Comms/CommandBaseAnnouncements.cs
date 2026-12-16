@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
-using RadioChatter.Game;
-namespace RadioChatter.Comms
+using Overwatch.Game;
+namespace Overwatch.Comms
 {
     internal sealed class CommandBaseAnnouncements
     {

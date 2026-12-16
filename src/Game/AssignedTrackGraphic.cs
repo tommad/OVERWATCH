@@ -1,6 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
-namespace RadioChatter.Game {
+namespace Overwatch.Game {
     // Fixed-size map brackets matching the HUD target cue, without a target circle.
     internal sealed class AssignedTrackGraphic : MaskableGraphic {
         protected override void OnPopulateMesh(VertexHelper vh) {

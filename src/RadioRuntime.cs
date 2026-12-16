@@ -1,10 +1,10 @@
 using BepInEx.Logging;
 using UnityEngine;
-using RadioChatter.Audio;
-using RadioChatter.Game;
-using RadioChatter.Speech;
+using Overwatch.Audio;
+using Overwatch.Game;
+using Overwatch.Speech;
 
-namespace RadioChatter
+namespace Overwatch
 {
     internal static class RadioRuntime
     {
@@ -14,11 +14,19 @@ namespace RadioChatter
         private static VoiceCommandController _voice;
         private static Config _config;
         private static ManualLogSource _log;
+        private static bool _enabled;
+        internal static bool AwaitingTowerRecognition => _voice?.AwaitingTowerRecognition == true;
         internal static Snapshot RecognitionSnapshot => _poller?.RecognitionSnapshot;
-        internal static RadioChatter.Comms.QuickRadioState ReadQuickRadio()=>_poller?.ReadQuickRadio()??new RadioChatter.Comms.QuickRadioState();
-        internal static bool RequestQuickRadio(RadioChatter.Comms.QuickRadioRequest request,out string message){message="Radio service starting.";return _poller!=null&&_poller.RequestQuickRadio(request,out message);}
-        internal static RadioChatter.Comms.MapTaskBoardState ReadMapTasks() => _poller?.ReadMapTasks() ?? new RadioChatter.Comms.MapTaskBoardState { Notice = "Radio service starting." };
-        internal static bool RequestMapTask(RadioChatter.Comms.MapTaskRequest request, out string message)
+        internal static string DebugRadioStatus => _poller?.DebugRadioStatus ?? "Radio service starting.";
+        internal static bool RunDebugCameo(string character, out string message)
+        {
+            message = "Radio service starting.";
+            return _poller != null && _poller.RunDebugCameo(character, out message);
+        }
+        internal static Overwatch.Comms.QuickRadioState ReadQuickRadio()=>_poller?.ReadQuickRadio()??new Overwatch.Comms.QuickRadioState();
+        internal static bool RequestQuickRadio(Overwatch.Comms.QuickRadioRequest request,out string message){message="Radio service starting.";return _poller!=null&&_poller.RequestQuickRadio(request,out message);}
+        internal static Overwatch.Comms.MapTaskBoardState ReadMapTasks() => _poller?.ReadMapTasks() ?? new Overwatch.Comms.MapTaskBoardState { Notice = "Radio service starting." };
+        internal static bool RequestMapTask(Overwatch.Comms.MapTaskRequest request, out string message)
         {
             message = "Radio service starting.";
             return _poller != null && _poller.RequestMapTask(request, out message);
@@ -32,6 +40,7 @@ namespace RadioChatter
             _voice = voice;
             _config = config;
             _log = log;
+            _enabled = true;
         }
 
         internal static string ServiceStatusLine => _output?.ServiceStatusLine??"Radio services starting";
@@ -40,7 +49,22 @@ namespace RadioChatter
         {
             // Plugin.Update and FlightHud.Update can both enter in the same frame.
             if(!_frameGate.TryEnter(Time.frameCount))return;
-            LocalBrainService.Tick(_config,SystemInfo.graphicsDeviceVendor,SystemInfo.graphicsMemorySize);
+            if (_config == null) return;
+            if (!_config.Enabled.Value)
+            {
+                if (_enabled)
+                {
+                    _enabled = false;
+                    _voice?.Suspend(); _poller?.Suspend(); _output?.Suspend();
+                    Overwatch.Comms.MultiplayerRadio.Reset();
+                    Overwatch.Comms.RadioEventBus.Clear();
+                    RadioNetPanel.Reset(); TowerControlWorld.Reset(); RadioReceptionWorld.Reset();
+                    MapTaskPanel.Reset(); QuickRadioMenu.Reset(); HeadsetRadioSurface.Reset();
+                }
+                ImmersionMapOptions.Tick(_config);
+                return;
+            }
+            _enabled = true;
             _poller?.Tick();
             _voice?.Tick();
             TowerControlWorld.Tick(_config,RecognitionSnapshot);
@@ -51,7 +75,7 @@ namespace RadioChatter
             QuickRadioMenu.Tick(_config,RecognitionSnapshot,_voice!=null&&_voice.IsPushToTalkHeld);
             _output?.SetPushToTalkActive(_voice != null && _voice.IsPushToTalkHeld);
             _output?.Tick();
-            RadioChatter.Comms.MultiplayerRadio.TickVoice();
+            Overwatch.Comms.MultiplayerRadio.TickVoice();
             ImmersionMapOptions.Tick(_config);
             MapTaskPanel.Ensure(_config);
             AircraftRosterExport.Tick();
@@ -70,8 +94,10 @@ namespace RadioChatter
         public static void Shutdown()
         {
             _frameGate.Reset();
-            LocalBrainService.Shutdown();
-            RadioChatter.Comms.MultiplayerRadio.Shutdown();
+            _voice?.Shutdown(); _poller?.Suspend();
+            Overwatch.Comms.RadioEventBus.Clear();
+            ImmersionMapOptions.Reset();
+            Overwatch.Comms.MultiplayerRadio.Shutdown();
             RadioNetPanel.Reset();
             TowerControlWorld.Reset();
             TowerCoverageMap.Clear();

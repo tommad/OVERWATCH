@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
-using RadioChatter.Game;
-using RadioChatter.Speech;
+using Overwatch.Game;
+using Overwatch.Speech;
 using UnityEngine;
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
     internal sealed partial class CasBriefingSession
     {
@@ -48,7 +48,11 @@ namespace RadioChatter.Comms
                 string location=RadioLocation.ForRecording(snapshot,center);
                 if(!string.IsNullOrWhiteSpace(location))
                 {
-                    string phrase="Target area "+(location.StartsWith("at ")?"inside "+location.Substring(3):location)+".";string key=bank.PhraseKey(phrase);if(key==null)return false;keys.Add(key);
+                    // An optional landmark must never silence the factual tracks,
+                    // bearings and range. The registered caption uses only spoken parts.
+                    string phrase="Target area "+(location.StartsWith("at ")?"inside "+location.Substring(3):location)+".";
+                    string[] locationKeys=bank.LocationKeys(phrase);if(locationKeys.Length>0)keys.AddRange(locationKeys);
+                    else Plugin.Log?.LogWarning("CAS landmark recording unavailable; continuing recorded tracks/bearing/range: "+phrase);
                 }
                 if(snapshot.Player.Valid&&Finite(snapshot.Player.Position))
                 {

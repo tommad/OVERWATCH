@@ -1,5 +1,5 @@
 using System;using System.Collections.Generic;
-namespace RadioChatter.Comms {
+namespace Overwatch.Comms {
  internal sealed class PilotRtbMemory {
   internal static readonly PilotRtbMemory Current=new PilotRtbMemory();
   private sealed class State {internal float Fuel=float.NegativeInfinity,Rearm=float.NegativeInfinity,LastReport=float.NegativeInfinity;internal bool Returning;}

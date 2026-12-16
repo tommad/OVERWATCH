@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
-using RadioChatter.Comms;
-using RadioChatter.Game;
-using RadioChatter.Speech;
-namespace RadioChatter.Audio
+using Overwatch.Comms;
+using Overwatch.Game;
+using Overwatch.Speech;
+namespace Overwatch.Audio
 {
     // Exact identities from the user's casting desk. No cloud synthesis in game.
     internal sealed class ProductionCast
@@ -17,7 +17,6 @@ namespace RadioChatter.Audio
         private readonly Dictionary<string,Assignment> _pilots=new Dictionary<string,Assignment>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<uint,string> _kind=new Dictionary<uint,string>();
         private readonly Dictionary<uint,string> _identity=new Dictionary<uint,string>();
-        internal static bool Enabled=true;
         internal int Count=>_assignments.Count;
         internal string TowerStation;
         internal static void Load(string root)
@@ -58,15 +57,14 @@ namespace RadioChatter.Audio
         {return SelectInternal(role,type,text,subjectId,false);}
         internal string SelectRecorded(RadioRole role,RadioEventType type,string text,uint subjectId)
         {return SelectInternal(role,type,text,subjectId,true);}
-        internal string NavalVoice(string callsign){return Enabled&&callsign!=null&&_byIdentity.TryGetValue("naval\n"+callsign,out var a)?a.Voice:null;}
-        internal string TowerVoice(string station){return Enabled&&station!=null&&_byIdentity.TryGetValue("tower\n"+station,out var a)?a.Voice:null;}
+        internal string NavalVoice(string callsign){return callsign!=null&&_byIdentity.TryGetValue("naval\n"+callsign,out var a)?a.Voice:null;}
+        internal string TowerVoice(string station){return station!=null&&_byIdentity.TryGetValue("tower\n"+station,out var a)?a.Voice:null;}
         internal string AssignedVoice(string kind,string callsign){
-            if(!Enabled||callsign==null)return null;
+            if(callsign==null)return null;
             if(kind=="air"&&_pilots.TryGetValue(callsign,out var pilot))return pilot.Voice;
             return _byIdentity.TryGetValue(kind+"\n"+callsign,out var assigned)?assigned.Voice:null;
         }
         internal string CapturedPilotVoice(string callsign) {
-            if(!Enabled)return null;
             if(callsign!=null&&_pilots.TryGetValue(callsign,out var a))return VoicePoolPolicy.Prefix+a.Voice;
             return null;
         }
@@ -86,7 +84,6 @@ namespace RadioChatter.Audio
         }
         private string SelectInternal(RadioRole role,RadioEventType type,string text,uint subjectId,bool allowRecordedOnly)
         {
-            if(!Enabled)return null;
             if(role==RadioRole.Tower)
             {
                 foreach(var a in _assignments)if((allowRecordedOnly||!a.RecordedOnly)&&a.Kind=="tower"&&(string.Equals(TowerStation,a.Callsign,StringComparison.OrdinalIgnoreCase)||ContainsStation(text,a.Callsign)))return VoicePoolPolicy.Prefix+a.Voice;

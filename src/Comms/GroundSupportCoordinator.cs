@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using BepInEx.Logging;
-using RadioChatter.Game;
-using RadioChatter.Speech;
+using Overwatch.Game;
+using Overwatch.Speech;
 using UnityEngine;
 
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
     /// <summary>What the ground-support coordinator needs from the director: phrase-rendered
     /// queueing (with the director's dedup/startup-hold rules) and a few read-only queries.</summary>
@@ -126,122 +126,102 @@ namespace RadioChatter.Comms
             GroundSupportMapHighlight.Set(null,null);GroundSupportHud.Set(false,default(GPos),null);
         }
         public bool HasActiveTask => _activeGroup != null || _counterBattery.Active || _brokenEmergency!=null&&_brokenEmergency.Accepted&&!_brokenEmergency.Closed;
+        internal bool HasCounterBatteryAssignment => _counterBattery.Active;
+        internal bool HasBrokenArrowAssignment => _brokenEmergency!=null&&_brokenEmergency.Accepted&&!_brokenEmergency.Closed;
+        internal string LiveBrokenArrowCallsign => _brokenEmergency!=null&&!_brokenEmergency.Closed ? _brokenEmergency.Caller : null;
         public string Mood = "steady";
         private GroundSupportGroup _lastHailed;
         private float _lastHailedAt;
+        private GroundSupportGroup _lastHeardForSpeech;
+        private float _lastHeardForSpeechAt;
+        internal string LiveLastHeard(float capturedAt,float now)
+        {
+            var group = _lastHeardForSpeech;
+            return group != null && group.Pending && !group.Closed && !group.Resolved && !group.Dismissed &&
+                _lastHeardForSpeechAt <= capturedAt && capturedAt <= now && now - _lastHeardForSpeechAt <= 30
+                ? group.Callsign : null;
+        }
+        internal bool RecentAssignedExchange(uint requester, float capturedAt, float now) =>
+            _activeGroup != null && _activeGroup.Id == requester && _activeGroup.Accepted &&
+            !_activeGroup.Closed && !_activeGroup.Resolved && _activeGroup.AcceptedAt <= capturedAt &&
+            capturedAt <= now && now - _activeGroup.AcceptedAt <= 30;
+
+        internal bool ConfirmAssignedSupport(Snapshot snapshot, uint requester, float now) =>
+            _activeGroup != null && _activeGroup.Id == requester && _activeGroup.Accepted &&
+            !_activeGroup.Closed && !_activeGroup.Resolved &&
+            QueueAcknowledgement(snapshot, _activeGroup, _config.EffectivePlayerCallsign, now, true);
         public bool Enabled => _config.GroundSupportRequests.Value && _config.RadioCommandsAvailable;
 
         public void HandleGroundUnitUnderAttack(Snapshot snapshot, RadioEvent evt, float now)
-        {
-            if (!Enabled || evt.SubjectId == 0)
-                return;
-            if(_sink.IsKnownDestroyed(evt.SubjectId)||
-                (_groupsByUnit.TryGetValue(evt.SubjectId,out var oldOwner)&&oldOwner.Delivery.WasLost(evt.SubjectId)))return;
-            if(snapshot.HasUnitSnapshot)foreach(var unit in snapshot.UnitLifecycles)if(unit.Id==evt.SubjectId&&unit.Disabled)return;
+{
+    if (!Enabled || evt.SubjectId == 0 || _sink.IsKnownDestroyed(evt.SubjectId) ||
+        (evt.AttackerId != 0 && _sink.IsKnownDestroyed(evt.AttackerId))) return;
+    _groupsByUnit.TryGetValue(evt.SubjectId, out var assigned);
+    if (assigned != null && assigned.Delivery.WasLost(evt.SubjectId)) return;
+    if (snapshot.HasUnitSnapshot && snapshot.UnitLifecycles.Exists(unit => unit.Id == evt.SubjectId && unit.Disabled)) return;
 
-            // A fire/damage callback can race a destruction callback in the same frame. Never
-            // open or refresh a task for an attacker already known to be destroyed.
-            if (evt.AttackerId != 0 && _sink.IsKnownDestroyed(evt.AttackerId))
-                return;
+    var group = assigned != null && !assigned.Closed ? assigned : FindGroupNear(evt.Position);
+    bool created = group == null;
+    if (created)
+    {
+        group = new GroundSupportGroup { Id = evt.SubjectId, AnchorUnitId = evt.SubjectId,
+            Position = evt.Position, Callsign = SupportCallsign(snapshot, evt.SubjectId) };
+        _groups.Add(group);
+        Transition(group, SupportRequestState.Waiting, now);
+    }
+    else
+    {
+        CancelStatus(group);
+        FriendlyTacticalRegistry.Current.AdoptSupportCallsign(evt.SubjectId, group.Callsign);
+    }
+    bool restart = !created && group.Dismissed && (group.Resolved ||
+        now >= group.DismissedAt + _config.GroundSupportRepeatSeconds.Value &&
+        now >= group.LastAttackAt + _config.GroundSupportRepeatSeconds.Value);
+    if (restart)
+    {
+        CancelCasSupport(group);
+        group.IndirectSources.Clear();
+        group.Threats.Restart(evt.AttackerId, now);
+        group.AcceptedAt = float.NegativeInfinity;
+        Transition(group, SupportRequestState.Waiting, now);
+    }
+    else group.Threats.Track(evt.AttackerId, now);
 
-            GroundSupportGroup group;
-            if (!_groupsByUnit.TryGetValue(evt.SubjectId, out group) || group.Closed)
-                group = FindGroupNear(evt.Position);
-
-            if (group == null)
-            {
-                group = new GroundSupportGroup
-                {
-                    Id = evt.SubjectId,
-                    AnchorUnitId = evt.SubjectId,
-                    Callsign = SupportCallsign(snapshot,evt.SubjectId),
-                    Position = evt.Position,
-                    AttackerDescription = evt.AttackerDescription,
-                    RecordedThreat = RecordedThreatFor(snapshot,evt),
-                    Pending = true,
-                    LastAttackAt = now,
-                    LastSeenAliveAt = now
-                };
-                group.MemberIds.Add(evt.SubjectId);
-                group.Threats.Track(evt.AttackerId,now);
-                NoteIndirectSource(snapshot,group,evt);
-                _groups.Add(group);
-                _groupsByUnit[evt.SubjectId] = group;
-
-                group.Urgency.Attack(evt.SubjectId, now);
-                group.Delivery.ObserveAlive(evt.SubjectId);group.Delivery.Attack(now);group.SpeechMemory.Attack(now);
-                ObserveMembers(snapshot,group);
-
-                QueueHail(snapshot, group, now);
-                _log.LogInfo($"Ground support request opened: {group.Callsign} ({evt.SubjectName}) group #{group.Id}.");
-                return;
-            }
-
-            CancelStatus(group);
-            FriendlyTacticalRegistry.Current.AdoptSupportCallsign(evt.SubjectId, group.Callsign);
-            group.MemberIds.Add(evt.SubjectId);
-            group.AttackerDescription = evt.AttackerDescription;
-            group.RecordedThreat = RecordedThreatFor(snapshot,evt);
-            if (now - group.LastAttackAt > 20f) group.HasLoss = false;
-            group.Urgency.Attack(evt.SubjectId, now);
-            group.Delivery.ObserveAlive(evt.SubjectId);group.Delivery.Attack(now);group.SpeechMemory.Attack(now);
-            ObserveMembers(snapshot,group);
-            _groupsByUnit[evt.SubjectId] = group;
-            float previousAttackAt = group.LastAttackAt;
-            bool reopening = group.Dismissed &&
-                             (group.Resolved ||
-                              (now - group.DismissedAt >= _config.GroundSupportRepeatSeconds.Value &&
-                               now - previousAttackAt >= _config.GroundSupportRepeatSeconds.Value));
-            if (reopening)
-            {
-                CancelCasSupport(group);
-                group.Threats.Restart(evt.AttackerId,now);group.IndirectSources.Clear();
-                group.HasLoss = false;
-                group.AcceptedAt = float.NegativeInfinity;
-                group.Resolved = false;
-            }
-            else
-                group.Threats.Track(evt.AttackerId,now);
-
-            NoteIndirectSource(snapshot,group,evt);
-            group.LastAttackAt = now;
-            group.LastSeenAliveAt = now;
-            if (group.AnchorUnitId == evt.SubjectId || group.AnchorUnitId == 0)
-                group.Position = evt.Position;
-
-            // A declined/switched-away request stays quiet while attacks continue. Only a
-            // genuinely new engagement after a full quiet interval may reuse the callsign.
-            if (reopening)
-            {
-                group.Dismissed = false;
-                group.Pending = true;
-                QueueHail(snapshot, group, now);
-                _log.LogInfo($"Ground support request reopened: {group.Callsign}.");
-            }
-        }
+    if (restart || now > group.LastAttackAt + 20) group.HasLoss = false;
+    group.MemberIds.Add(evt.SubjectId); _groupsByUnit[evt.SubjectId] = group;
+    group.RecordedThreat = RecordedThreatFor(snapshot, evt);
+    group.AttackerDescription = evt.AttackerDescription;
+    group.Urgency.Attack(evt.SubjectId, now);
+    group.SpeechMemory.Attack(now);
+    group.Delivery.ObserveAlive(evt.SubjectId);
+    group.Delivery.Attack(now);
+    ObserveMembers(snapshot, group);
+    NoteIndirectSource(snapshot, group, evt);
+    if (evt.SubjectId == group.AnchorUnitId || group.AnchorUnitId == 0) group.Position = evt.Position;
+    group.LastSeenAliveAt = group.LastAttackAt = now;
+    if (created || restart)
+    {
+        QueueHail(snapshot, group, now);
+        _log?.LogInfo("Support engagement started: " + group.Callsign + "; newGroup=" + created);
+    }
+}
 
         private GroundSupportGroup FindGroupNear(GPos position)
-        {
-            float radius = _config.GroundSupportGroupRadiusM.Value;
-            GroundSupportGroup nearest = null;
-            float bestDistance = float.PositiveInfinity;
-
-            for (int i = 0; i < _groups.Count; i++)
-            {
-                GroundSupportGroup candidate = _groups[i];
-                if (candidate.Closed)
-                    continue;
-
-                float distance = GPos.Distance2D(candidate.Position, position);
-                if (distance <= radius && distance < bestDistance)
-                {
-                    nearest = candidate;
-                    bestDistance = distance;
-                }
-            }
-
-            return nearest;
-        }
+{
+    // Squared horizontal distances avoid a square root for every candidate.
+    double limit = System.Math.Max(0, _config.GroundSupportGroupRadiusM.Value);
+    double best = limit * limit;
+    GroundSupportGroup result = null;
+    foreach (var group in _groups)
+    {
+        if (group.Closed) continue;
+        double x = (double)position.x - group.Position.x, z = (double)position.z - group.Position.z;
+        double squared = x * x + z * z;
+        if (squared > best || result != null && squared == best) continue;
+        best = squared; result = group;
+    }
+    return result;
+}
 
         private string SupportCallsign(Snapshot snapshot,uint id)
         {
@@ -270,95 +250,57 @@ namespace RadioChatter.Comms
         }
 
         private bool QueueHail(Snapshot snapshot, GroundSupportGroup group, float now)
+{
+    if (!IsAvailableGroup(group) || group.Accepted || OwnsBrokenArrow(group) || now < group.HailQuietUntil) return false;
+    string threat = ThreatForRecording(group);
+    int stage = group.Delivery.Stage(now);
+    if (!group.HailHistory.AllowsSituation(now, group.SpeechMemory.Epoch, stage, group.Delivery.TotalLosses, threat))
+    { group.NextHailAt = now + 5; return false; }
+    bool atBase = snapshot.FriendlyAirbases.Exists(field =>
+        GPos.Distance2D(field.Position, group.Position) <= System.Math.Max(1500, field.RadiusM));
+    bool urgent = group.Urgency.IsUrgent(now, atBase, group.HasLoss);
+    bool early = now >= _nextEarlyReportAt && group.Delivery.CanEarlyReport(now) &&
+        (atBase || group.MemberIds.Count >= 2) && threat != null;
+    if (_config.UrgentGroundSupportOnly.Value && !urgent && !early) return false;
+    if (now < _nextHailAllowedAt)
+    { group.NextHailAt = System.Math.Max(group.NextHailAt, _nextHailAllowedAt); return false; }
+    bool startup = GroundSupportHailGate.ShouldHold(_sink.StableGrounded, snapshot.Player.Grounded, _sink.ShouldHoldStartupAwacs(now));
+    if (startup || _sink.SuppressGroundSupportHails())
+    { group.NextHailAt = now + (startup ? System.Math.Min(5, _config.GroundSupportRepeatSeconds.Value) : _config.GroundSupportRepeatSeconds.Value); return false; }
+
+    bool queued = TryQueueRecordedLocation(snapshot, group, now);
+    if (!queued)
+    {
+        if (now < group.HailQuietUntil) return false;
+        if (_config.RecordedRadioEnabled.Value && now <= group.LastAttackAt + 20 && now >= group.LastRecordedLeadAt + 60)
         {
-            if (OwnsBrokenArrow(group) || group == null || group.Closed || group.Accepted || group.Dismissed || now<group.HailQuietUntil)
-                return false;
-            if(!group.HailHistory.AllowsSituation(now,group.SpeechMemory.Epoch,group.Delivery.Stage(now),group.Delivery.TotalLosses,ThreatForRecording(group)))
-            {group.NextHailAt=now+5;return false;}
-
-            bool nearBase = false;
-            for (int i = 0; i < snapshot.FriendlyAirbases.Count; i++)
-                if (GPos.Distance2D(group.Position, snapshot.FriendlyAirbases[i].Position) <=
-                    Mathf.Max(1500f, snapshot.FriendlyAirbases[i].RadiusM)) nearBase = true;
-            bool normallyUrgent=group.Urgency.IsUrgent(now,nearBase,group.HasLoss);
-            bool earlyReport=now>=_nextEarlyReportAt&&group.Delivery.CanEarlyReport(now)&&
-                (nearBase||group.MemberIds.Count>=2)&&ThreatForRecording(group)!=null;
-            bool usesEarlyBudget=_config.UrgentGroundSupportOnly.Value&&!normallyUrgent&&earlyReport;
-            if (_config.UrgentGroundSupportOnly.Value && !normallyUrgent && !earlyReport)
-                return false;
-
-            if (now < _nextHailAllowedAt)
-            {
-                group.NextHailAt = Mathf.Max(group.NextHailAt, _nextHailAllowedAt);
-                return false;
-            }
-
-            if (GroundSupportHailGate.ShouldHold(
-                    _sink.StableGrounded,
-                    snapshot.Player.Grounded,
-                    _sink.ShouldHoldStartupAwacs(now)))
-            {
-                group.NextHailAt = now + Mathf.Min(5f,_config.GroundSupportRepeatSeconds.Value);
-                return false;
-            }
-
-            if (_sink.SuppressGroundSupportHails())
-            {
-                group.NextHailAt = now + _config.GroundSupportRepeatSeconds.Value;
-                return false;
-            }
-
-            if (TryQueueRecordedLocation(snapshot,group,now))
-            {
-                if(usesEarlyBudget)_nextEarlyReportAt=now+60f;
-                _lastHailed=group;_lastHailedAt=now;
-                group.LastDeliveryStage=group.Delivery.Stage(now);
-                group.Delivery.Report(now);
-                StartHailCooldown(now);group.LastHailAt=now;
-                group.NextHailAt=now+_config.GroundSupportRepeatSeconds.Value;
-                return true;
-            }
-            if(now<group.HailQuietUntil)return false;
-            if (_config.RecordedRadioEnabled.Value && now-group.LastAttackAt <= 20f && now-group.LastRecordedLeadAt >= 60f)
-            {
-                string threat=group.AttackerDescription??"";
-                string lead=ThreatForRecording(group);
-                string profile=RadioChatter.Audio.VoicePoolPolicy.SelectRecorded(RadioRole.Game,RadioEventType.GroundSupportHail,group.Callsign,group.Id);
-                if(lead!=null && profile!=null && RecordedRadioLibrary.Current.Has(profile.Substring(RadioChatter.Audio.VoicePoolPolicy.Prefix.Length),lead+"_help"))
-                {
-                    if (_sink.QueueCallout(RadioRole.Game,RadioEventType.GroundSupportLead,"recorded_"+lead+"_lead",Slots("ground_callsign",group.Callsign),
-                        now,HailPriority(group,now)+1,4f,group.Id,0f,false)) group.LastRecordedLeadAt=now;
-                }
-            }
-            bool queued = _sink.QueueCallout(RadioRole.Game, RadioEventType.GroundSupportHail,
-                group.Delivery.Stage(now)==2 ? "ground_support_hail_desperate" : Mood == "winning" ? "ground_support_hail_confident" : "ground_support_hail", Slots("ground_callsign", group.Callsign, "situation", DescribeSituation(snapshot, group, now)),
-                now, HailPriority(group,now), 7f,
-                subjectId: group.Id,
-                duplicateWindowSeconds: 0f,
-                bypassStartupHold: false);
-
-            if (queued)
-            {
-                if(usesEarlyBudget)_nextEarlyReportAt=now+60f;
-                group.LastDeliveryStage=group.Delivery.Stage(now);
-                group.Delivery.Report(now);
-                _lastHailed = group; _lastHailedAt = now;
-                StartHailCooldown(now);
-                group.LastHailAt = now;
-                group.NextHailAt = now + _config.GroundSupportRepeatSeconds.Value;
-            }
-
-            return queued;
+            string actor = Overwatch.Audio.VoicePoolPolicy.SelectRecorded(RadioRole.Game, RadioEventType.GroundSupportHail, group.Callsign, group.Id);
+            string profile = RecordingProfile(actor);
+            if (threat != null && profile != null && RecordedRadioLibrary.Current.Has(profile, threat + "_help") &&
+                SendSupport(group, RadioRole.Game, RadioEventType.GroundSupportLead, "recorded_" + threat + "_lead", now,
+                    Slots("ground_callsign", group.Callsign), 4, HailPriority(group, now) + 1, false)) group.LastRecordedLeadAt = now;
         }
+        string phrase = stage == 2 ? "ground_support_hail_desperate" : Mood == "winning" ? "ground_support_hail_confident" : "ground_support_hail";
+        queued = SendSupport(group, RadioRole.Game, RadioEventType.GroundSupportHail, phrase, now,
+            Slots("situation", DescribeSituation(snapshot, group, now), "ground_callsign", group.Callsign), 7, HailPriority(group, now), false);
+    }
+    if (!queued) return false;
+    if (_config.UrgentGroundSupportOnly.Value && !urgent && early) _nextEarlyReportAt = now + 60;
+    _lastHailed = group; _lastHailedAt = now;
+    group.LastHailAt = now; group.LastDeliveryStage = stage;
+    group.NextHailAt = now + _config.GroundSupportRepeatSeconds.Value;
+    group.Delivery.Report(now); StartHailCooldown(now);
+    return true;
+}
 
         private bool TryQueueRecordedLocation(Snapshot snapshot,GroundSupportGroup group,float now,bool requireStaged=false)
         {
             if(!_config.RecordedRadioEnabled.Value||!_config.VoicePoolEnabled.Value||now-group.LastAttackAt>20f)return false;
             string threat=ThreatForRecording(group)??"unclassified";
-            string voice=RadioChatter.Audio.VoicePoolPolicy.SelectRecorded(RadioRole.Game,RadioEventType.GroundSupportHail,group.Callsign,group.Id);
-            if(voice==null||!voice.StartsWith(RadioChatter.Audio.VoicePoolPolicy.Prefix))return false;
+            string voice=Overwatch.Audio.VoicePoolPolicy.SelectRecorded(RadioRole.Game,RadioEventType.GroundSupportHail,group.Callsign,group.Id);
+            if(voice==null||!voice.StartsWith(Overwatch.Audio.VoicePoolPolicy.Prefix))return false;
             var slots=Slots("ground_callsign",group.Callsign,"recorded_threat",threat,"recorded_location",SupportLocationPolicy.ImportantBase(snapshot,group,now)??"none","situation",DescribeSituation(snapshot,group,now));
-            string profile=voice.Substring(RadioChatter.Audio.VoicePoolPolicy.Prefix.Length);
+            string profile=voice.Substring(Overwatch.Audio.VoicePoolPolicy.Prefix.Length);
             if(RecordedRadioLibrary.Current.Has(profile,"support_pack_armor"))
                 return TryQueueSupportPack(snapshot,group,now,threat,profile);
             if(slots["recorded_location"]=="none")return false;
@@ -424,7 +366,7 @@ namespace RadioChatter.Comms
             if(type!=RadioEventType.GroundSupportHail&&type!=RadioEventType.GroundSupportAcknowledged)return;
             foreach(var group in _groups)if(group.Id==subjectId&&!group.Closed) {
                 var receipt=GroundSpeechPlayback.Capture(subjectId,text)??new GroundSpeechReceipt{Valid=()=>!group.Closed&&!group.Resolved};
-                if(type==RadioEventType.GroundSupportHail){group.NetworkRequestEpoch=group.SpeechMemory.Epoch;var finished=receipt.OnFinished;int epoch=group.SpeechMemory.Epoch,stage=group.Delivery.Stage(_statusNow),losses=group.Delivery.TotalLosses;string threat=ThreatForRecording(group);receipt.OnFinished=()=>{group.HailHistory.Heard(text,_statusNow);group.HailHistory.HeardSituation(_statusNow,epoch,stage,losses,threat);_sharedVoiceHistory.Heard(voice,group.Callsign,text,_statusNow);finished?.Invoke();};}
+                if(type==RadioEventType.GroundSupportHail){group.NetworkRequestEpoch=group.SpeechMemory.Epoch;var finished=receipt.OnFinished;int epoch=group.SpeechMemory.Epoch,stage=group.Delivery.Stage(_statusNow),losses=group.Delivery.TotalLosses;string threat=ThreatForRecording(group);receipt.OnFinished=()=>{group.HailHistory.Heard(text,_statusNow);group.HailHistory.HeardSituation(_statusNow,epoch,stage,losses,threat);_sharedVoiceHistory.Heard(voice,group.Callsign,text,_statusNow);_lastHeardForSpeech=group;_lastHeardForSpeechAt=_statusNow;finished?.Invoke();};}
                 receipt.ConfirmedDestroyed=()=>{if(group.MemberIds.Count==0)return false;foreach(uint id in group.MemberIds)if(!group.Delivery.WasLost(id))return false;return true;};
                 var previousValid=receipt.Valid;var destroyed=receipt.ConfirmedDestroyed;
                 receipt.Valid=()=>!destroyed()&&HasCurrentSpeaker(group)&&(previousValid==null||previousValid());
@@ -465,113 +407,54 @@ namespace RadioChatter.Comms
         /// <summary>Blocks further audible hails for the gate interval; called when a hail is
         /// queued here or actually transmitted by the director.</summary>
         public void StartHailCooldown(float now)
-        {
-            _nextHailAllowedAt = Mathf.Max(_nextHailAllowedAt, GroundSupportHailGate.NextAllowedAt(now));
-
-            for (int i = 0; i < _groups.Count; i++)
-            {
-                GroundSupportGroup group = _groups[i];
-                if (group.Pending && !group.Closed && !group.Dismissed)
-                    group.NextHailAt = Mathf.Max(group.NextHailAt, _nextHailAllowedAt);
-            }
-        }
+{
+    float until = GroundSupportHailGate.NextAllowedAt(now);
+    if (until > _nextHailAllowedAt) _nextHailAllowedAt = until;
+    AdjustPendingHails(group => System.Math.Max(group.NextHailAt, _nextHailAllowedAt));
+}
 
         public void Update(Snapshot snapshot)
+{
+    CacheStatusSnapshot(snapshot); ReconcileThreats(snapshot); UpdateBrokenArrow(snapshot);
+    ResolveDestroyedThreats(snapshot.Time);
+    var registry = FriendlyTacticalRegistry.Current;
+    registry.SupportLabels.Clear(); registry.SupportIdentities.Clear();
+    if (!Enabled) { Disable(); return; }
+    _supportObservationUnits.Clear();
+    foreach (var unit in snapshot.UnitLifecycles) _supportObservationUnits[unit.Id] = unit;
+    foreach (var group in _groups)
+    {
+        if (group.Closed) continue;
+        ObserveMembers(snapshot, group);
+        group.HasLoss = group.Delivery.RecentLosses(snapshot.Time) != 0;
+        uint anchor = 0;
+        foreach (uint id in group.MemberIds)
         {
-            CacheStatusSnapshot(snapshot);
-            ReconcileThreats(snapshot);
-            UpdateBrokenArrow(snapshot);
-            ResolveDestroyedThreats(snapshot.Time);
-            FriendlyTacticalRegistry.Current.SupportLabels.Clear();
-            FriendlyTacticalRegistry.Current.SupportIdentities.Clear();
-            if (!Enabled)
-            {
-                Disable();
-                return;
-            }
-
-            foreach (var group in _groups) if (!group.Closed)
-                FriendlyTacticalRegistry.Current.AdoptSupportCallsign(group.AnchorUnitId, group.Callsign);
-            GroundSupportMapHighlight.Set(_activeGroup?.MemberIds, _activeGroup?.Callsign);
-            GroundSupportHud.Set(_activeGroup != null, _activeGroup == null ? default(GPos) : _activeGroup.Position, _activeGroup?.Callsign);
-            float now = snapshot.Time;
-            RefreshHelpAudience(now);
-            for (int g = 0; g < _groups.Count; g++)
-            {
-                GroundSupportGroup group = _groups[g];
-                if (group.Closed)
-                    continue;
-                ObserveMembers(snapshot,group);
-                group.HasLoss=group.Delivery.RecentLosses(now)>0;
-
-                bool alive = false;
-                bool anchorUpdated = false;
-                for (int i = 0; i < snapshot.UnitLifecycles.Count; i++)
-                {
-                    UnitLifecycleInfo unit = snapshot.UnitLifecycles[i];
-                    if (!unit.IsFriendly || !unit.IsGroundVehicle || unit.Disabled || group.Delivery.WasLost(unit.Id))
-                        continue;
-
-                    bool member = group.MemberIds.Contains(unit.Id);
-                    if (!member)
-                        continue;
-
-                    alive = true;
-                    if (unit.Id == group.AnchorUnitId)
-                    {
-                        group.Position = unit.Position;
-                        anchorUpdated = true;
-                    }
-                    else if (!anchorUpdated && member)
-                    {
-                        group.Position = unit.Position;
-                    }
-                }
-
-                if (alive)
-                {
-                    group.LastSeenAliveAt = now;
-                }
-                else if (now - group.LastSeenAliveAt >= GroundSupportLostGraceSeconds)
-                {
-                    CloseGroup(group, now);
-                    continue;
-                }
-                // The grace period protects against incomplete snapshots; it must not
-                // let a confirmed-dead caller begin a new request before CloseGroup.
-                if(!alive)continue;
-
-                if(group.Pending&&!group.Accepted&&!group.Dismissed&&group.Delivery.ShouldEscalate(now,group.LastHailAt,group.LastDeliveryStage))
-                    group.NextHailAt=Mathf.Min(group.NextHailAt,Mathf.Max(now,_nextHailAllowedAt));
-                if (group.Pending && now >= group.NextHailAt)
-                    QueueHail(snapshot, group, now);
-                // An accepted task may send a factual worsening-status update, without
-                // opening a second help request or changing its existing markers.
-                if(group.Accepted&&!group.Dismissed&&!OwnsBrokenArrow(group)&&
-                    group.Delivery.ShouldUpdateAccepted(now,group.AcceptedAt,group.LossesAtAcceptance,group.LastHailAt,group.LastDeliveryStage)&&
-                    now>=_nextHailAllowedAt&&!_sink.SuppressGroundSupportHails()&&
-                    !GroundSupportHailGate.ShouldHold(_sink.StableGrounded,snapshot.Player.Grounded,_sink.ShouldHoldStartupAwacs(now))&&
-                    TryQueueRecordedLocation(snapshot,group,now,true))
-                {
-                    group.LastDeliveryStage=group.Delivery.Stage(now);group.LastHailAt=now;
-                    StartHailCooldown(now);
-                    _log.LogInfo($"Accepted support worsening update: {group.Callsign}; waited={now-group.AcceptedAt:0}s; newLosses={group.Delivery.TotalLosses-group.LossesAtAcceptance}");
-                }
-                if (!group.Dismissed || group.Accepted)
-                {
-                    foreach(uint member in group.MemberIds)FriendlyTacticalRegistry.Current.SupportIdentities[member]=group.Callsign;
-                    var label=new FriendlySupportLabel{ Id=group.Id, Callsign=group.Callsign, Position=group.Position };
-                    if(group.Accepted)FriendlyTacticalRegistry.Current.SupportLabels.Insert(0,label);
-                    else FriendlyTacticalRegistry.Current.SupportLabels.Add(label);
-                }
-            }
-            UpdateSupportCoordination(snapshot);
-            UpdateStatusChecks(snapshot);
-            UpdateLostContactChecks(snapshot);
-            UpdateCasSupport(snapshot);
-            UpdateCounterBattery(snapshot);
-            UpdateBrokenArrowVisuals(snapshot);
+            if (group.Delivery.WasLost(id) || !_supportObservationUnits.TryGetValue(id, out var unit) ||
+                !unit.IsFriendly || !unit.IsGroundVehicle || unit.Disabled) continue;
+            if (id == group.AnchorUnitId) { anchor = id; break; }
+            if (anchor == 0 || id < anchor) anchor = id;
         }
+        if (anchor == 0)
+        {
+            if (snapshot.Time >= group.LastSeenAliveAt + GroundSupportLostGraceSeconds) CloseGroup(group, snapshot.Time);
+            continue;
+        }
+        group.Position = _supportObservationUnits[anchor].Position;
+        group.LastSeenAliveAt = snapshot.Time;
+        if (group.Pending && !group.Accepted && !group.Dismissed &&
+            group.Delivery.ShouldEscalate(snapshot.Time, group.LastHailAt, group.LastDeliveryStage))
+            group.NextHailAt = System.Math.Min(group.NextHailAt, System.Math.Max(snapshot.Time, _nextHailAllowedAt));
+        if (group.Pending && snapshot.Time >= group.NextHailAt) QueueHail(snapshot, group, snapshot.Time);
+        TryAcceptedStatus(snapshot, group);
+        if (group.Dismissed && !group.Accepted) continue;
+        foreach (uint id in group.MemberIds) registry.SupportIdentities[id] = group.Callsign;
+        var label = new FriendlySupportLabel { Position = group.Position, Callsign = group.Callsign, Id = group.Id };
+        if (group.Accepted) registry.SupportLabels.Insert(0, label); else registry.SupportLabels.Add(label);
+    }
+    UpdateSupportCoordination(snapshot); UpdateStatusChecks(snapshot); UpdateLostContactChecks(snapshot);
+    UpdateCasSupport(snapshot); UpdateCounterBattery(snapshot); UpdateBrokenArrowVisuals(snapshot);
+}
 
         private void ObserveMembers(Snapshot snapshot,GroundSupportGroup group)
         {
@@ -648,27 +531,17 @@ namespace RadioChatter.Comms
         }
 
         public void HandleAttackerDestroyed(uint attackerId)
-        {
-            _brokenEmergency?.Killed(attackerId);
-            _counterBattery.Destroyed(attackerId);
-            if (attackerId == 0 || _groups.Count == 0)
-                return;
-
-            for (int i = 0; i < _groups.Count; i++)
-            {
-                GroundSupportGroup group = _groups[i];
-                if (group.Closed || !group.Threats.Contains(attackerId))
-                    continue;
-                bool last=group.Threats.MarkDestroyed(attackerId);
-                group.Cas.MarkDestroyed(attackerId);
-                _log.LogInfo($"Support attacker destroyed: {group.Callsign}; attacker={attackerId}; remaining={group.Threats.Count}");
-                if(!last)continue;
-
-                // More attack events can follow the destruction event in this same update.
-                // Finalize only after the whole batch has had a chance to add another attacker.
-                group.ThreatResolutionPending = true;
-            }
-        }
+{
+    _brokenEmergency?.Killed(attackerId); _counterBattery.Destroyed(attackerId);
+    if (attackerId == 0) return;
+    foreach (var group in _groups)
+    {
+        if (group.Closed || !group.Threats.Contains(attackerId)) continue;
+        group.Cas.MarkDestroyed(attackerId);
+        group.ThreatResolutionPending |= group.Threats.MarkDestroyed(attackerId);
+        _log?.LogInfo("Support threat removed: " + group.Callsign + "; remaining=" + group.Threats.Count);
+    }
+}
 
         public void HandlePlayerKill(uint attackerId)
         {foreach(var group in _groups)if(!group.Closed&&!group.Resolved)group.Threats.CreditPlayerKill(attackerId);}
@@ -684,215 +557,107 @@ namespace RadioChatter.Comms
         }
 
         public void ResolveDestroyedThreats(float now)
-        {
-            for (int i = 0; i < _groups.Count; i++)
-            {
-                GroundSupportGroup group = _groups[i];
-                if (!group.ThreatResolutionPending)
-                    continue;
-
-                group.ThreatResolutionPending = false;
-                if (!group.Closed && group.Threats.Count == 0)
-                    ResolveThreat(group, now);
-            }
-        }
+{
+    // Clear the latch before callbacks; same-batch new attacks are already in
+    // Threats and therefore prevent a premature completion.
+    foreach (var group in _groups)
+    {
+        bool pending = group.ThreatResolutionPending;
+        group.ThreatResolutionPending = false;
+        if (pending && !group.Closed && group.Threats.Count == 0) ResolveThreat(group, now);
+    }
+}
 
         private void ResolveThreat(GroundSupportGroup group, float now)
+{
+    if (OwnsBrokenArrow(group)) return;
+    bool assigned = group.Accepted && (_activeGroup == group || CounterBatteryOwns(group.Id));
+    Transition(group, SupportRequestState.Resolved, now);
+    RemoveQueuedGroundSupport(group.Id); CancelHailAudioAndRescheduleOthers(group, now);
+    _output.StopTransmissions(RadioEventType.GroundSupportAcknowledged);
+    ClearActiveSupport(group);
+    if (assigned && group.Threats.AllRemovalsConfirmed && group.Delivery.KnownSurvivors > 0)
+    {
+        FinishCasSupport(group, now); BeginStatusFollowup(group, now);
+        PublishConfirmedRelief(group, now);
+    }
+    else
+    {
+        CancelCasSupport(group);
+        if (assigned && !CounterBatteryOwns(group.Id))
         {
-            if(OwnsBrokenArrow(group))return; // individual attacker clearance is not proof the objective is secure
-
-            bool playerWasSupporting = group.Accepted && (_activeGroup == group || CounterBatteryOwns(group.Id));
-
-            // Keep the mission-persistent group and callsign available for a genuinely new
-            // engagement, but clear the current request/secondary immediately.
-            group.Pending = false;
-            group.Accepted = false;
-            group.Dismissed = true;
-            group.DismissedAt = now;
-            group.Resolved = true;
-            RemoveQueuedGroundSupport(group.Id);
-            CancelHailAudioAndRescheduleOthers(group, now);
-            _output.StopTransmissions(RadioEventType.GroundSupportAcknowledged);
-
-            if (_activeGroup == group)
-            {
-                _activeGroup = null;
-            GroundSupportMapHighlight.Set(null, null);
-            GroundSupportHud.Set(false, default(GPos), null);
-                CancelTransmissions(RadioEventType.GroundSupportVector);
-            }
-
-            if (playerWasSupporting && group.Threats.AllRemovalsConfirmed && group.Delivery.KnownSurvivors>0)
-            {
-                FinishCasSupport(group,now);
-                BeginStatusFollowup(group,now);
-                string completionDelivery=group.Delivery.CompletionDelivery(now);
-                var completionSlots=Slots("callsign",_config.EffectivePlayerCallsign,"ground_callsign",group.Callsign,
-                    "recorded_delivery",completionDelivery,"recorded_new_loss",group.Delivery.EngagementLosses>0?"true":"false",
-                    "recorded_player_kill",group.Threats.PlayerKilledFinalAttacker?"true":"false");
-                // Audition the stateful recording set on the established Hunter 3 pilot.
-                // Other characters retain their existing bank until their own takes are reviewed.
-                string completionVoice=RadioChatter.Audio.VoicePoolPolicy.SelectRecorded(RadioRole.Game,RadioEventType.GroundSupportCompleted,group.Callsign,group.Id);
-                string completionProfile=completionVoice!=null&&completionVoice.StartsWith(RadioChatter.Audio.VoicePoolPolicy.Prefix)?completionVoice.Substring(RadioChatter.Audio.VoicePoolPolicy.Prefix.Length):null;
-                bool reliefPack=_config.RecordedRadioEnabled.Value&&_config.VoicePoolEnabled.Value&&
-                    _config.ElevenLabsPilotEnabled.Value&&completionProfile!=null&&RecordedRadioLibrary.Current.HasMatching(completionProfile,"support_completed_relief",completionSlots);
-                bool reaction=reliefPack&&RecordedRadioLibrary.Current.HasMatching(completionProfile,"support_kill_reaction",completionSlots)&&
-                    _killReactions.TryReserve(group.Id,now,group.Threats.PlayerKilledFinalAttacker,group.Delivery.EngagementLosses,group.Delivery.EngagementStrength,completionDelivery,KillReactionRoll());
-                bool reactionQueued=reaction&&_sink.QueueCallout(RadioRole.Game,RadioEventType.GroundSupportCompleted,"ground_support_kill_reaction",completionSlots,now,CommsDirector.VoiceResponsePriority,6f,group.Id,0f,true);
-                if(!reactionQueued)_sink.QueueCallout(RadioRole.Game, RadioEventType.GroundSupportCompleted,
-                    reliefPack?"ground_support_completed_relief":"ground_support_completed",completionSlots,
-                    now, CommsDirector.VoiceResponsePriority, 4f,
-                    subjectId: group.Id,
-                    duplicateWindowSeconds: 0f,
-                    bypassStartupHold: true);
-                _log.LogInfo($"Ground support task completed: {group.Callsign}; last tracked attacker destroyed.");
-                if(reactionQueued)_log.LogInfo($"Recorded kill reaction: {group.Callsign}; confirmed player final attacker kill; replaces normal relief; global/group pacing reserved.");
-                _log.LogInfo($"Support relief facts: {group.Callsign}; delivery={completionDelivery}; engagementLosses={group.Delivery.EngagementLosses}; knownSurvivors={group.Delivery.KnownSurvivors}; playerFinalKill={group.Threats.PlayerKilledFinalAttacker}; reviewedReliefPack={reliefPack}");
-            }
-            else
-            {
-                CancelCasSupport(group);
-                if(playerWasSupporting&&!CounterBatteryOwns(group.Id))
-                    _sink.QueueCallout(RadioRole.Awacs,RadioEventType.GroundSupportCanceled,
-                        !group.Threats.AllRemovalsConfirmed?(group.Threats.HadMissingAttacker?"awacs_ground_support_contact_lost":"awacs_ground_support_inactive"):"awacs_ground_support_standdown",
-                        Slots("callsign",_config.EffectivePlayerCallsign,"awacs",_config.AwacsCallsign.Value,"ground_callsign",group.Callsign),
-                        now,CommsDirector.VoiceResponsePriority,5f,group.Id,0f,true);
-                _log.LogInfo($"Ground support request resolved: {group.Callsign}; accepted={playerWasSupporting}; confirmed={group.Threats.AllRemovalsConfirmed}.");
-                if(playerWasSupporting&&!group.Threats.AllRemovalsConfirmed)_log.LogInfo($"Support stood down with unconfirmed tracks: {group.Callsign}; missing={group.Threats.HadMissingAttacker}; inactive={group.Threats.HadInactiveAttacker}; no confirmed-destruction claim.");
-            }
+            string result = group.Threats.AllRemovalsConfirmed ? "awacs_ground_support_standdown" :
+                group.Threats.HadMissingAttacker ? "awacs_ground_support_contact_lost" : "awacs_ground_support_inactive";
+            SendSupport(group, RadioRole.Awacs, RadioEventType.GroundSupportCanceled, result, now, SupportFields(group, _config.EffectivePlayerCallsign), 5);
         }
+    }
+    _log?.LogInfo("Support engagement ended: " + group.Callsign + "; assigned=" + assigned + "; confirmed=" + group.Threats.AllRemovalsConfirmed);
+}
 
         private bool QueueVector(Snapshot snapshot, GroundSupportGroup group, string playerCallsign, float now)
-        {
-            if (group == null || group.Closed)
-                return false;
-
-            string reference=RadioLocation.Relative(snapshot,group.Position);
-            string range=RadioText.FormatRange(GPos.Distance2D(snapshot.Player.Position,group.Position),snapshot.Units);
-            if(reference.Length>0)range+=". "+group.Callsign+" is "+reference;
-
-            return _sink.QueueCallout(RadioRole.Awacs, RadioEventType.GroundSupportVector,
-                "awacs_ground_support_vector", Slots(
-                    "callsign", playerCallsign,
-                    "awacs", _config.AwacsCallsign.Value,
-                    "ground_callsign", group.Callsign,
-                    "bearing", NumberSpeech.Bearing(GPos.Bearing(snapshot.Player.Position, group.Position)),
-                    "range", range),
-                now, CommsDirector.VoiceResponsePriority, 5f,
-                subjectId: group.Id,
-                duplicateWindowSeconds: GroundSupportDuplicateSeconds,
-                bypassStartupHold: true);
-        }
+{
+    if (group == null || group.Closed) return false;
+    var fields = SupportFields(group, playerCallsign);
+    AddNavigation(fields, snapshot, group);
+    string relation = RadioLocation.Relative(snapshot, group.Position);
+    if (relation.Length != 0) fields["range"] += ". " + group.Callsign + " is " + relation;
+    return _sink.QueueCallout(RadioRole.Awacs, RadioEventType.GroundSupportVector, "awacs_ground_support_vector",
+        fields, now, CommsDirector.VoiceResponsePriority, 5, group.Id, GroundSupportDuplicateSeconds, true);
+}
 
         private bool QueueAcknowledgement(Snapshot snapshot, GroundSupportGroup group, string playerCallsign, float now, bool followup)
+{
+    if (group == null || group.Closed) return false;
+    string delivery = group.Delivery.AcknowledgementDelivery(now);
+    if (!followup)
+    {
+        string profile = RecordingProfile(Overwatch.Audio.VoicePoolPolicy.SelectRecorded(RadioRole.Game, RadioEventType.GroundSupportAcknowledged, group.Callsign, group.Id));
+        if (_config.RecordedRadioEnabled.Value && _config.VoicePoolEnabled.Value &&
+            profile != null && RecordedRadioLibrary.Current.Has(profile, "support_pack_ack"))
         {
-            if (group == null || group.Closed)
-                return false;
-
-            Dictionary<string, string> slots = Slots(
-                "callsign", playerCallsign,
-                "ground_callsign", group.Callsign,
-                "situation", DescribeSituation(snapshot, group, now));
-            slots["recorded_delivery"]=group.Delivery.AcknowledgementDelivery(now);
-            if (!followup)
-            {
-                string ackVoice=RadioChatter.Audio.VoicePoolPolicy.SelectRecorded(RadioRole.Game,RadioEventType.GroundSupportAcknowledged,group.Callsign,group.Id);
-                string ackProfile=ackVoice!=null&&ackVoice.StartsWith(RadioChatter.Audio.VoicePoolPolicy.Prefix)?ackVoice.Substring(RadioChatter.Audio.VoicePoolPolicy.Prefix.Length):null;
-                // Acknowledging the player's approach does not assert a fresh attack.
-                // Keep the recorded actor even when the last hit was over 20 seconds ago.
-                if(_config.RecordedRadioEnabled.Value&&_config.VoicePoolEnabled.Value&&_config.ElevenLabsPilotEnabled.Value&&
-                    ackProfile!=null&&RecordedRadioLibrary.Current.Has(ackProfile,"support_pack_ack"))
-                {
-                    var pack=SupportPackSlots(snapshot,group,now);
-                    pack["recorded_delivery"]=group.Delivery.AcknowledgementDelivery(now);
-                    pack["recorded_pack_key"]="support_pack_ack";
-                    if(RecordedRadioLibrary.Current.HasMatching(ackProfile,"support_pack_ack",pack))
-                        return _sink.QueueCallout(RadioRole.Game,RadioEventType.GroundSupportAcknowledged,"recorded_support_pack",pack,now,CommsDirector.VoiceResponsePriority,7f,group.Id,0f,true);
-                }
-                if(now-group.LastAttackAt<=20f)slots["recorded_ack_ready"]="true";
-                slots["recorded_delivery"]=group.Delivery.AcknowledgementDelivery(now);
-                _log.LogInfo($"Support acknowledgement facts: {group.Callsign}; delivery={slots["recorded_delivery"]}; recentLosses={group.Delivery.RecentLosses(now)}");
-                slots["recorded_location"]=SupportLocationPolicy.ImportantBase(snapshot,group,now)??"none";
-                slots["bearing"] = NumberSpeech.Bearing(GPos.Bearing(snapshot.Player.Position, group.Position));
-                slots["range"] = RadioText.FormatRange(
-                    GPos.Distance2D(snapshot.Player.Position, group.Position), snapshot.Units);
-            }
-
-            return _sink.QueueCallout(RadioRole.Game, RadioEventType.GroundSupportAcknowledged,
-                followup ? "ground_support_followup_ack" : "ground_support_acknowledged", slots,
-                now, CommsDirector.VoiceResponsePriority, 4f,
-                subjectId: group.Id,
-                duplicateWindowSeconds: 0f,
-                bypassStartupHold: true);
+            var pack = SupportPackSlots(snapshot, group, now);
+            pack["recorded_pack_key"] = "support_pack_ack"; pack["recorded_delivery"] = delivery;
+            if (RecordedRadioLibrary.Current.HasMatching(profile, "support_pack_ack", pack))
+                return SendSupport(group, RadioRole.Game, RadioEventType.GroundSupportAcknowledged, "recorded_support_pack", now, pack, 7);
         }
+    }
+    var fields = SupportFields(group, playerCallsign);
+    fields.Add("situation", DescribeSituation(snapshot, group, now)); fields.Add("recorded_delivery", delivery);
+    if (!followup)
+    {
+        AddNavigation(fields, snapshot, group);
+        fields["recorded_location"] = SupportLocationPolicy.ImportantBase(snapshot, group, now) ?? "none";
+        if (now <= group.LastAttackAt + 20) fields["recorded_ack_ready"] = "true";
+    }
+    return SendSupport(group, RadioRole.Game, RadioEventType.GroundSupportAcknowledged,
+        followup ? "ground_support_followup_ack" : "ground_support_acknowledged", now, fields);
+}
 
-        private void RemoveQueuedGroundSupport(uint groupId)
-        {
-            _queue.RemoveAll(item =>
-                item.SubjectId == groupId &&
-                (item.Type == RadioEventType.GroundSupportLead || item.Type == RadioEventType.GroundSupportHail ||
-                 item.Type == RadioEventType.GroundSupportAcknowledged ||
-                 item.Type == RadioEventType.GroundSupportVector ||
-                 item.Type == RadioEventType.GroundSupportDeclined ||
-                 item.Type == RadioEventType.GroundSupportCompleted || item.Type == RadioEventType.SupportCoordination));
-        }
+        private void RemoveQueuedGroundSupport(uint groupId) =>
+    _queue.RemoveAll(item => item.SubjectId == groupId && SupportQueueTypes.Contains(item.Type));
 
         private void CancelHailAudioAndRescheduleOthers(GroundSupportGroup excluded, float now)
-        {
-            CancelTransmissions(RadioEventType.GroundSupportLead);
-            CancelTransmissions(RadioEventType.GroundSupportHail);
-            CancelTransmissions(RadioEventType.SupportCoordination);
-
-            // StopTransmissions invalidates same-frame TTS requests of that type. Requeue other
-            // pending groups on a later poll, after the audio clock has advanced.
-            float retryAt = now + Mathf.Max(0.25f, _config.PollIntervalSeconds.Value);
-            for (int i = 0; i < _groups.Count; i++)
-            {
-                GroundSupportGroup group = _groups[i];
-                if (group != excluded && group.Pending && !group.Closed && !group.Dismissed)
-                    group.NextHailAt = Mathf.Min(group.NextHailAt, retryAt);
-            }
-        }
+{
+    foreach (var type in HailTypes) CancelTransmissions(type);
+    float retry = now + System.Math.Max(.25f, _config.PollIntervalSeconds.Value);
+    AdjustPendingHails(group => group == excluded ? group.NextHailAt : System.Math.Min(retry, group.NextHailAt));
+}
 
         public void Disable()
-        {
-            ResetBrokenArrow();
-            CancelCounterBattery(_statusNow,false);
-            _killReactions.Reset();
-            _sharedVoiceHistory.Clear();
-            _conversationQuietUntil=0;
-            _nextCoordinationAt=0;CancelTransmissions(RadioEventType.SupportCoordination);
-            CancelLostContactChecks();
-            CancelAllStatusChecks();_statusKinds.Clear();_statusUnits.Clear();_statusSnapshotAt=float.NegativeInfinity;_nextStatusAt=0;
-            GroundSpeechPlayback.Clear();
-            FriendlyTacticalRegistry.Current.SupportLabels.Clear();
-            FriendlyTacticalRegistry.Current.SupportIdentities.Clear();
-            _nextHailAllowedAt = 0f;_nextEarlyReportAt=0f;_helpAudience=false;
-            if (_groups.Count == 0 && _activeGroup == null)
-                return;
-
-            foreach(var group in _groups)CancelCasSupport(group);
-            _groups.Clear();
-            _groupsByUnit.Clear();
-            _activeGroup = null;
-            GroundSupportMapHighlight.Set(null, null);
-            GroundSupportHud.Set(false, default(GPos), null);
-            _nextCallsign = 0;
-            _lastHailed = null; _lastHailedAt = 0;
-            _queue.RemoveAll(item =>
-                item.Type == RadioEventType.GroundSupportLead || item.Type == RadioEventType.GroundSupportHail ||
-                item.Type == RadioEventType.GroundSupportAcknowledged ||
-                item.Type == RadioEventType.GroundSupportVector ||
-                item.Type == RadioEventType.GroundSupportDeclined ||
-                item.Type == RadioEventType.GroundSupportCompleted ||
-                item.Type == RadioEventType.GroundSupportCanceled);
-            _output.StopTransmissions(RadioEventType.GroundSupportHail);
-            _output.StopTransmissions(RadioEventType.GroundSupportAcknowledged);
-            _output.StopTransmissions(RadioEventType.GroundSupportVector);
-            _output.StopTransmissions(RadioEventType.GroundSupportDeclined);
-            _output.StopTransmissions(RadioEventType.GroundSupportCompleted);
-            _output.StopTransmissions(RadioEventType.GroundSupportCanceled);
-        }
+{
+    ResetBrokenArrow(); CancelCounterBattery(_statusNow, false); CancelLostContactChecks(); CancelAllStatusChecks();
+    foreach (var group in _groups) CancelCasSupport(group);
+    foreach (var type in SupportQueueTypes) CancelTransmissions(type);
+    CancelTransmissions(RadioEventType.GroundSupportCanceled);
+    _groupsByUnit.Clear(); _groups.Clear(); _supportObservationUnits.Clear();
+    _statusKinds.Clear(); _statusUnits.Clear(); _statusSnapshotAt = float.NegativeInfinity;
+    _killReactions.Reset(); _sharedVoiceHistory.Clear(); GroundSpeechPlayback.Clear();
+    FriendlyTacticalRegistry.Current.SupportIdentities.Clear(); FriendlyTacticalRegistry.Current.SupportLabels.Clear();
+    _activeGroup = _lastHailed = _lastHeardForSpeech = null;
+    GroundSupportMapHighlight.Set(null, null); GroundSupportHud.Set(false, default(GPos), null);
+    _conversationQuietUntil = _nextCoordinationAt = _nextStatusAt = _nextHailAllowedAt = _nextEarlyReportAt = 0;
+    _lastHailedAt = _lastHeardForSpeechAt = 0; _nextCallsign = 0; _helpAudience = false;
+}
 
         public void StopHails()
         {
@@ -902,15 +667,7 @@ namespace RadioChatter.Comms
 
         /// <summary>Lets every pending group hail again on the next poll. The caller decides
         /// whether flight state permits it.</summary>
-        public void ReleasePendingHails(float now)
-        {
-            for (int i = 0; i < _groups.Count; i++)
-            {
-                GroundSupportGroup group = _groups[i];
-                if (group.Pending && !group.Closed && !group.Dismissed)
-                    group.NextHailAt = Mathf.Min(group.NextHailAt, now);
-            }
-        }
+        public void ReleasePendingHails(float now) => AdjustPendingHails(group => System.Math.Min(now, group.NextHailAt));
 
         /// <summary>Per-aircraft reset: hail throttles restart, but groups and callsigns are
         /// mission-persistent and survive.</summary>
@@ -934,282 +691,109 @@ namespace RadioChatter.Comms
         }
 
         public bool TryHandleTransmission(Snapshot snapshot, string text, float now)
-        {
-            if (!Enabled)
-                return false;
-
-            if(TryBrokenArrowTransmission(snapshot,text,now))return true;
-            if(TryCounterBatteryCommand(snapshot,text,now))return true;
-            bool decline = VoiceIntentParser.IsGroundSupportDecline(text);
-            if (!decline && (!VoiceIntentParser.IsGroundSupportAcceptance(text) ||
-                !VoiceIntentParser.ContainsSpokenCallsign(text, _config.EffectivePlayerCallsign)))
-                return false;
-
-            GroundSupportGroup selected = null;
-            for (int i = 0; i < _groups.Count; i++)
-            {
-                GroundSupportGroup candidate = _groups[i];
-                if (candidate.Closed || candidate.Dismissed || (!candidate.Pending && !candidate.Accepted))
-                    continue;
-
-                if (VoiceIntentParser.ContainsSpokenCallsign(text, candidate.Callsign))
-                {
-                    selected = candidate;
-                    break;
-                }
-            }
-
-            // The numeric suffix may be omitted while the stem is unique among available
-            // groups: "Anvil, this is Broadsword one-one, inbound" selects Anvil 1. Once two
-            // Anvil groups exist, the player must say the full numbered callsign.
-            if (selected == null)
-            {
-                int stemMatches = 0;
-                for (int i = 0; i < _groups.Count; i++)
-                {
-                    GroundSupportGroup candidate = _groups[i];
-                    if (candidate.Closed || candidate.Dismissed || (!candidate.Pending && !candidate.Accepted))
-                        continue;
-
-                    string stem = CallsignStem(candidate.Callsign);
-                    if (VoiceIntentParser.ContainsSpokenCallsign(text, stem))
-                    {
-                        selected = candidate;
-                        stemMatches++;
-                    }
-                }
-
-                if (stemMatches != 1)
-                    selected = null;
-            }
-
-            string normalized = SpeechText.Normalize(text);
-            if (selected == null && _lastHailed != null && !_lastHailed.Closed && !_lastHailed.Dismissed && now-_lastHailedAt <= 90f &&
-                (normalized.Contains("last unit") || normalized.Contains("last caller") || normalized.Contains("last call")) &&
-                (normalized.Contains("assist") || normalized.Contains("inbound") || normalized.Contains("responding"))) selected = _lastHailed;
-            if (selected == null) return false;
-
-            if(OwnsBrokenArrow(selected)&&!decline)return AcceptBrokenArrow(snapshot,selected,now);
-            if(!decline&&_brokenEmergency!=null&&_brokenEmergency.Accepted&&!_brokenEmergency.Closed&&!OwnsBrokenArrow(selected))ReleaseBrokenArrow(now);
-            if (decline)
-            {
-                if(CounterBatteryOwns(selected.Id))CancelCounterBattery(now,true);else Decline(selected, now);
-                return true;
-            }
-
-            if(selected.Accepted&&CounterBatteryOwns(selected.Id)){QueueCounterBatteryStatus(snapshot,true);return true;}
-            if (selected.Accepted && _activeGroup == selected)
-            {
-                QueueAcknowledgement(snapshot, selected, _config.EffectivePlayerCallsign, now, true);
-                _log.LogInfo($"Ground support follow-up addressed to {selected.Callsign}.");
-                return true;
-            }
-
-            if (_activeGroup != null && _activeGroup != selected)
-            {
-                GroundSupportGroup previous = _activeGroup;
-                CancelCasSupport(previous);
-                previous.Accepted = false;
-                previous.Pending = false;
-                previous.Dismissed = true;
-                previous.DismissedAt = now;
-                previous.Resolved = false;
-                RemoveQueuedGroundSupport(previous.Id);
-                _log.LogInfo($"Ground support task switched from {previous.Callsign} to {selected.Callsign}.");
-            }
-
-            if(CounterBatterySources(snapshot,selected).Count>0)return AcceptCounterBattery(snapshot,selected,now);
-            _activeGroup = selected;
-            BeginSupportConversation(now);
-            selected.Pending = false;
-            selected.Accepted = true;
-            selected.AcceptedAt=now;selected.LossesAtAcceptance=selected.Delivery.TotalLosses;
-            selected.Delivery.Report(now);
-            GroundSupportMapHighlight.Set(selected.MemberIds, selected.Callsign);
-            GroundSupportHud.Set(true, selected.Position, selected.Callsign);
-            selected.Dismissed = false;
-            selected.Resolved = false;
-            RemoveQueuedGroundSupport(selected.Id);
-            CancelHailAudioAndRescheduleOthers(selected, now);
-
-            // Future player-requested vectors now resolve to this group until another hail is accepted.
-            _sink.CancelVectorCalls();
-            CancelTransmissions(RadioEventType.GroundSupportVector);
-            _sink.QueueCallout(RadioRole.Awacs, RadioEventType.SupportHandoff, "awacs_support_handoff",
-                Slots("ground_callsign", selected.Callsign, "callsign", _config.EffectivePlayerCallsign, "awacs", _config.AwacsCallsign.Value, "flavor", ""),
-                now, CommsDirector.VoiceResponsePriority+1, 6f, selected.Id, 0f, true);
-            QueueAcknowledgement(snapshot, selected, _config.EffectivePlayerCallsign, now, false);
-            BeginCasSupport(snapshot,selected);
-            _log.LogInfo($"Ground support request accepted: {selected.Callsign}.");
-            return true;
-        }
+{
+    if (!Enabled) return false;
+    if (TryBrokenArrowTransmission(snapshot, text, now) || TryCounterBatteryCommand(snapshot, text, now)) return true;
+    bool declining = VoiceIntentParser.IsGroundSupportDecline(text);
+    if (!declining && !(VoiceIntentParser.IsGroundSupportAcceptance(text) &&
+        VoiceIntentParser.ContainsSpokenCallsign(text, _config.EffectivePlayerCallsign))) return false;
+    var selected = AddressedSupportGroup(text);
+    string folded = SpeechText.Normalize(text);
+    if (selected == null && IsAvailableGroup(_lastHailed) && now <= _lastHailedAt + 90 &&
+        (folded.Contains("last unit") || folded.Contains("last caller") || folded.Contains("last call")) &&
+        (folded.Contains("assist") || folded.Contains("inbound") || folded.Contains("responding"))) selected = _lastHailed;
+    if (selected == null) return false;
+    if (declining)
+    {
+        if (CounterBatteryOwns(selected.Id)) CancelCounterBattery(now, true); else Decline(selected, now);
+        return true;
+    }
+    if (OwnsBrokenArrow(selected)) return AcceptBrokenArrow(snapshot, selected, now);
+    if (_brokenEmergency != null && _brokenEmergency.Accepted && !_brokenEmergency.Closed) ReleaseBrokenArrow(now);
+    if (selected.Accepted)
+    {
+        if (CounterBatteryOwns(selected.Id)) { QueueCounterBatteryStatus(snapshot, true); return true; }
+        if (_activeGroup == selected) { QueueAcknowledgement(snapshot, selected, _config.EffectivePlayerCallsign, now, true); return true; }
+    }
+    if (_activeGroup != null && _activeGroup != selected)
+    {
+        CancelCasSupport(_activeGroup);
+        Transition(_activeGroup, SupportRequestState.Dismissed, now);
+        RemoveQueuedGroundSupport(_activeGroup.Id);
+    }
+    if (CounterBatterySources(snapshot, selected).Count != 0) return AcceptCounterBattery(snapshot, selected, now);
+    _activeGroup = selected; Transition(selected, SupportRequestState.Accepted, now);
+    BeginSupportConversation(now); selected.Delivery.Report(now);
+    GroundSupportHud.Set(true, selected.Position, selected.Callsign);
+    GroundSupportMapHighlight.Set(selected.MemberIds, selected.Callsign);
+    RemoveQueuedGroundSupport(selected.Id); CancelHailAudioAndRescheduleOthers(selected, now);
+    _sink.CancelVectorCalls(); CancelTransmissions(RadioEventType.GroundSupportVector);
+    var handoff = SupportFields(selected, _config.EffectivePlayerCallsign); handoff.Add("flavor", "");
+    SendSupport(selected, RadioRole.Awacs, RadioEventType.SupportHandoff, "awacs_support_handoff", now, handoff, 6, CommsDirector.VoiceResponsePriority + 1);
+    QueueAcknowledgement(snapshot, selected, _config.EffectivePlayerCallsign, now, false);
+    BeginCasSupport(snapshot, selected);
+    _log?.LogInfo("Support assigned: " + selected.Callsign);
+    return true;
+}
 
         private void Decline(GroundSupportGroup group, float now)
-        {
-            CancelCasSupport(group);
-            bool wasActive = _activeGroup == group;
-            group.Pending = false;
-            group.Accepted = false;
-            group.Dismissed = true;
-            group.DismissedAt = now;
-            group.Resolved = false;
+{
+    CancelCasSupport(group); Transition(group, SupportRequestState.Dismissed, now);
+    RemoveQueuedGroundSupport(group.Id); CancelHailAudioAndRescheduleOthers(group, now);
+    ClearActiveSupport(group);
+    SendSupport(group, RadioRole.Game, RadioEventType.GroundSupportDeclined, "ground_support_declined", now, Slots("ground_callsign", group.Callsign));
+    _log?.LogInfo("Support declined: " + group.Callsign);
+}
 
-            RemoveQueuedGroundSupport(group.Id);
-            CancelHailAudioAndRescheduleOthers(group, now);
-
-            if (wasActive)
-            {
-                _activeGroup = null;
-            GroundSupportMapHighlight.Set(null, null);
-            GroundSupportHud.Set(false, default(GPos), null);
-                CancelTransmissions(RadioEventType.GroundSupportVector);
-            }
-
-            _sink.QueueCallout(RadioRole.Game, RadioEventType.GroundSupportDeclined,
-                "ground_support_declined", Slots("ground_callsign", group.Callsign),
-                now, CommsDirector.VoiceResponsePriority, 4f,
-                subjectId: group.Id,
-                duplicateWindowSeconds: 0f,
-                bypassStartupHold: true);
-            _log.LogInfo($"Ground support request declined: {group.Callsign}.");
-        }
-
-        private static string CallsignStem(string callsign)
-        {
-            if (string.IsNullOrEmpty(callsign))
-                return string.Empty;
-
-            int separator = callsign.IndexOf(' ');
-            return separator > 0 ? callsign.Substring(0, separator) : callsign;
-        }
+        private static string CallsignStem(string callsign) => (callsign ?? "").Split(new[] { ' ' }, 2)[0];
 
         public bool TryRespondNamedVector(Snapshot snapshot, string text, float now, string callsign)
-        {
-            GroundSupportGroup group;
-            bool mentioned;
-            bool ambiguous;
-            ResolveNamedGroup(text, out group, out mentioned, out ambiguous);
-            if (!mentioned)
-                return false;
-
-            if (ambiguous)
-            {
-                _sink.QueueVoiceResponse(RadioRole.Awacs, RadioEventType.VoiceCommandResponse,
-                    "awacs_ground_support_ambiguous", VoiceSlots(callsign), now);
-            }
-            else if (group == null)
-            {
-                _sink.QueueVoiceResponse(RadioRole.Awacs, RadioEventType.VoiceCommandResponse,
-                    "awacs_no_ground_support", VoiceSlots(callsign), now);
-            }
-            else
-            {
-                QueueVector(snapshot, group, callsign, now);
-            }
-
-            return true;
-        }
+{
+    ResolveNamedGroup(text, out var group, out bool mentioned, out bool ambiguous);
+    if (!mentioned) return false;
+    if (group != null && !ambiguous) QueueVector(snapshot, group, callsign, now);
+    else SupportVectorUnavailable(callsign, now, ambiguous ? "awacs_ground_support_ambiguous" : "awacs_no_ground_support");
+    return true;
+}
 
         public void RespondVector(Snapshot snapshot, string text, float now, string callsign)
-        {
-            if (TryRespondNamedVector(snapshot, text, now, callsign))
-                return;
-
-            GroundSupportGroup group = null;
-            if (VoiceIntentParser.ContainsSpokenCallsign(text, "secondary"))
-            {
-                if (IsAvailableGroup(_activeGroup))
-                    group = _activeGroup;
-            }
-            else if (VoiceIntentParser.ContainsSpokenCallsign(text, "last support request"))
-            {
-                // "last support request" means the group whose hail most recently reached the
-                // radio queue, whether it is still pending or has already been accepted.
-                group = MostRecentRequest();
-            }
-            else
-            {
-                _sink.QueueVoiceResponse(RadioRole.Awacs, RadioEventType.VoiceCommandResponse,
-                    "awacs_ground_support_reference_required", VoiceSlots(callsign), now);
-                return;
-            }
-
-            if (group != null)
-            {
-                QueueVector(snapshot, group, callsign, now);
-            }
-            else
-            {
-                _sink.QueueVoiceResponse(RadioRole.Awacs, RadioEventType.VoiceCommandResponse,
-                    "awacs_no_ground_support", VoiceSlots(callsign), now);
-            }
-        }
+{
+    if (TryRespondNamedVector(snapshot, text, now, callsign)) return;
+    bool secondary = VoiceIntentParser.ContainsSpokenCallsign(text, "secondary");
+    bool recent = VoiceIntentParser.ContainsSpokenCallsign(text, "last support request");
+    if (!secondary && !recent) { SupportVectorUnavailable(callsign, now, "awacs_ground_support_reference_required"); return; }
+    var destination = secondary ? (IsAvailableGroup(_activeGroup) ? _activeGroup : null) : MostRecentRequest();
+    if (destination == null) SupportVectorUnavailable(callsign, now, "awacs_no_ground_support");
+    else QueueVector(snapshot, destination, callsign, now);
+}
 
         private void ResolveNamedGroup(string text, out GroundSupportGroup selected, out bool mentioned, out bool ambiguous)
+{
+    var full = _groups.FindAll(group => VoiceIntentParser.ContainsSpokenCallsign(text, "to " + group.Callsign));
+    mentioned = full.Count != 0;
+    var matches = full.FindAll(IsAvailableGroup);
+    if (!mentioned)
+    {
+        var stems = new HashSet<string>(GroundSupportCallsigns);
+        foreach (var group in _groups) stems.Add(CallsignStem(group.Callsign));
+        foreach (string stem in stems)
         {
-            selected = null;
-            mentioned = false;
-            ambiguous = false;
-
-            // Prefer a full numbered reference. Requiring "to" prevents a player callsign such
-            // as Ranger 1-1 from being mistaken for the destination of an ordinary vector call.
-            for (int i = 0; i < _groups.Count; i++)
-            {
-                GroundSupportGroup candidate = _groups[i];
-                if (!VoiceIntentParser.ContainsSpokenCallsign(text, "to " + candidate.Callsign))
-                    continue;
-
-                mentioned = true;
-                if (IsAvailableGroup(candidate))
-                    selected = candidate;
-                return;
-            }
-
-            int matches = 0;
-            for (int stemIndex = 0; stemIndex < GroundSupportCallsigns.Length; stemIndex++)
-            {
-                string stem = GroundSupportCallsigns[stemIndex];
-                if (!VoiceIntentParser.ContainsSpokenCallsign(text, "to " + stem))
-                    continue;
-
-                mentioned = true;
-                for (int i = 0; i < _groups.Count; i++)
-                {
-                    GroundSupportGroup candidate = _groups[i];
-                    if (!IsAvailableGroup(candidate) ||
-                        CallsignStem(candidate.Callsign) != stem)
-                    {
-                        continue;
-                    }
-
-                    selected = candidate;
-                    matches++;
-                }
-            }
-
-            if (matches > 1)
-            {
-                selected = null;
-                ambiguous = true;
-            }
+            if (stem.Length == 0 || !VoiceIntentParser.ContainsSpokenCallsign(text, "to " + stem)) continue;
+            mentioned = true;
+            matches.AddRange(_groups.FindAll(group => IsAvailableGroup(group) && CallsignStem(group.Callsign) == stem));
         }
+    }
+    ambiguous = matches.Count > 1;
+    selected = matches.Count == 1 ? matches[0] : null;
+}
 
         private GroundSupportGroup MostRecentRequest()
-        {
-            GroundSupportGroup newest = null;
-            float newestHail = float.NegativeInfinity;
-            for (int i = 0; i < _groups.Count; i++)
-            {
-                GroundSupportGroup candidate = _groups[i];
-                if (!IsAvailableGroup(candidate) || candidate.LastHailAt < newestHail)
-                    continue;
-
-                newest = candidate;
-                newestHail = candidate.LastHailAt;
-            }
-
-            return newest;
-        }
+{
+    GroundSupportGroup result = null;
+    foreach (var group in _groups)
+        if (IsAvailableGroup(group) && (result == null || group.LastHailAt >= result.LastHailAt)) result = group;
+    return result;
+}
 
         private static bool IsAvailableGroup(GroundSupportGroup group)
         {
@@ -1229,13 +813,7 @@ namespace RadioChatter.Comms
                 "awacs", _config.AwacsCallsign.Value);
         }
 
-        private static Dictionary<string, string> Slots(params string[] pairs)
-        {
-            Dictionary<string, string> slots = new Dictionary<string, string>();
-            for (int i = 0; i + 1 < pairs.Length; i += 2)
-                slots[pairs[i]] = pairs[i + 1];
-            return slots;
-        }
+        private static Dictionary<string,string> Slots(params string[] pairs) => RadioSlots.Create(pairs);
     }
 }
 

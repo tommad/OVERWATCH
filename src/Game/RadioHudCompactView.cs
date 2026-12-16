@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using RadioChatter.Comms;
+using Overwatch.Comms;
 using UnityEngine;
-namespace RadioChatter.Game {
+namespace Overwatch.Game {
  internal static class RadioHudCompactView {
   internal sealed class Chip {internal string Text;internal bool Selected,Receiving,Enabled;}
   internal sealed class View {

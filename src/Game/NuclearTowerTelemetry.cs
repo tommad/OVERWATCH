@@ -1,5 +1,5 @@
-using System;using System.Reflection;using HarmonyLib;using RadioChatter.Comms;
-namespace RadioChatter.Game {
+using System;using System.Reflection;using HarmonyLib;using Overwatch.Comms;
+namespace Overwatch.Game {
  internal static class NuclearTowerTelemetry {
   internal static readonly NuclearTowerEvidence Evidence=new NuclearTowerEvidence();static readonly FieldInfo Info=AccessTools.Field(typeof(Missile),"info");
   internal static bool Nuclear(Missile missile)=>missile!=null&&(Info?.GetValue(missile) as WeaponInfo)?.nuclear==true;

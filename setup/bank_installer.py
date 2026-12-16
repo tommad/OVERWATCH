@@ -117,24 +117,45 @@ def atomic_json(path,value):
    time.sleep(.025)
 
 class Installer:
- def __init__(self,root,*,loopback=False,progress=None,cancel=None,free_space=None):
+ def __init__(self,root,*,loopback=False,progress=None,cancel=None,free_space=None,bundle=None):
   self.root=filesystem_root(root);no_links(self.root)
   if self.root.exists() and any(self.root.iterdir()) and not (self.root/'.overwatch-data-root').is_file():raise InstallError('Refusing an unrelated existing directory')
   self.root.mkdir(parents=True,exist_ok=True)
   (self.root/'.overwatch-data-root').touch(exist_ok=True)
   self.loopback=loopback;self.progress=progress or (lambda x:None);self.cancel=cancel or (lambda:False)
   self.free_space=free_space or (lambda p:shutil.disk_usage(p).free)
+  self.bundle=Path(bundle).absolute() if bundle else None
   self.http=urllib.request.build_opener(urllib.request.ProxyHandler({}),Redirect(loopback))
  def check(self):
   if self.cancel():raise Cancelled('Installation paused; verified downloads are retained')
  def emit(self,phase,done,total):self.progress(dict(phase=phase,completed=done,total=total))
+ def bundled_asset(self,url):
+  if not url.startswith('bundle:'):return None
+  name=url[len('bundle:'):]
+  if self.bundle is None or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',name):
+   raise InstallError('Invalid bundled setup asset')
+  asset=self.bundle/name
+  no_links(asset)
+  if not asset.is_file():raise InstallError('Bundled setup asset is missing: '+name)
+  return asset
  def manifest(self,url,expected):
   if not valid_hash(expected):raise InstallError('Trusted manifest digest required')
-  url_ok(url,self.loopback)
-  with self.http.open(url,timeout=30) as r:data=r.read(32*1024**2+1)
+  asset=self.bundled_asset(url)
+  if asset is not None:
+   with asset.open('rb') as r:data=r.read(32*1024**2+1)
+  else:
+   url_ok(url,self.loopback)
+   with self.http.open(url,timeout=30) as r:data=r.read(32*1024**2+1)
   if len(data)>32*1024**2 or hashlib.sha256(data).hexdigest()!=expected:raise InstallError('Manifest failed verification')
   m=decode_manifest(data);validate(m);self.manifest_bytes=data;return m
  def part(self,p,index,cache):
+  asset=self.bundled_asset(p['url'])
+  if asset is not None:
+   if p.get('source_offset',0) or p.get('source_bytes',p['bytes'])!=p['bytes']:
+    raise InstallError('Bundled archives must contain exactly one complete part')
+   if asset.stat().st_size!=p['bytes'] or digest(asset,self.cancel)!=p['sha256']:
+    raise InstallError('Bundled archive failed verification')
+   return asset
   url_ok(p['url'],self.loopback)
   path=cache/(p['sha256']+'.part');no_links(path)
   if path.is_file() and path.stat().st_size==p['bytes'] and digest(path,self.cancel)==p['sha256']:return path
@@ -175,6 +196,8 @@ class Installer:
    lock.seek(0);lock.write(b'0');lock.flush();lock.seek(0)
    try:msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
    except OSError:raise InstallError('Another OVERWATCH setup is using this data folder')
+   from activation_recovery import recover
+   recover(self.root,no_links=no_links,ready=ready,atomic_json=atomic_json,error=InstallError)
    m=self.manifest(url,expected)
    if m['schema']==2:return self.install_grouped(m,expected)
    cache=self.root/'downloads';cache.mkdir(exist_ok=True);no_links(cache)
@@ -234,15 +257,23 @@ class Installer:
    (stage/'bank.manifest.json').write_bytes(self.manifest_bytes)
    atomic_json(stage/'bank.ready.json',marker)
    if final.exists():
-    # Reuse only an already verified same-identity bank; never delete a live bank.
-    if json.loads((final/'bank.ready.json').read_text())!=marker:raise InstallError('Different bank already occupies this version')
-    # An existing directory is not proof of intact content. Reverify before reuse.
-    for f in m['files']:
-     self.check();p=final.joinpath(*relative(f['path']).parts);no_links(p)
-     if not p.is_file() or p.stat().st_size!=f['bytes'] or digest(p)!=f['sha256']:raise InstallError('Existing bank is damaged; choose a new data folder or restore its missing files')
+    try:previous_marker=json.loads((final/'bank.ready.json').read_text())
+    except (OSError,ValueError):previous_marker=None
+    if previous_marker is not None and previous_marker!=marker:raise InstallError('Different bank already occupies this version')
+    # The trusted manifest and fully verified stage authorize repair of this
+    # exact version. Never delete the old bank during activation.
+    previous=self.root/('previous-'+m['bank_id']+'-'+uuid.uuid4().hex[:8]);no_links(previous)
+    atomic_json(self.root/'activation.json',dict(bank_id=m['bank_id'],manifest_sha256=expected,previous=previous.name))
+    os.replace(final,previous)
+    try:os.replace(stage,final)
+    except Exception:
+     if not final.exists():os.replace(previous,final)
+     raise
    else:os.replace(stage,final)
    self.check();atomic_json(self.root/'active.json',marker)
-   for p in parts:p.unlink(missing_ok=True) # Release temporary download space only after activation.
+   (self.root/'activation.json').unlink(missing_ok=True)
+   for p in parts:
+    if p.parent==cache or p==self.root/'archive-tail.bin':p.unlink(missing_ok=True)
    self.emit('ready',1,1);return final
   finally:
    lock.close() # OS locking releases automatically, including after a crash.
@@ -327,10 +358,10 @@ class Installer:
    def progress(e):
     if e['phase']=='download':report('download',done_download+e['completed'],total_download,70*(done_download+e['completed'])/total_download+29*len(have)/len(m['files']),'Downloading radio files')
     elif e['phase']=='extract':report('extract',e['completed'],e['total'],70*(done_download+package['download_bytes'])/total_download+29*(len(have)+e['completed']*sum(f['path'] not in have for f in wanted)/max(1,len(wanted)))/len(m['files']),'Preparing radio files')
-   child=Installer(package_root,loopback=self.loopback,progress=progress,cancel=self.cancel,free_space=self.free_space)
+   child=Installer(package_root,loopback=self.loopback,progress=progress,cancel=self.cancel,free_space=self.free_space,bundle=self.bundle)
    cm=child.manifest(package['manifest_url'],package['manifest_sha256'])
    def identities(files):return {(f['path'],f['bytes'],f['sha256']) for f in files}
-   if cm['schema']!=1 or cm['bank_id']!=package['bank_id'] or identities(cm['files'])!=identities(wanted) or sum(p['bytes'] for p in cm['parts'])!=package['download_bytes']:raise InstallError('Component does not match the trusted bank manifest')
+   if cm['schema']!=1 or cm['bank_id']!=package['bank_id'] or not identities(wanted)<=identities(cm['files']) or sum(p['bytes'] for p in cm['parts'])!=package['download_bytes']:raise InstallError('Component does not match the trusted bank manifest')
    source=package_root/cm['bank_id'];no_links(source)
    # A prior interrupted merge may already have moved some child files into
    # parent staging. Verify that union before deciding a network retry is needed.
@@ -367,7 +398,9 @@ class Installer:
   except Exception:
    if previous is not None and not final.exists():os.replace(previous,final)
    raise
-  atomic_json(self.root/'active.json',marker);self.emit('ready',1,1);return final
+  atomic_json(self.root/'active.json',marker)
+  (self.root/'activation.json').unlink(missing_ok=True)
+  self.emit('ready',1,1);return final
 
 
 class MultipartStream(io.RawIOBase):
@@ -394,7 +427,7 @@ class MultipartStream(io.RawIOBase):
    blocks.append(b);self.position+=n;left-=n
   return b''.join(blocks)
 
-def ready(root,bank_id,expected):
+def ready(root,bank_id,expected,*,all_sizes=False):
  root=filesystem_root(root);no_links(root);bank=root/bank_id;no_links(bank)
  path=bank/'bank.manifest.json'
  if not path.is_file() or digest(path)!=expected:return False
@@ -402,6 +435,10 @@ def ready(root,bank_id,expected):
  marker=json.loads((bank/'bank.ready.json').read_bytes())
  if marker!={'bank_id':bank_id,'manifest_sha256':expected,'files':len(m['files'])}:return False
  files={f['path']:f for f in m['files']}
+ if all_sizes:
+  for name,f in files.items():
+   p=bank.joinpath(*relative(name).parts);no_links(p)
+   if not p.is_file() or p.stat().st_size!=f['bytes']:return False
  required=m.get('startup_files',[])
  if not required:raise InstallError('Startup verification list is missing')
  for name in required:

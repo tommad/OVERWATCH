@@ -1,10 +1,10 @@
 using System;
 using System.Linq;
-using RadioChatter.Comms;
-using RadioChatter.Game;
+using Overwatch.Comms;
+using Overwatch.Game;
 using UnityEngine;
 
-namespace RadioChatter.Audio {
+namespace Overwatch.Audio {
  internal sealed class SubtitleOverlay {
   internal readonly RadioCaptionModel Model=new RadioCaptionModel();
   readonly RadioCaptionCanvas _canvas=new RadioCaptionCanvas();
@@ -73,6 +73,6 @@ namespace RadioChatter.Audio {
    _body.fontSize=Math.Max(14,Mathf.RoundToInt(20*Mathf.Clamp(Screen.height/1080f,.85f,1.45f)*scale));_header.fontSize=Math.Max(11,Mathf.RoundToInt(_body.fontSize*.67f));
   }
   static void Fill(Rect rect,Color color){var old=GUI.color;GUI.color=color;GUI.DrawTexture(rect,Texture2D.whiteTexture);GUI.color=old;}
-  public static string PrefixForRole(RadioRole role)=>role==RadioRole.Tower?"[TWR]":role==RadioRole.Awacs?"[AWACS]":role==RadioRole.Player?"[PILOT]":role==RadioRole.PlayerTower?"[PLAYER-TWR]":role==RadioRole.PlayerFlight?"[PLAYER-FLIGHT]":role==RadioRole.PlayerAwacs?"[PLAYER-AWACS]":role==RadioRole.Game?"[COMMS]":"[RadioChatter]";
+  public static string PrefixForRole(RadioRole role)=>role==RadioRole.Tower?"[TWR]":role==RadioRole.Awacs?"[AWACS]":role==RadioRole.Player?"[PILOT]":role==RadioRole.PlayerTower?"[PLAYER-TWR]":role==RadioRole.PlayerFlight?"[PLAYER-FLIGHT]":role==RadioRole.PlayerAwacs?"[PLAYER-AWACS]":role==RadioRole.Game?"[COMMS]":"[Overwatch]";
  }
 }

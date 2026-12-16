@@ -1,5 +1,5 @@
-using System;using System.IO;using System.Linq;using System.Collections.Generic;using System.Collections.Concurrent;using Mirage;using UnityEngine;using RadioChatter.Audio;using RadioChatter.Speech;using RadioChatter.Game;
-namespace RadioChatter.Comms {
+using System;using System.IO;using System.Linq;using System.Collections.Generic;using System.Collections.Concurrent;using Mirage;using UnityEngine;using Overwatch.Audio;using Overwatch.Speech;using Overwatch.Game;
+namespace Overwatch.Comms {
  internal sealed class MpScheduledCall {
   internal uint Id,Subject;internal MpStationReply Reply;internal byte Flags,EndReason;internal bool Addressed,Fallback,Preparing,ReadySent,Played,Ended,Heard,OriginFinished,Destroyed,CompleteReception,Interrupted;
   internal double Offered,Start,End,NextAttempt,AudioReadyAt;internal ClipData Audio;internal GroundSpeechReceipt Original,Receipt;
@@ -61,6 +61,7 @@ namespace RadioChatter.Comms {
    receipt.SharedRadioId=call.Id;receipt.SubjectId=call.Subject;receipt.Observer=call.Reply.Origin!=LocalId;receipt.Memory=null;receipt.OnFinished=()=>{if(call.CompleteReception)TimelineHeardLocal(call);};
    receipt.SpeakerStation=call.Reply.Station;
    if(call.Reply.Role==RadioRole.Tower)receipt.SharedSpeaker=original?.SharedSpeaker??RadioCaptionIdentity.Tower(call.Reply.Type,call.Reply.Text,call.Reply.Station);
+   if(call.Reply.Type==RadioEventType.EasterEggLossBurst||call.Reply.Type==RadioEventType.EasterEggFinalCall)receipt.SharedSpeaker=call.Reply.Station;
    receipt.FinishOnCancel=(call.Flags&1)!=0;receipt.SilentOnDestroyed=(call.Flags&2)!=0;receipt.RequestOffer=false;
    receipt.Valid=()=>!call.Ended&&(original?.Valid==null||original.Valid());receipt.CompletionValid=()=>!call.Ended;
    receipt.ConfirmedDestroyed=()=>call.Destroyed;call.Receipt=receipt;
@@ -120,9 +121,12 @@ namespace RadioChatter.Comms {
    if(Host){
     foreach(RadioNet net in new[]{RadioNet.Command,RadioNet.Tactical,RadioNet.Air,RadioNet.Tower}){
      foreach(string station in net==RadioNet.Tower?Timeline.Values.Where(x=>!x.Ended&&x.Net==net).Select(x=>x.Reply.Station??"").Distinct(StringComparer.OrdinalIgnoreCase).ToArray():new string[]{null}){
-     if(!TimelineFloor.Free(net,now,station))continue;
+     if(!TimelineFloor.Free(net,now,station)){
+      if(net==RadioNet.Command&&!Voice.Speaking(net))MakeRoomForCameoPriority(now);
+      continue;
+     }
      var call=SharedRadioSchedulePolicy.Next(Timeline.Values,net,now,c=>Peers.Keys.All(peer=>c.Ready.Contains(peer)),station);
-     if(call==null)continue;
+     if(call==null||EasterConversation.PreemptsRoutine(call.Reply.Type)&&Voice.Speaking(net))continue;
      double duration=call.Audio.Samples.Length/(double)call.Audio.SampleRate;call.Start=TimelineFloor.Reserve(net,now,duration,station);if(call.Start<0){EndTimeline(call,0);continue;}call.End=call.Start+duration;
      foreach(var peer in Peers.Keys.ToArray())Send(peer,MpKind.TimelineStart,w=>{w.Write(call.Id);w.Write(call.Start);w.Write(call.End);});
      _log?.LogInfo("MP radio scheduled: id="+call.Id+" net="+net+" station="+station+" start="+call.Start.ToString("F3")+" duration="+duration.ToString("F3"));
@@ -140,11 +144,21 @@ namespace RadioChatter.Comms {
    }
    PumpGeneratedAudio();
   }
+  static void MakeRoomForCameoPriority(double now){
+   var opening=Timeline.Values.Where(x=>!x.Ended&&x.Net==RadioNet.Command&&x.Start==0&&x.Reply.Priority>=4)
+       .OrderBy(x=>x.Offered).FirstOrDefault();
+   if(opening==null||!EasterConversation.PreemptsRoutine(opening.Reply.Type)||opening.Audio==null
+       ||!(Peers.Keys.All(peer=>opening.Ready.Contains(peer))||now-opening.AudioReadyAt>=2.5))return;
+   var speaking=Timeline.Values.FirstOrDefault(x=>!x.Ended&&x.Net==RadioNet.Command&&x.Start>0&&x.End>now);
+   if(speaking!=null&&!speaking.Addressed&&EasterConversation.IntroCanInterrupt(speaking.Reply.Role,speaking.Reply.Type,speaking.Reply.Priority))
+       EndTimeline(speaking,0);
+  }
+
   static bool TimelineAudible(MpScheduledCall call){
    if(call.Addressed&&call.Reply.Origin==LocalId)return true;
    return RadioNetPanel.CanReceive(call.Reply.Role,call.Reply.Type,call.Reply.Priority)&&(call.Net!=RadioNet.Tower||TowerControlWorld.CanHear(call.Reply.Station,call.Reply.Type));
   }
-  static void TimelineHeardLocal(MpScheduledCall call){if(call.Heard)return;call.Heard=true;if(call.Reply.Origin==LocalId)FinishTimelineOrigin(call);if(!Host)SendHost(MpKind.TimelineHeard,w=>w.Write(call.Id));else if(SharedRadioSchedulePolicy.CanAcknowledge(call,LocalId))FinishTimelineOrigin(call);}
+  static void TimelineHeardLocal(MpScheduledCall call){if(call.Heard)return;call.Heard=true;_output?.SharedSpeechHeard(call.Reply);if(call.Reply.Origin==LocalId)FinishTimelineOrigin(call);if(!Host)SendHost(MpKind.TimelineHeard,w=>w.Write(call.Id));else if(SharedRadioSchedulePolicy.CanAcknowledge(call,LocalId))FinishTimelineOrigin(call);}
   static bool CanCancelScheduled(MpScheduledCall call,bool force)=>force||call.Start<=0||!(call.Receipt.FinishOnCancel||call.Reply.Role==RadioRole.Awacs||RadioSpeechPriority.FinishOnCancel(call.Reply.Type)||call.Original?.RequestOffer==true&&Assigned(call.Subject)&&!(call.Original.ConfirmedDestroyed?.Invoke()??false));
   internal static void CancelScheduledType(RadioEventType type,bool force){if(!Active)return;foreach(var call in Timeline.Values.Where(x=>x.Reply.Type==type&&x.Reply.Origin==LocalId&&CanCancelScheduled(x,force)).ToArray()){if(Host)EndTimeline(call,0);else SendHost(MpKind.TimelineEnd,w=>{w.Write(call.Id);w.Write((byte)0);});}}
   static void FinishTimelineOrigin(MpScheduledCall call){if(call.OriginFinished)return;call.OriginFinished=true;if(call.Original!=null)GroundSpeechPlayback.Finished(call.Original);call.Gate?.Complete();}

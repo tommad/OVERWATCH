@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 using System.IO;
 using System.Threading;
 using BepInEx.Logging;
-namespace RadioChatter {
+namespace Overwatch {
  // Keep OVERWATCH evidence out of other mods' log floods. The game thread only
  // enqueues bounded text; a background timer writes and rotates the files.
  internal sealed class RadioSessionLog : ILogListener {
@@ -22,7 +22,7 @@ namespace RadioChatter {
    _writer.WriteLine("OVERWATCH session log | runtime "+Plugin.Version+" | UTC "+DateTime.UtcNow.ToString("o"));_writer.Flush();
   }
   public void LogEvent(object sender,LogEventArgs e){
-   if(Volatile.Read(ref _disposed)!=0||e?.Source?.SourceName!="RadioChatter")return;
+   if(Volatile.Read(ref _disposed)!=0||e?.Source?.SourceName!="Overwatch")return;
    if(Interlocked.Increment(ref _count)>2048){Interlocked.Decrement(ref _count);return;}
    string value=Convert.ToString(e.Data)??"";if(value.Length>4096)value=value.Substring(0,4096);
    _pending.Enqueue(DateTime.UtcNow.ToString("o")+" ["+e.Level+"] "+value);

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.UI;
-namespace RadioChatter.Game
+namespace Overwatch.Game
 {
     internal static class GroundSupportMapHighlight
     {
@@ -55,7 +55,7 @@ namespace RadioChatter.Game
             { if (_circle != null) _circle.SetActive(false); return; }
             if (_circle == null)
             {
-                _circle = new GameObject("RadioChatter support circle", typeof(RectTransform), typeof(CanvasRenderer), typeof(SupportCircleGraphic));
+                _circle = new GameObject("Overwatch support circle", typeof(RectTransform), typeof(CanvasRenderer), typeof(SupportCircleGraphic));
                 _circle.layer = icon.gameObject.layer;
                 _circle.GetComponent<SupportCircleGraphic>().raycastTarget = false;
                 var rect = (RectTransform)_circle.transform;

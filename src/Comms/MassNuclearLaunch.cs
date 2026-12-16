@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-namespace RadioChatter.Comms {
+namespace Overwatch.Comms {
  // Only native, ammunition-confirmed hostile nuclear missile releases may enter here.
  internal sealed class MassNuclearLaunch {
   sealed class Launch {internal long Id;internal uint Launcher;internal float Time;internal string Target;}

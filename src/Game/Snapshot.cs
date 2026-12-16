@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace RadioChatter.Game
+namespace Overwatch.Game
 {
     /// <summary>Absolute world position (floating-origin safe). Mirrors the game's GlobalPosition
     /// without leaking the game type outside the adapter.</summary>
@@ -12,24 +12,18 @@ namespace RadioChatter.Game
 
         public GPos(float x, float y, float z) { this.x = x; this.y = y; this.z = z; }
 
-        public static float Distance(in GPos a, in GPos b)
-        {
-            float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
-            return Mathf.Sqrt(dx * dx + dy * dy + dz * dz);
-        }
+        public static float Distance(in GPos a,in GPos b) => Length(a,b,true);
 
-        public static float Distance2D(in GPos a, in GPos b)
+        public static float Distance2D(in GPos a,in GPos b) => Length(a,b,false);
+
+        static float Length(GPos origin,GPos destination,bool vertical)
         {
-            float dx = a.x - b.x, dz = a.z - b.z;
-            return Mathf.Sqrt(dx * dx + dz * dz);
+            double east=(double)destination.x-origin.x,north=(double)destination.z-origin.z,height=vertical?(double)destination.y-origin.y:0;
+            return (float)Math.Sqrt(east*east+north*north+height*height);
         }
 
         /// <summary>Compass bearing (deg, 0..360, 0 = +Z/north) from a to b.</summary>
-        public static float Bearing(in GPos a, in GPos b)
-        {
-            float deg = Mathf.Atan2(b.x - a.x, b.z - a.z) * Mathf.Rad2Deg;
-            return deg < 0f ? deg + 360f : deg;
-        }
+        public static float Bearing(in GPos a,in GPos b) => (float)((Math.Atan2((double)b.x-a.x,(double)b.z-a.z)*180/Math.PI+360)%360);
     }
 
     public enum UnitsSystem { Metric, Imperial }
@@ -155,6 +149,8 @@ namespace RadioChatter.Game
         public bool IsFriendly;
         public bool IsPlayer;
         public bool Grounded;
+        public bool PilotEjected;
+        public bool CameoAirborne, CameoFallingOnFire;
     }
 
     /// <summary>Per-tick view of game state. One instance is reused (main thread only);

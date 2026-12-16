@@ -1,7 +1,7 @@
 using System.Collections.Generic;
-using RadioChatter.Game;
+using Overwatch.Game;
 
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
     // RadioRole / RadioEventType live in RadioTypes.cs so Unity-free code can use them.
 
@@ -19,6 +19,9 @@ namespace RadioChatter.Comms
         public int PlayerAircraftInstanceId;
         public int SourceMissionInstanceId,SourceFactionInstanceId;
         public RadioNet SourceRadioNet;
+        public string SourceStation;
+        public float SourceCapturedAt;
+        public uint SourceSelectedContact;
         public GPos Position;
         public float BearingDeg;
         public float DistanceM;
@@ -66,32 +69,15 @@ namespace RadioChatter.Comms
 
     internal static class RadioEventBus
     {
-        private static readonly object Gate = new object();
-        private static readonly Queue<RadioEvent> Events = new Queue<RadioEvent>(32);
-
-        public static void Enqueue(RadioEvent evt)
+        static readonly BoundedInbox<RadioEvent> inbox=new BoundedInbox<RadioEvent>(4096);
+        static readonly BoundedInbox<RadioEvent> urgent=new BoundedInbox<RadioEvent>(1024);
+        public static void Enqueue(RadioEvent fact)
         {
-            lock (Gate)
-            {
-                Events.Enqueue(evt);
-            }
+            if(Plugin.Cfg?.Enabled.Value!=true)return;
+            bool critical=fact.Type==RadioEventType.PlayerVoiceCommand||fact.Type==RadioEventType.TowerReadbackRequired||fact.Type==RadioEventType.PlayerAircraftChanged||fact.Type==RadioEventType.PlayerAircraftDestroyed||fact.Type==RadioEventType.CriticalThreat||fact.Type==RadioEventType.MissileThreat||fact.Type==RadioEventType.CommandAuthorization;
+            if(critical)urgent.Push(fact);else inbox.Push(fact);
         }
-
-        public static void Drain(List<RadioEvent> target)
-        {
-            lock (Gate)
-            {
-                while (Events.Count > 0)
-                    target.Add(Events.Dequeue());
-            }
-        }
-
-        public static void Clear()
-        {
-            lock (Gate)
-            {
-                Events.Clear();
-            }
-        }
+        public static void Drain(List<RadioEvent> destination){urgent.Drain(destination,256);inbox.Drain(destination,512);}
+        public static void Clear(){urgent.Clear();inbox.Clear();}
     }
 }

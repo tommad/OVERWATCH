@@ -1,24 +1,26 @@
 # Release status & playtest checklist
 
-[Manual](README.md) · [Download OVERWATCH v1.00](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.0.4) · [What’s next](ROADMAP.md)
+[Manual](README.md) · [Download OVERWATCH 1.10](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.1.0) · [What’s next](ROADMAP.md)
 
 ## Current release
 
-**OVERWATCH v1.00** includes team voice on both factions, cameo final calls, the recording bank and offline CPU speech recognition. [Release and matching source](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.0.4)
+**Overwatch | Dynamic Radio Network 1.10** includes the updated recorded cast, the tower-strike fix, team voice on both factions, and offline CPU speech recognition. [Release and matching source](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.1.0)
 
-## 1.10 candidate
+## 1.10 verification
 
-**OVERWATCH 1.10 (build 1.1.0)** is a local playtest candidate. The public download remains v1.00.
-
-| Area | Candidate status |
+| Area | Verification |
 | --- | --- |
 | Recorded cast | 4,844 replacement recordings verified. The bank contains 164,984 spoken dialogue entries, 114,047 distinct normalized wordings and 35,464 unique speech clips. |
 | Gameplay | Offline CPU recognition, radio controls, tasking and multiplayer radio remain part of the build. The assigned cast is standard. |
-| Package verification | A fresh manual extraction passed the recording-bank readiness check. Automated production playback checks covered 39,288 cases. |
-| Tower strike audio | A separate local hotfix passed automated playback checks. Confirm the interrupted transmission and explosion timing in-game before shipping it with the full build. |
-| Live playtest | Headset use, matched-build co-op and the latest candidate's optional NVIDIA setup still need verification. |
+| Package verification | The merged ZIP passed per-file bank verification, and the source passed all 13 automated suites. The pre-merge recording-bank playback pass covered 39,288 cases. |
+| Tower strike audio | The full ZIP contains all 10 strike audio changes and the controller interruption fix. Automated playback checks passed. Live strike timing remains to be tested. |
+| Live playtest | Headset use, matched-build co-op and in-game testing of the optional NVIDIA setup still need verification. |
 
-## v1.00 verification
+## Previous release
+
+[v1.00 release and source](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.0.4)
+
+### v1.00 verification
 
 - **Package and source:** Verified the Full archive, including 39,412 entries carried forward byte-for-byte, and rebuilt the DLLs from the downloadable source. The rebuilt assemblies matched the packaged code apart from build timestamps and module IDs.
 - **New gameplay checks:** 24 simulated team-radio checks and 39 cameo lifecycle, recorded-audio and Command-routing checks passed.
@@ -49,7 +51,7 @@
 
 - [ ] Hear the callsign and report in the same voice on air and ground calls.
 - [ ] On the Maris Tower outage exchange, check that Overwatch announces the fallback and Tower retains its own warnings.
-- [ ] In a build with the strike hotfix, check both conventional and nuclear events. Listen for the explosion interrupting the transmission and the caption ending with it.
+- [ ] Check both conventional and nuclear events. Listen for the explosion interrupting the transmission and the caption ending with it.
 
 ### 4. NOVR HUD and prompts
 

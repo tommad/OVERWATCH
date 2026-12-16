@@ -1,4 +1,4 @@
-namespace RadioChatter.Game
+namespace Overwatch.Game
 {
     internal interface IGameAdapter
     {

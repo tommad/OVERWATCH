@@ -1,14 +1,23 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
-using RadioChatter.Game;
+using Overwatch.Game;
 
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
     // Local microphone identity comes from the session, never from a guessed word such as Moving.
     // Context is bounded to one aircraft, one selected net and a short exchange.
     internal sealed class RadioConversation
     {
+        internal static bool QuestionOrReport(string text)
+        {
+            return Regex.IsMatch(text,@"\b(does|did|who|what|why|when|where|whether|heard|reported|reporting|spotted|detected|asking|asks|said|says|needs|wants|requests|requested)\b")||
+                Regex.IsMatch(text,@"\bhow (do|does|did|would|should|can|could)\b")||
+                Regex.IsMatch(text,@"\b(is|are|was|were|has|have|will|would|should) (there|any|anyone|anybody|someone|somebody|the|a|an|that|this|it|he|she|they|you|we|i)\b")||
+                Regex.IsMatch(text,@"\b(is|are|was|were) [a-z]+ (?:\w+ )?(asking|requesting|inbound|available|needing)\b");
+        }
+        internal static bool Casual(string text){string n=Overwatch.Comms.SpeechText.Normalize(text);foreach(string phrase in new[]{"weather","forecast","how are you","how s it going","what s up","good morning","good evening","tell me a joke","go fuck yourself","fuck you"})if(Overwatch.Comms.SpeechText.IndexOfWord(n,phrase)>=0)return true;return false;}
+
         private VoiceStation _station;
         private int _aircraft;
         private RadioNet _net;

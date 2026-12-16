@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using BepInEx.Configuration;
 
-namespace RadioChatter.Game {
+namespace Overwatch.Game {
     internal sealed class RadioSetting {
         internal string Group,Label,Help; internal ConfigEntryBase Entry;
         internal float Min,Max; internal bool Binding,Percent;
@@ -46,8 +46,6 @@ namespace RadioChatter.Game {
             Add("Voice & controls","Command priority toggle",c.RadioMonitorCommandToggle,binding:true);
             Add("Voice & controls","Show recognized speech",c.VoiceShowRecognizedText);
             Add("Voice & controls","Require Tower readbacks",c.VoiceRequireTowerReadbacks);
-            Add("Voice & controls","Contextual command interpretation",c.LocalLlmEnabled,"Use the installed local interpreter for unclear requests.");
-            Add("Voice & controls","Interpreter hardware",c.InterpreterHardware,"Auto protects lower-memory GPUs and supports AMD/Intel graphics through CPU inference. Applied to the owned interpreter after it restarts.");
             Add("HUD","Styled radio subtitles",c.StyledSubtitles,"Speaker callsigns, channel labels and separate yellow radio instructions.");
             Add("HUD","Headset radio surface",c.HeadsetRadioEnabled);
             Add("HUD","Headset radio scale",c.HeadsetRadioScale,"",.75f,1.5f);

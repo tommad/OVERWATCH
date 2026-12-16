@@ -1,116 +1,58 @@
 using System;
 
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
-    /// <summary>Game-agnostic weapon facts used to choose the pilot's radio brevity call.</summary>
     internal struct WeaponBrevityProfile
     {
-        public bool IsGun;
-        public bool IsBomb;
-        public bool IsGlideBomb;
-        public bool IsMissile;
-        public float AntiAirEffectiveness;
-        public float AntiSurfaceEffectiveness;
-        public float AntiRadarEffectiveness;
-        public float MinimumInfraredSignal;
-        public float MinimumRadarSignal;
-        public string WeaponName;
-        public string ShortName;
-        public string Description;
+        public string WeaponName, ShortName, Description;
+        public float MinimumRadarSignal, MinimumInfraredSignal;
+        public float AntiRadarEffectiveness, AntiSurfaceEffectiveness, AntiAirEffectiveness;
+        public bool IsMissile, IsGlideBomb, IsBomb, IsGun;
     }
 
-    /// <summary>Maps weapon characteristics to standard release calls without depending on
-    /// game assemblies, which keeps the classification rules independently testable.</summary>
     internal static class WeaponBrevityClassifier
     {
+        struct Decision
+        {
+            int priority;
+            internal string Call;
+            internal void Consider(bool applies, int rank, string words)
+            {
+                if (applies && rank > priority) { priority = rank; Call = words; }
+            }
+        }
+        // Decisions are ranked evidence. Concrete ordnance kinds beat generic
+        // descriptions; the game's Scythe and ARAD identities beat seeker hints.
+        static readonly string[] Gun = { "gun", "cannon", "gatling", "vulcan" };
+        static readonly string[] Bomb = { "bomb", "gbu", "jdam" };
+        static readonly string[] Aerial = { "air-to-air", "air to air", "aam", "sidewinder", "sparrow", "amraam", "interceptor" };
+        static readonly string[] Surface = { "air-to-ground", "air to ground", "agm", "maverick", "anti-ship", "antiship" };
+        static readonly string[] Heat = { "infrared", "heat", "ir ", " ir", "fox 2", "fox2", "sidewinder", "heater" };
+        static readonly string[] SemiActive = { "semi-active", "semiactive", "sarh", "sparrow", "aim-7", "fox 1", "fox1" };
+        static bool Has(string words, params string[] fragments)
+        {
+            for (int i = fragments.Length; i != 0;)
+                if (words.IndexOf(fragments[--i], StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            return false;
+        }
         public static string Classify(WeaponBrevityProfile weapon)
         {
-            string text = SearchText(weapon);
-
-            if (weapon.IsGun || ContainsAny(text, "gun", "guns", "cannon", "gatling", "vulcan"))
-                return "guns guns guns";
-
-            if (weapon.IsBomb || weapon.IsGlideBomb || ContainsAny(text, "bomb", "gbu", "jdam"))
-                return "pickle";
-
-            if (!weapon.IsMissile)
-                return null;
-
-            if (IsScytheAam(weapon, text))
-                return "fox three";
-
-            if (IsAntiRadar(weapon))
-                return "magnum";
-
-            if (IsAirToAir(weapon, text))
+            string identity = string.Concat(weapon.WeaponName, " ", weapon.ShortName);
+            string description = string.Concat(identity, " ", weapon.Description);
+            var decision = new Decision();
+            if (weapon.IsMissile)
             {
-                if (IsInfraredAam(weapon, text))
-                    return "fox two";
-
-                if (ContainsAny(text, "semi-active", "semiactive", "sarh", "sparrow", "aim-7", "fox 1", "fox1"))
-                    return "fox one";
-
-                return "fox three";
+                bool air = weapon.AntiAirEffectiveness > Math.Max(weapon.AntiSurfaceEffectiveness, weapon.AntiRadarEffectiveness) || Has(description, Aerial);
+                decision.Consider(weapon.AntiSurfaceEffectiveness > .01f || Has(description, Surface), 10, "rifle");
+                decision.Consider(air, 20, "fox three");
+                decision.Consider(air && Has(description, SemiActive), 30, "fox one");
+                decision.Consider(air && (weapon.MinimumInfraredSignal > weapon.MinimumRadarSignal || Has(description, Heat)), 40, "fox two");
+                decision.Consider(Has(identity, "arad"), 50, "magnum");
+                decision.Consider(Has(description, "scythe") && (weapon.AntiAirEffectiveness > .01f || Has(description, "aam", "air-to-air", "air to air")), 60, "fox three");
             }
-
-            if (IsAirToGround(weapon, text))
-                return "rifle";
-
-            return null;
-        }
-
-        private static bool IsAirToAir(WeaponBrevityProfile weapon, string text)
-        {
-            return weapon.AntiAirEffectiveness > Math.Max(
-                       weapon.AntiSurfaceEffectiveness, weapon.AntiRadarEffectiveness) ||
-                   ContainsAny(text, "air-to-air", "air to air", "aam", "sidewinder", "sparrow", "amraam", "interceptor");
-        }
-
-        private static bool IsScytheAam(WeaponBrevityProfile weapon, string text)
-        {
-            return text.IndexOf("scythe", StringComparison.OrdinalIgnoreCase) >= 0 &&
-                   (text.IndexOf("aam", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    text.IndexOf("air-to-air", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    text.IndexOf("air to air", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    weapon.AntiAirEffectiveness > 0.01f);
-        }
-
-        private static bool IsAirToGround(WeaponBrevityProfile weapon, string text)
-        {
-            return weapon.AntiSurfaceEffectiveness > 0.01f ||
-                   ContainsAny(text, "air-to-ground", "air to ground", "agm", "maverick", "anti-ship", "antiship");
-        }
-
-        private static bool IsAntiRadar(WeaponBrevityProfile weapon)
-        {
-            // The ARAD is the game's only anti-radiation missile that warrants "magnum".
-            // Match its name so generic anti-radar effectiveness does not misclassify weapons.
-            string name = (weapon.WeaponName ?? string.Empty) + " " + (weapon.ShortName ?? string.Empty);
-            return name.IndexOf("arad", StringComparison.OrdinalIgnoreCase) >= 0;
-        }
-
-        private static bool IsInfraredAam(WeaponBrevityProfile weapon, string text)
-        {
-            return weapon.MinimumInfraredSignal > weapon.MinimumRadarSignal ||
-                   ContainsAny(text, "infrared", "heat", "ir ", " ir", "fox 2", "fox2", "sidewinder", "heater");
-        }
-
-        private static string SearchText(WeaponBrevityProfile weapon)
-        {
-            return (weapon.WeaponName ?? string.Empty) + " " +
-                   (weapon.ShortName ?? string.Empty) + " " +
-                   (weapon.Description ?? string.Empty);
-        }
-
-        private static bool ContainsAny(string text, params string[] values)
-        {
-            for (int i = 0; i < values.Length; i++)
-            {
-                if (text.IndexOf(values[i], StringComparison.OrdinalIgnoreCase) >= 0)
-                    return true;
-            }
-
-            return false;
+            decision.Consider(weapon.IsBomb || weapon.IsGlideBomb || Has(description, Bomb), 80, "pickle");
+            decision.Consider(weapon.IsGun || Has(description, Gun), 90, "guns guns guns");
+            return decision.Call;
         }
     }
 }

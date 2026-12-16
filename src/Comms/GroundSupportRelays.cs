@@ -1,5 +1,5 @@
-using RadioChatter.Speech;
-namespace RadioChatter.Comms
+using Overwatch.Speech;
+namespace Overwatch.Comms
 {
     internal sealed class SupportRelayState
     {
@@ -50,7 +50,7 @@ namespace RadioChatter.Comms
         {
             float now=snapshot.Time;
             if(now<_nextCoordinationAt||now<_conversationQuietUntil||!_config.RecordedRadioEnabled.Value||!_config.VoicePoolEnabled.Value||
-                !_config.ElevenLabsPilotEnabled.Value||_sink.SuppressGroundSupportHails()||
+                _sink.SuppressGroundSupportHails()||
                 GroundSupportHailGate.ShouldHold(_sink.StableGrounded,snapshot.Player.Grounded,_sink.ShouldHoldStartupAwacs(now)))return;
             if((!_config.RadioNetsEnabled.Value||!_config.IndependentRadioNets.Value)&&(_output.HasAudioWork(RadioRole.Awacs)||_output.HasAudioWork(RadioRole.Game)))return;
             foreach(var group in _groups)

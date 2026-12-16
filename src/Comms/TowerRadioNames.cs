@@ -1,5 +1,5 @@
 using System;
-namespace RadioChatter.Comms {
+namespace Overwatch.Comms {
  internal static class TowerRadioNames {
   static readonly string[,] Names={
    {"Maris Airport","Maris Tower"},{"North Boscali Airbase","North Boscali Tower"},

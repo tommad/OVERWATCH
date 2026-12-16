@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
     // Remember completed transmissions, not canceled or merely queued requests.
     internal sealed class GroundHailHistory

@@ -1,5 +1,5 @@
 using System;using System.Reflection;using HarmonyLib;
-namespace RadioChatter.Game {
+namespace Overwatch.Game {
  internal static class VwsMapObservationPolicy {
   internal static bool Ready(bool unitPresent,bool playerPresent)=>unitPresent&&playerPresent;
  }

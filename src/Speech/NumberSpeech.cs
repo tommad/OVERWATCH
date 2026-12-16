@@ -1,86 +1,49 @@
 using System;
-using UnityEngine;
+using System.Collections.Generic;
+using System.Globalization;
 
-namespace RadioChatter.Speech
+namespace Overwatch.Speech
 {
     internal static class NumberSpeech
     {
-        private static readonly string[] DigitWords =
-        {
-            "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "niner"
-        };
+        internal static readonly string[] RadioDigits = "zero one two three four five six seven eight niner".Split(' ');
+        static readonly string[] Small = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".Split(' ');
+        static readonly string[] Decades = "zero ten twenty thirty forty fifty sixty seventy eighty ninety".Split(' ');
 
-        private static readonly string[] Ones =
-        {
-            "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
-            "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
-            "seventeen", "eighteen", "nineteen"
-        };
-
-        private static readonly string[] Tens =
-        {
-            "", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"
-        };
-
+        static double Circle(float angle) => float.IsNaN(angle) || float.IsInfinity(angle) ? 0 : ((double)angle % 360 + 360) % 360;
         public static string Bearing(float degrees)
         {
-            int value = Mathf.RoundToInt(NormalizeHeading(degrees)) % 360;
-            int hundreds = value / 100;
-            int tens = (value / 10) % 10;
-            int ones = value % 10;
-            return $"{DigitWords[hundreds]} {DigitWords[tens]} {DigitWords[ones]}";
+            string digits = ((int)Math.Round(Circle(degrees), MidpointRounding.ToEven) % 360).ToString("D3", CultureInfo.InvariantCulture);
+            return string.Join(" ", Array.ConvertAll(digits.ToCharArray(), c => RadioDigits[c - '0']));
         }
-
         public static string HeadingRunway(float degrees)
         {
-            int runway = Mathf.RoundToInt(NormalizeHeading(degrees) / 10f);
-            if (runway == 0)
-                runway = 36;
-
-            return runway.ToString("00");
+            int designator = (int)Math.Round(Circle(degrees) / 10, MidpointRounding.ToEven);
+            return (designator == 0 ? 36 : designator).ToString("D2", CultureInfo.InvariantCulture);
         }
-
         public static string Natural(float value)
         {
-            return Natural(Mathf.RoundToInt(value));
+            if (float.IsNaN(value) || float.IsInfinity(value)) return "unknown";
+            double rounded = Math.Round(value, MidpointRounding.ToEven);
+            return rounded < int.MinValue || rounded > int.MaxValue ? "unknown" : Natural((int)rounded);
         }
-
         public static string Natural(int value)
         {
-            if (value < 0)
-                return "minus " + Natural(-value);
-
-            if (value < 20)
-                return Ones[value];
-
-            if (value < 100)
+            // Work in a wider type: negating int.MinValue in an int overflows.
+            long remaining = Math.Abs((long)value);
+            var words = new List<string>();
+            if (value < 0) words.Add("minus");
+            foreach (long scale in new long[] {1000000000, 1000000, 1000, 1})
             {
-                int ten = value / 10;
-                int one = value % 10;
-                return one == 0 ? Tens[ten] : $"{Tens[ten]} {Ones[one]}";
+                int group = (int)(remaining / scale);
+                remaining %= scale;
+                if (group == 0) continue;
+                if (group >= 100) { words.Add(Small[group / 100]); words.Add("hundred"); group %= 100; }
+                if (group >= 20) { words.Add(Decades[group / 10]); group %= 10; }
+                if (group != 0) words.Add(Small[group]);
+                if (scale > 1) words.Add(scale == 1000 ? "thousand" : scale == 1000000 ? "million" : "billion");
             }
-
-            if (value < 1000)
-            {
-                int hundred = value / 100;
-                int remainder = value % 100;
-                return remainder == 0 ? $"{Ones[hundred]} hundred" : $"{Ones[hundred]} hundred {Natural(remainder)}";
-            }
-
-            if (value < 1000000)
-            {
-                int thousands = value / 1000;
-                int remainder = value % 1000;
-                return remainder == 0 ? $"{Natural(thousands)} thousand" : $"{Natural(thousands)} thousand {Natural(remainder)}";
-            }
-
-            return value.ToString();
-        }
-
-        private static float NormalizeHeading(float heading)
-        {
-            heading %= 360f;
-            return heading < 0f ? heading + 360f : heading;
+            return words.Count == 0 ? Small[0] : string.Join(" ", words);
         }
     }
 }

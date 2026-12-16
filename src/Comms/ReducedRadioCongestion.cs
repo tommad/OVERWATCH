@@ -1,5 +1,5 @@
-using System;using System.Collections.Generic;using RadioChatter.Game;
-namespace RadioChatter.Comms {
+using System;using System.Collections.Generic;using Overwatch.Game;
+namespace Overwatch.Comms {
     internal sealed class ReducedRadioCongestionPolicy {
         readonly Dictionary<RadioNet,float> _next=new Dictionary<RadioNet,float>();
         bool _enabled;int _mission,_faction;float _lastTime;

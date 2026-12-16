@@ -1,5 +1,5 @@
 using System;
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
     internal sealed class LostContactSequence
     {

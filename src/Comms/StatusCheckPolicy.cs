@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
     internal enum StatusMemberState { Unknown, FriendlyAlive, ConfirmedLost }
     internal sealed class StatusCheckFacts

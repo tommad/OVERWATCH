@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
     internal sealed class CommandNotice
     {

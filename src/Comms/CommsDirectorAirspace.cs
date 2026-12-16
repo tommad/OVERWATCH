@@ -1,20 +1,21 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using RadioChatter.Audio;
-using RadioChatter.Game;
-using RadioChatter.Speech;
+using Overwatch.Audio;
+using Overwatch.Game;
+using Overwatch.Speech;
 
-namespace RadioChatter.Comms {
+namespace Overwatch.Comms {
  internal sealed partial class CommsDirector {
   int _approachDestination;
   bool _approachContact,_approachHandoffQueued,_approachHandoffFinished;
   string _approachReplyStation;
   float _approachLastReply=-999,_approachHandoffAt=-999;
-  void ResetApproachControl(){_approachDestination=0;_approachContact=_approachHandoffQueued=_approachHandoffFinished=false;_approachReplyStation=null;_approachLastReply=-999;TowerControlWorld.Reset();}
+  float _arrivalVisualUntil=float.NegativeInfinity;
+  void ResetApproachControl(){_approachDestination=0;_approachContact=_approachHandoffQueued=_approachHandoffFinished=false;_approachReplyStation=null;_approachLastReply=-999;_arrivalVisualUntil=float.NegativeInfinity;TowerControlWorld.Reset();}
   void LeaveApproachArrival(){
    if(_approachContact){_towerPermit=null;_towerProcedure.Reset();MultiplayerRadio.ReleaseTowerTraffic();}
-   _approachContact=_approachHandoffQueued=_approachHandoffFinished=false;_approachDestination=0;_approachReplyStation=null;TowerControlWorld.Guidance=null;
+   _approachContact=_approachHandoffQueued=_approachHandoffFinished=false;_approachDestination=0;_approachReplyStation=null;_arrivalVisualUntil=float.NegativeInfinity;TowerControlWorld.Guidance=null;
   }
   bool ApproachDestination(Snapshot world,out AirbaseInfo home){
    home=default;foreach(var field in world.FriendlyAirbases)if(field.InstanceId==_approachDestination&&!field.IsCarrier){home=field;return true;}return false;
@@ -52,6 +53,7 @@ namespace RadioChatter.Comms {
   bool HandleApproachRequest(Snapshot world,string text,VoiceIntent intent,string callsign){
    if(!TowerControlWorld.Available||intent.Station!=VoiceStation.Tower||world.Player.Grounded)return false;
    if(intent.Kind!=VoiceIntentKind.RequestApproach&&intent.Kind!=VoiceIntentKind.RequestLanding&&intent.Kind!=VoiceIntentKind.ReportFieldInSight&&intent.Kind!=VoiceIntentKind.CheckIn)return false;
+   bool visual=intent.Kind==VoiceIntentKind.ReportFieldInSight;
    if(SpeechText.IndexOfWord(SpeechText.Normalize(text),"carrier")>=0||SpeechText.IndexOfWord(SpeechText.Normalize(text),"deck")>=0){LeaveApproachArrival();return false;}
    var current=TowerControlWorld.Current;
    if(TryDeckPadBase(world,out var moving)&&moving.IsCarrier&&GPos.Distance2D(world.Player.Position,moving.Position)<6000){LeaveApproachArrival();return false;}
@@ -59,19 +61,27 @@ namespace RadioChatter.Comms {
     if(_approachContact&&ApproachDestination(world,out var other)&&other.InstanceId!=current.Site.Id){
      _output.ShowSubtitle(RadioRole.System,"Continue toward "+other.Name+". Approach will resume control outside "+TowerRadioNames.Spoken(current.Site.Name)+"'s local area.",6);return true;
     }
-    if(_approachContact&&ApproachDestination(world,out var destination)&&destination.InstanceId==current.Site.Id&&!_approachHandoffFinished){UpdateApproachControl(world);return true;}
+    if(_approachContact&&ApproachDestination(world,out var destination)&&destination.InstanceId==current.Site.Id&&!_approachHandoffFinished){
+     if(visual&&current.Operational)_arrivalVisualUntil=world.Time+20;
+     UpdateApproachControl(world);return true;
+    }
     return false;
    }
    if(current==null||!current.Operational){_output.ShowSubtitle(RadioRole.System,"Approach control unavailable in this area. No landing clearance issued.",6);return true;}
-   if(!ChooseApproachField(world,text,out var home)){_output.ShowSubtitle(RadioRole.System,"No compatible friendly landing site in this approach area.",6);return true;}
+   AirbaseInfo home;
+   if(visual){
+    if(!_approachContact||!ApproachDestination(world,out home)||!SuitableApproachField(world,home)){
+     _output.ShowSubtitle(RadioRole.System,"Request approach before reporting the field in sight.",6);return true;
+    }
+   }else if(!ChooseApproachField(world,text,out home)){_output.ShowSubtitle(RadioRole.System,"No compatible friendly landing site in this approach area.",6);return true;}
    if(_approachDestination!=home.InstanceId){
     _towerPermit=null;_towerProcedure.Reset();MultiplayerRadio.ReleaseTowerTraffic();
-    _approachDestination=home.InstanceId;_approachHandoffQueued=_approachHandoffFinished=false;CancelTransmissions(RadioEventType.TowerFinal);_finalAnnounced=false;
+    _approachDestination=home.InstanceId;_approachHandoffQueued=_approachHandoffFinished=false;_arrivalVisualUntil=float.NegativeInfinity;CancelTransmissions(RadioEventType.TowerFinal);_finalAnnounced=false;
    }
    _approachContact=true;_approachAnnounced=true;_homeAirbaseInstanceId=home.InstanceId;_homeAirbaseIsCarrier=false;
    if(world.Player.RunwayProceduresSupported&&ProcedureStationAllowed(home)&&_towerProcedure.Begin(world.Player,home,true))home=ApplyTowerTraffic(world,home);
    _towerPermit=null;
-   string key=_approachReplyStation==current.Key&&world.Time-_approachLastReply<40?"approach_sequence":"approach_inbound";
+   string key=visual||_approachReplyStation==current.Key&&world.Time-_approachLastReply<40?"approach_sequence":"approach_inbound";
    if(AirspaceRecorded(key,current.Site.Name,key=="approach_inbound"?current.Key:null,current.Key,world,RadioEventType.TowerApproach)){
     _approachReplyStation=current.Key;_approachLastReply=world.Time;
     _log.LogInfo("Approach arrival: controller="+current.Display+"; destination="+home.Name+"; caller="+callsign+"; runway clearance withheld until Tower handoff.");
@@ -92,13 +102,20 @@ namespace RadioChatter.Comms {
   void UpdateApproachControl(Snapshot world){
    if(!TowerControlWorld.Available||!_approachContact){TowerControlWorld.Guidance=null;return;}
    if(!ApproachDestination(world,out var home)||TowerControlWorld.Layout.Find(home.Name)?.Operational!=true){
-    _approachContact=false;_approachDestination=0;_towerPermit=null;_towerProcedure.Reset();MultiplayerRadio.ReleaseTowerTraffic();TowerControlWorld.Guidance=null;return;
+    _approachContact=false;_approachDestination=0;_arrivalVisualUntil=float.NegativeInfinity;_towerPermit=null;_towerProcedure.Reset();MultiplayerRadio.ReleaseTowerTraffic();TowerControlWorld.Guidance=null;return;
    }
-   if(world.Player.Grounded){if(_approachHandoffFinished){_approachContact=false;_approachDestination=0;}TowerControlWorld.Guidance=null;return;}
+   if(world.Player.Grounded){_arrivalVisualUntil=float.NegativeInfinity;if(_approachHandoffFinished){_approachContact=false;_approachDestination=0;}TowerControlWorld.Guidance=null;return;}
    if(world.Player.RunwayProceduresSupported&&ProcedureStationAllowed(home)&&_towerProcedure.Begin(world.Player,home,true))home=ApplyTowerTraffic(world,home);
    if(!_approachHandoffFinished)_towerPermit=null;
    UpdateApproachGuidance(world,home);var current=TowerControlWorld.Current;
+   if(current==null||current.Approach||current.Site.Id!=home.InstanceId||!current.Operational||world.Time>_arrivalVisualUntil)
+    _arrivalVisualUntil=float.NegativeInfinity;
    if(current==null||!current.Operational||!AirspaceAudible())return;
+   if(_approachHandoffFinished&&world.Time<=_arrivalVisualUntil&&!HasQueuedTransmission(RadioRole.Tower)&&!_output.HasAudioWork(RadioRole.Tower)){
+    _arrivalVisualUntil=float.NegativeInfinity;
+    RespondProcedureReport(world,_config.EffectivePlayerCallsign,VoiceIntentKind.ReportFieldInSight);
+    return;
+   }
    if(_approachHandoffQueued&&!_approachHandoffFinished&&world.Time-_approachHandoffAt>20&&!HasQueuedTransmission(RadioRole.Tower)&&!_output.HasAudioWork(RadioRole.Tower))_approachHandoffQueued=false;
    if(current.Approach){
     if(_approachHandoffFinished){_approachHandoffFinished=_approachHandoffQueued=false;}

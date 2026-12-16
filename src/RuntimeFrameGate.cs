@@ -1,4 +1,4 @@
-namespace RadioChatter {
+namespace Overwatch {
  // Both native-HUD fallback and plugin Update share one frame's input/audio work.
  internal sealed class RuntimeFrameGate {
   private bool _entered;

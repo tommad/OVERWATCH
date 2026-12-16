@@ -1,232 +1,65 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Reflection;
-using System.Text;
+using System.Linq;
+using System.Text.RegularExpressions;
 using BepInEx.Logging;
+using Newtonsoft.Json.Linq;
 
-namespace RadioChatter.Speech
+namespace Overwatch.Speech
 {
-    /// <summary>Phrase templates and slot filling. Templates come from phrases.json: a loose copy
-    /// next to the plugin DLL wins (user-editable without rebuilding), otherwise the copy embedded
-    /// in the assembly is used. Rendering picks a random variant, avoiding the last-used one per key.</summary>
     internal sealed class PhraseEngine
     {
-        private const string PhrasesFileName = "phrases.json";
-
-        private readonly Random _random = new Random();
-        private readonly Dictionary<string, string[]> _templates = new Dictionary<string, string[]>();
-        private readonly Dictionary<string, int> _lastVariant = new Dictionary<string, int>();
-
+        readonly Dictionary<string,string[]> banks = new Dictionary<string,string[]>();
+        readonly Dictionary<string,int> previous = new Dictionary<string,int>();
+        readonly Random random = new Random();
+        static readonly Regex Slot = new Regex(@"\{(?<key>[^{}]+)\}", RegexOptions.Compiled);
         public PhraseEngine(ManualLogSource log)
         {
-            try
-            {
-                string source;
-                string json = ReadPhrasesJson(out source);
-                foreach (KeyValuePair<string, string[]> bank in PhraseJson.Parse(json))
-                    _templates[bank.Key] = bank.Value;
-
-                log?.LogInfo($"Loaded {_templates.Count} phrase banks from {source}.");
-            }
-            catch (Exception ex)
-            {
-                log?.LogError($"Failed to load {PhrasesFileName} ({ex.Message}); radio calls will speak raw event keys.");
-            }
+            var assembly = typeof(PhraseEngine).Assembly;
+            // Load a usable built-in set first. A malformed override cannot erase the defaults.
+            string embedded = assembly.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith(".phrases.json", StringComparison.Ordinal));
+            if (embedded != null)
+                using (var reader = new StreamReader(assembly.GetManifestResourceStream(embedded))) Load(reader.ReadToEnd(), log);
+            string custom = Path.Combine(Path.GetDirectoryName(assembly.Location), "phrases.json");
+            if (File.Exists(custom))
+                try { Load(File.ReadAllText(custom), log); }
+                catch (IOException error) { log?.LogWarning("Cannot read phrase override: " + error.Message); }
+            log?.LogInfo("OVERWATCH phrase families available: " + banks.Count);
         }
-
-        public string Render(string eventKey, IDictionary<string, string> slots)
+        void Load(string data, ManualLogSource log)
         {
-            string[] variants;
-            if (!_templates.TryGetValue(eventKey, out variants) || variants.Length == 0)
-                return eventKey;
-
-            int index = PickVariant(eventKey, variants.Length);
-            string text = variants[index];
-
-            foreach (KeyValuePair<string, string> slot in slots)
-                text = text.Replace("{" + slot.Key + "}", slot.Value ?? string.Empty);
-
-            return text.Replace("  ", " ").Trim();
+            try { foreach (var entry in PhraseJson.Parse(data)) banks[entry.Key] = entry.Value; }
+            catch (Exception error) when (error is Newtonsoft.Json.JsonException || error is InvalidDataException)
+            { log?.LogWarning("Rejected invalid phrase document: " + error.Message); }
         }
-
-        private int PickVariant(string key, int count)
+        public string Render(string eventKey, IDictionary<string,string> slots)
         {
-            if (count == 1)
-                return 0;
-
-            int previous;
-            _lastVariant.TryGetValue(key, out previous);
-
-            int next = _random.Next(count);
-            if (next == previous)
-                next = (next + 1) % count;
-
-            _lastVariant[key] = next;
-            return next;
-        }
-
-        private static string ReadPhrasesJson(out string source)
-        {
-            Assembly assembly = typeof(PhraseEngine).Assembly;
-
-            string pluginDir = Path.GetDirectoryName(assembly.Location);
-            string loosePath = string.IsNullOrEmpty(pluginDir) ? null : Path.Combine(pluginDir, PhrasesFileName);
-            if (loosePath != null && File.Exists(loosePath))
+            if (eventKey == null || !banks.TryGetValue(eventKey, out string[] variants)) return "Radio message unavailable.";
+            int chosen;
+            lock (random)
             {
-                source = loosePath;
-                return File.ReadAllText(loosePath);
+                int skip = previous.TryGetValue(eventKey, out int last) ? last : -1;
+                chosen = random.Next(skip >= 0 && variants.Length > 1 ? variants.Length - 1 : variants.Length);
+                if (skip >= 0 && variants.Length > 1 && chosen >= skip) ++chosen;
+                previous[eventKey] = chosen;
             }
-
-            foreach (string resourceName in assembly.GetManifestResourceNames())
-            {
-                if (!resourceName.EndsWith(PhrasesFileName, StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                using (Stream stream = assembly.GetManifestResourceStream(resourceName))
-                using (StreamReader reader = new StreamReader(stream, Encoding.UTF8))
-                {
-                    source = "embedded resource";
-                    return reader.ReadToEnd();
-                }
-            }
-
-            throw new FileNotFoundException($"no embedded {PhrasesFileName} resource");
+            string rendered = Slot.Replace(variants[chosen], match => slots != null && slots.TryGetValue(match.Groups["key"].Value, out string value) ? value ?? "" : "unknown");
+            return Regex.Replace(rendered, @"\s+", " ").Trim();
         }
     }
-
-    /// <summary>Minimal JSON reader for the phrases file shape: an object mapping each key to an
-    /// array of template strings. Anything else is a format error.</summary>
     internal static class PhraseJson
     {
-        public static Dictionary<string, string[]> Parse(string json)
+        public static Dictionary<string,string[]> Parse(string json)
         {
-            Dictionary<string, string[]> result = new Dictionary<string, string[]>();
-            int i = 0;
-
-            Expect(json, ref i, '{');
-            SkipWhitespace(json, ref i);
-            if (Peek(json, i) == '}')
+            var result = new Dictionary<string,string[]>(StringComparer.Ordinal);
+            foreach (JProperty property in JObject.Parse(json).Properties())
             {
-                i++;
-                return result;
+                if (!(property.Value is JArray list) || list.Count == 0 || list.Any(item => item.Type != JTokenType.String || string.IsNullOrWhiteSpace((string)item)))
+                    throw new InvalidDataException("Phrase family must contain nonempty strings: " + property.Name);
+                result.Add(property.Name, list.Values<string>().ToArray());
             }
-
-            while (true)
-            {
-                string key = ParseString(json, ref i);
-                Expect(json, ref i, ':');
-                result[key] = ParseStringArray(json, ref i);
-
-                SkipWhitespace(json, ref i);
-                char c = Next(json, ref i);
-                if (c == '}')
-                    return result;
-
-                if (c != ',')
-                    throw Error(i, $"expected ',' or '}}' but found '{c}'");
-            }
-        }
-
-        private static string[] ParseStringArray(string json, ref int i)
-        {
-            Expect(json, ref i, '[');
-            List<string> items = new List<string>(4);
-
-            SkipWhitespace(json, ref i);
-            if (Peek(json, i) == ']')
-            {
-                i++;
-                return items.ToArray();
-            }
-
-            while (true)
-            {
-                items.Add(ParseString(json, ref i));
-
-                SkipWhitespace(json, ref i);
-                char c = Next(json, ref i);
-                if (c == ']')
-                    return items.ToArray();
-
-                if (c != ',')
-                    throw Error(i, $"expected ',' or ']' but found '{c}'");
-            }
-        }
-
-        private static string ParseString(string json, ref int i)
-        {
-            Expect(json, ref i, '"');
-            StringBuilder builder = new StringBuilder(32);
-
-            while (true)
-            {
-                char c = Next(json, ref i);
-                if (c == '"')
-                    return builder.ToString();
-
-                if (c != '\\')
-                {
-                    builder.Append(c);
-                    continue;
-                }
-
-                char escape = Next(json, ref i);
-                switch (escape)
-                {
-                    case '"': builder.Append('"'); break;
-                    case '\\': builder.Append('\\'); break;
-                    case '/': builder.Append('/'); break;
-                    case 'b': builder.Append('\b'); break;
-                    case 'f': builder.Append('\f'); break;
-                    case 'n': builder.Append('\n'); break;
-                    case 'r': builder.Append('\r'); break;
-                    case 't': builder.Append('\t'); break;
-                    case 'u':
-                        if (i + 4 > json.Length)
-                            throw Error(i, "truncated \\u escape");
-                        builder.Append((char)Convert.ToInt32(json.Substring(i, 4), 16));
-                        i += 4;
-                        break;
-                    default:
-                        throw Error(i, $"unsupported escape '\\{escape}'");
-                }
-            }
-        }
-
-        private static void Expect(string json, ref int i, char expected)
-        {
-            SkipWhitespace(json, ref i);
-            char c = Next(json, ref i);
-            if (c != expected)
-                throw Error(i, $"expected '{expected}' but found '{c}'");
-        }
-
-        private static void SkipWhitespace(string json, ref int i)
-        {
-            while (i < json.Length && char.IsWhiteSpace(json[i]))
-                i++;
-        }
-
-        private static char Peek(string json, int i)
-        {
-            if (i >= json.Length)
-                throw Error(i, "unexpected end of file");
-
-            return json[i];
-        }
-
-        private static char Next(string json, ref int i)
-        {
-            if (i >= json.Length)
-                throw Error(i, "unexpected end of file");
-
-            return json[i++];
-        }
-
-        private static Exception Error(int i, string message)
-        {
-            return new InvalidDataException($"{message} at offset {i}");
+            return result;
         }
     }
 }

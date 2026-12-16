@@ -1,5 +1,5 @@
-using System;using System.Collections.Generic;using RadioChatter.Game;
-namespace RadioChatter.Comms {
+using System;using System.Collections.Generic;using Overwatch.Game;
+namespace Overwatch.Comms {
  internal interface INavalConditionSink {bool NavalConditionPackFor(string callsign);bool NavalConditionAudible{get;}}
  // Condition reports require native evidence. Health alone never invents a fire or leak.
  internal static class NavalConditionPolicy {

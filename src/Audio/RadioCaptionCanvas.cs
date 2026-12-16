@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using RadioChatter.Game;
+using Overwatch.Game;
 using Object=UnityEngine.Object;
 
-namespace RadioChatter.Audio {
+namespace Overwatch.Audio {
  internal sealed class RadioCaptionCanvas {
   static Canvas _hudCanvas;static TMP_FontAsset _hudFont;
   internal static TMP_FontAsset Font=>_hudFont!=null?_hudFont:TMP_Settings.defaultFontAsset;

@@ -1,5 +1,5 @@
 using System;using System.Collections.Generic;
-namespace RadioChatter.Comms {
+namespace Overwatch.Comms {
  internal struct NavalAmmoBucket {internal long Remaining,Capacity;internal bool Low=>Capacity>0&&Remaining*4<=Capacity;internal bool Ready=>Capacity==0||Remaining*4>=Capacity*3;}
  internal sealed class NavalAmmoSnapshot {
   internal float At;internal bool Known,Requested,Reloading;internal int Loadout;internal readonly NavalAmmoBucket[] Buckets=new NavalAmmoBucket[4];

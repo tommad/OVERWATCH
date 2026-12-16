@@ -1,5 +1,5 @@
-using System;using System.Collections.Generic;using HarmonyLib;using RadioChatter.Comms;using UnityEngine;
-namespace RadioChatter.Game {
+using System;using System.Collections.Generic;using HarmonyLib;using Overwatch.Comms;using UnityEngine;
+namespace Overwatch.Game {
  internal static class ConfirmedCombatTelemetry {
   private static readonly Dictionary<ulong,float> LastAirCall=new Dictionary<ulong,float>();private static float _time;
   internal static void Ground(Unit owner,Unit target,bool fired){

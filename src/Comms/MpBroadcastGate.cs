@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-namespace RadioChatter.Comms {
+namespace Overwatch.Comms {
  // Retries of the same public announcement share audible completion. A queued
  // or filtered announcement never counts as heard. Entry objects survive expiry
  // so finishing an old clip cannot complete a newer announcement with the same text.

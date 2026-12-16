@@ -32,7 +32,7 @@ Read the **exact phase/message** and note free space on **both C: and the game/d
 - “Cannot create a file when that file already exists” needs its operation/path from logs; it is not automatically evidence of a bad download. Keep that message and the surrounding log.
 - Do not delete your data bank, saved controls or the entire BepInEx folder as the first repair.
 
-The [installation guide](INSTALLATION.md) explains the correct ZIP and folder layout. For manual installation, use **OVERWATCH-v1.00-Manual.zip**. The archive creates the plugin folder when extracted into the game folder. Use **OVERWATCH-NOMM.zip** for a NOMM import.
+The [installation guide](INSTALLATION.md) explains the correct ZIP and folder layout. For manual installation, use **OVERWATCH-1.10-Manual.zip**. The archive creates the plugin folder when extracted into the game folder.
 
 ## Recognition not ready, wrong input or bad transcripts
 

@@ -1,6 +1,6 @@
 using System;
-using RadioChatter.Game;
-namespace RadioChatter.Comms {
+using Overwatch.Game;
+namespace Overwatch.Comms {
  internal enum TowerProcedureStage {None,Inbound,FinalPending,LandingCleared,Landed,Vacated,DepartureHold,DepartureCleared,Airborne,GoAround,LineUp}
  internal enum TowerProcedureAction {None,Inbound,ContinueApproach,LandClear,Vacate,Vacated,HoldShort,DepartureClear,Airborne,GoAround,LineUp}
  internal sealed class TowerProcedureSession {
@@ -8,8 +8,15 @@ namespace RadioChatter.Comms {
   internal string RunwayName;
   internal bool Arrival;
   bool _landedEvidence;
+  float _lastDepartureHoldAt=float.NegativeInfinity;
   internal TowerProcedureStage Stage;
-  internal void Reset(){AircraftId=AirbaseId=0;RunwayName=null;Stage=TowerProcedureStage.None;_landedEvidence=false;}
+  internal bool ReadbackRevoked;
+  internal void RevokeReadback()
+  {
+   ReadbackRevoked = true;
+   Stage = Arrival ? TowerProcedureStage.GoAround : TowerProcedureStage.DepartureHold;
+  }
+  internal void Reset(){ReadbackRevoked=false;AircraftId=AirbaseId=0;RunwayName=null;Stage=TowerProcedureStage.None;_landedEvidence=false;_lastDepartureHoldAt=float.NegativeInfinity;}
   internal bool Begin(PlayerState player,AirbaseInfo home,bool arrival){
    if(AircraftId==player.AircraftInstanceId&&AirbaseId==home.InstanceId&&Arrival==arrival&&Stage!=TowerProcedureStage.None&&Stage!=TowerProcedureStage.Vacated&&Stage!=TowerProcedureStage.Airborne&&Stage!=TowerProcedureStage.GoAround&&TryRunway(home,out _))return true;
    int selected=-1;
@@ -17,7 +24,7 @@ namespace RadioChatter.Comms {
    if(selected<0)selected=TowerRunwaySelection.Select(home.Runways,player);
    if(selected<0)return false;
    var r=home.Runways[selected];AircraftId=player.AircraftInstanceId;AirbaseId=home.InstanceId;Arrival=arrival;RunwayIndex=r.Index;RunwayName=r.Name;
-   Stage=arrival?TowerProcedureStage.Inbound:TowerProcedureStage.DepartureHold;_landedEvidence=false;return true;
+   Stage=arrival?TowerProcedureStage.Inbound:TowerProcedureStage.DepartureHold;_landedEvidence=false;_lastDepartureHoldAt=float.NegativeInfinity;return true;
   }
   internal bool TryRunway(AirbaseInfo home,out RunwayInfo runway){
    runway=default;if(home.InstanceId!=AirbaseId||home.Runways==null)return false;
@@ -27,6 +34,7 @@ namespace RadioChatter.Comms {
    return false;
   }
   internal static bool CanLand(PlayerState player,RunwayInfo runway)=>!player.Grounded&&player.GearDown&&runway.Landing&&runway.PlayerOnFinal&&runway.NativeLandingClearance&&runway.TrafficKnown&&!runway.TrafficConflict&&(!runway.QueueRequired||runway.QueueKnown&&runway.QueueLand);
+  internal static bool CanLineUp(PlayerState player,RunwayInfo runway)=>player.Grounded&&runway.Takeoff&&runway.TrafficKnown&&!runway.TrafficConflict&&runway.QueueRequired&&runway.QueueKnown&&runway.QueueLineUp;
   internal static bool CanDepart(PlayerState player,RunwayInfo runway){
    float length=GPos.Distance2D(runway.Start,runway.End);
    float angle=Math.Abs(((player.HeadingDeg-runway.HeadingDeg+540)%360)-180);
@@ -34,21 +42,29 @@ namespace RadioChatter.Comms {
    return player.Grounded&&runway.Takeoff&&(runway.NativeDepartureReady||atDepartureEnd)&&runway.TrafficKnown&&!runway.TrafficConflict&&(!runway.QueueRequired||runway.QueueKnown&&runway.QueueTakeoff);
   }
   internal TowerProcedureAction RequestLanding(PlayerState player,AirbaseInfo home){
+   ReadbackRevoked=false;
    if(!Begin(player,home,true)||!TryRunway(home,out var r))return TowerProcedureAction.None;
    if(ConflictGoAround(player,r))return TowerProcedureAction.GoAround;
    return CanLand(player,r)?TowerProcedureAction.LandClear:TowerProcedureAction.ContinueApproach;
   }
   internal TowerProcedureAction RequestDeparture(PlayerState player,AirbaseInfo home){
+   ReadbackRevoked=false;
    if(!Begin(player,home,false)||!TryRunway(home,out var r))return TowerProcedureAction.None;
-   if(r.QueueRequired&&Stage!=TowerProcedureStage.LineUp&&Stage!=TowerProcedureStage.DepartureCleared)return r.QueueKnown&&r.QueueLineUp?TowerProcedureAction.LineUp:TowerProcedureAction.HoldShort;
-   return CanDepart(player,r)?TowerProcedureAction.DepartureClear:TowerProcedureAction.HoldShort;
+   if((!r.QueueRequired||r.PlayerOnRunway||Stage==TowerProcedureStage.LineUp||Stage==TowerProcedureStage.DepartureCleared)&&CanDepart(player,r))return TowerProcedureAction.DepartureClear;
+   return CanLineUp(player,r)&&Stage!=TowerProcedureStage.DepartureCleared?TowerProcedureAction.LineUp:TowerProcedureAction.HoldShort;
   }
+  internal bool DepartureHoldUpdateDue(PlayerState player,float now,float lastQueueUpdate)=>!Arrival&&
+   Stage==TowerProcedureStage.DepartureHold&&player.Grounded&&player.AircraftInstanceId==AircraftId&&
+   now-Math.Max(_lastDepartureHoldAt,lastQueueUpdate)>=35;
   internal TowerProcedureAction Next(PlayerState player,AirbaseInfo home){
-   if(player.AircraftInstanceId!=AircraftId||Stage==TowerProcedureStage.None)return TowerProcedureAction.None;
+   if(ReadbackRevoked||player.AircraftInstanceId!=AircraftId||Stage==TowerProcedureStage.None)return TowerProcedureAction.None;
    if(!TryRunway(home,out var r))return Stage==TowerProcedureStage.LandingCleared&&!_landedEvidence&&!player.Grounded?TowerProcedureAction.GoAround:TowerProcedureAction.None;
    if(!Arrival){
     if(Stage==TowerProcedureStage.DepartureCleared&&player.Grounded&&player.SpeedMs<5&&r.QueueRequired&&(!r.QueueKnown||!r.QueueTakeoff))return TowerProcedureAction.HoldShort;
-    if(Stage==TowerProcedureStage.DepartureHold&&r.QueueRequired&&r.QueueKnown&&r.QueueLineUp)return TowerProcedureAction.LineUp;
+    // Native runway occupancy can be true at the edge of the strip before the
+    // aircraft has reached the threshold or lined up with the departure heading.
+    if(Stage==TowerProcedureStage.DepartureHold&&CanLineUp(player,r))return r.PlayerOnRunway&&CanDepart(player,r)?TowerProcedureAction.DepartureClear:TowerProcedureAction.LineUp;
+    if(Stage==TowerProcedureStage.LineUp&&player.Grounded&&r.QueueKnown&&r.TrafficConflict)return TowerProcedureAction.HoldShort;
     if((Stage==TowerProcedureStage.LineUp||Stage==TowerProcedureStage.DepartureHold&&!r.QueueRequired)&&CanDepart(player,r))return TowerProcedureAction.DepartureClear;
     if(Stage==TowerProcedureStage.DepartureCleared&&!player.Grounded&&player.AltitudeAglM>5)return TowerProcedureAction.Airborne;
     return TowerProcedureAction.None;
@@ -66,13 +82,13 @@ namespace RadioChatter.Comms {
   }
   internal bool ConflictGoAround(PlayerState player,RunwayInfo runway)=>Arrival&&!_landedEvidence&&!player.Grounded&&runway.TrafficKnown&&runway.TrafficConflict&&runway.PlayerOnFinal&&
    (Stage==TowerProcedureStage.Inbound||Stage==TowerProcedureStage.FinalPending||Stage==TowerProcedureStage.LandingCleared)&&GPos.Distance2D(player.Position,runway.Start)<3500;
-  internal void Commit(TowerProcedureAction action){switch(action){
+  internal void Commit(TowerProcedureAction action,float now=float.NegativeInfinity){switch(action){
    case TowerProcedureAction.Inbound:Stage=TowerProcedureStage.Inbound;break;
    case TowerProcedureAction.ContinueApproach:Stage=TowerProcedureStage.FinalPending;break;
    case TowerProcedureAction.LandClear:Stage=TowerProcedureStage.LandingCleared;break;
    case TowerProcedureAction.Vacate:Stage=TowerProcedureStage.Landed;break;
    case TowerProcedureAction.Vacated:Stage=TowerProcedureStage.Vacated;break;
-   case TowerProcedureAction.HoldShort:Stage=TowerProcedureStage.DepartureHold;break;
+   case TowerProcedureAction.HoldShort:Stage=TowerProcedureStage.DepartureHold;if(now>_lastDepartureHoldAt)_lastDepartureHoldAt=now;break;
    case TowerProcedureAction.DepartureClear:Stage=TowerProcedureStage.DepartureCleared;break;
    case TowerProcedureAction.LineUp:Stage=TowerProcedureStage.LineUp;break;
    case TowerProcedureAction.Airborne:Stage=TowerProcedureStage.Airborne;break;

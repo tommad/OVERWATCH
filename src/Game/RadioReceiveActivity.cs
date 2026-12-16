@@ -1,5 +1,5 @@
-using System;using System.Collections.Generic;using RadioChatter.Comms;
-namespace RadioChatter.Game {
+using System;using System.Collections.Generic;using Overwatch.Comms;
+namespace Overwatch.Game {
  internal sealed class RadioReceiveActivity {
   internal sealed class Entry {internal int Token;internal RadioNet Net;internal string Speaker;internal float Until,Level=1;}
   readonly Dictionary<int,Entry> _entries=new Dictionary<int,Entry>();

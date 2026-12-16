@@ -1,4 +1,4 @@
-namespace RadioChatter.Comms {
+namespace Overwatch.Comms {
  // One PTT source and one net remain latched until that source is released.
  internal sealed class RadioPttState {
   bool _active;internal bool AirOverride{get;private set;}internal RadioNet Net{get;private set;}

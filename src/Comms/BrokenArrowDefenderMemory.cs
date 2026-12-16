@@ -1,5 +1,5 @@
-using System;using System.Collections.Generic;using RadioChatter.Game;
-namespace RadioChatter.Comms {
+using System;using System.Collections.Generic;using Overwatch.Game;
+namespace Overwatch.Comms {
  internal sealed class BrokenArrowDefenderMemory {
   sealed class Entry{internal float FirstInside,LastInside,LastSeen,LostAt=-1;internal bool Inside;}
   readonly Dictionary<uint,Entry> _units=new Dictionary<uint,Entry>();

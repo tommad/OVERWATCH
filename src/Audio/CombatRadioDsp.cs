@@ -1,6 +1,6 @@
 using System;
 
-namespace RadioChatter.Audio
+namespace Overwatch.Audio
 {
     // Pure sample processing: no Unity calls, no model inference, and no cache mutation.
     internal static class CombatRadioDsp

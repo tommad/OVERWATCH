@@ -1,7 +1,7 @@
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.UI;
-namespace RadioChatter.Game
+namespace Overwatch.Game
 {
     [HarmonyPatch(typeof(ObjectiveMarkerManager),"Initialize")]
     internal static class ObjectiveMarkerTemplatePatch
@@ -18,7 +18,7 @@ namespace RadioChatter.Game
         {
             var template=ObjectiveMarkerTemplatePatch.Template;if(template==null)return null;
             var marker=UnityEngine.Object.Instantiate(template,parent,false);
-            marker.enabled=false;marker.gameObject.name="RadioChatter formation marker";
+            marker.enabled=false;marker.gameObject.name="Overwatch formation marker";
             var result=new NativeFormationMarker{Root=marker.gameObject};
             result._text=marker.GetComponentInChildren<Text>(true);
             foreach(var graphic in marker.GetComponentsInChildren<Graphic>(true))graphic.raycastTarget=false;

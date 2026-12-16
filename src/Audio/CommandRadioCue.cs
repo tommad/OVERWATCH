@@ -1,8 +1,8 @@
 using System;
 using System.IO;
-using RadioChatter.Comms;
-using RadioChatter.Speech;
-namespace RadioChatter.Audio
+using Overwatch.Comms;
+using Overwatch.Speech;
+namespace Overwatch.Audio
 {
     internal static class CommandRadioCue
     {
@@ -11,7 +11,7 @@ namespace RadioChatter.Audio
         internal static bool IsCommand(RadioEventType type) => type == RadioEventType.CommandAuthorization || type == RadioEventType.CommandMission || type == RadioEventType.FriendlyFireCommand;
         static ClipData Load(string name)
         {
-            using (var stream = typeof(CommandRadioCue).Assembly.GetManifestResourceStream("RadioChatter.Audio.Cues." + name + ".wav"))
+            using (var stream = typeof(CommandRadioCue).Assembly.GetManifestResourceStream("Overwatch.Audio.Cues." + name + ".wav"))
             {
                 if (stream == null) throw new InvalidDataException("Missing approved Command tone: " + name);
                 using (var copy = new MemoryStream()) { stream.CopyTo(copy); return WavParser.Parse(copy.ToArray()); }

@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
-using RadioChatter.Game;
-using RadioChatter.Audio;
-using RadioChatter.Speech;
+using Overwatch.Game;
+using Overwatch.Audio;
+using Overwatch.Speech;
 using UnityEngine;
 
-namespace RadioChatter.Comms {
+namespace Overwatch.Comms {
  internal static class PlayerRecoveryPolicy {
   internal static bool Finite(GPos p)=>Finite(p.x)&&Finite(p.y)&&Finite(p.z);
   static bool Finite(float n)=>!float.IsNaN(n)&&!float.IsInfinity(n);
@@ -62,14 +62,14 @@ namespace RadioChatter.Comms {
   bool QueueExperienceText(string text,Snapshot s,int priority,int field=0,Func<bool> condition=null){
    int aircraft=s.Player.AircraftInstanceId,mission=s.MissionInstanceId;
    GroundSpeechPlayback.Plan(0,text,new GroundSpeechReceipt{SilentOnDestroyed=true,Valid=()=>_experienceSnapshot!=null&&_experienceSnapshot.InMission&&_experienceSnapshot.Player.Valid&&_experienceSnapshot.Player.AircraftInstanceId==aircraft&&_experienceSnapshot.MissionInstanceId==mission&&!_experienceSnapshot.Player.Destroyed&&!_experienceSnapshot.Player.Ejected&&(condition==null||condition())&&(field==0||RecoveryFieldAvailable(_experienceSnapshot,field))});
-   return QueueText(RadioRole.Awacs,RadioEventType.VoiceCommandResponse,text,s.Time,priority,8,0,false,duplicateWindowSeconds:3,bypassStartupHold:true,recordedVoice:PocketTtsClient.OverlordVoiceId);
+   return QueueText(RadioRole.Awacs,RadioEventType.VoiceCommandResponse,text,s.Time,priority,8,0,false,duplicateWindowSeconds:3,bypassStartupHold:true,recordedVoice:RecordedAudioProvider.OverlordVoiceId);
   }
   Snapshot _experienceSnapshot;
   void RespondPlayerMayday(Snapshot s,string text){
    _experienceSnapshot=s;
    if(!s.InMission||!s.Player.Valid)return;
    RadioNetPanel.Addressed(VoiceStation.Awacs);
-   _log.LogInfo("Player emergency: aircraft="+s.Player.AircraftInstanceId+"; transcript=\""+text+"\"");
+   _log.LogInfo("Player emergency: aircraft="+s.Player.AircraftInstanceId);
    if(PlayerRecoveryPolicy.Terminal(text)||s.Player.Destroyed||s.Player.Ejected){_playerRecovery.Clear();QueueExperienceParts(new[]{"recovery/going-down"},s,98);return;}
    if(s.Player.Grounded){QueueExperienceParts(new[]{"recovery/ground"},s,98,()=>_experienceSnapshot!=null&&_experienceSnapshot.Player.Grounded);return;}
    _playerRecovery.Begin(s);SendRecoveryVector(s,true,false);

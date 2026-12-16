@@ -1,8 +1,8 @@
 using System;
-using RadioChatter.Game;
-using RadioChatter.Speech;
-using RadioChatter.Audio;
-namespace RadioChatter.Comms {
+using Overwatch.Game;
+using Overwatch.Speech;
+using Overwatch.Audio;
+namespace Overwatch.Comms {
  internal sealed partial class CommsDirector {
   readonly DeckPadProcedureSession _deckPad=new DeckPadProcedureSession();
   static readonly string[] DeckPadActions={"inbound","continue","hold","depart","land","landed","handoff","waveoff"};
@@ -31,7 +31,7 @@ namespace RadioChatter.Comms {
    return home.InstanceId!=0;
   }
   bool UseDeckPadTower(Snapshot snapshot){
-   if(!_config.ProceduralTower.Value||!_config.RecordedRadioEnabled.Value||!_config.ExpandedCastEnabled.Value||!TryDeckPadBase(snapshot,out var home))return false;
+   if(!_config.ProceduralTower.Value||!_config.RecordedRadioEnabled.Value||!TryDeckPadBase(snapshot,out var home))return false;
    bool vertical=snapshot.Player.VerticalOperationsSupported;
    if(vertical?(home.LandingPads==null||home.LandingPads.Length==0):!home.IsCarrier)return false;
    string voice=DeckPadVoice(home);if(voice==null)return false;

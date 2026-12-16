@@ -2,9 +2,9 @@ using System.IO;
 using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
-using RadioChatter.Game;
+using Overwatch.Game;
 using NativePlayer=NuclearOption.Networking.Player;
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
     internal static partial class MultiplayerRadio
     {

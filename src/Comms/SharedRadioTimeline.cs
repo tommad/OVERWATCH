@@ -1,5 +1,5 @@
 using System;using System.Collections.Generic;using System.IO;using System.Security.Cryptography;
-namespace RadioChatter.Comms {
+namespace Overwatch.Comms {
  internal sealed class SharedRadioClock {
   internal bool Known{get;private set;}internal double Offset{get;private set;}double _best=double.PositiveInfinity;
   internal bool Observe(double sent,double received,double host){

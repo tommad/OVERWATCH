@@ -1,8 +1,8 @@
 using System;
 using System.IO;
-using RadioChatter.Speech;
+using Overwatch.Speech;
 
-namespace RadioChatter.Audio
+namespace Overwatch.Audio
 {
     internal static class GroundCombatBed
     {
@@ -66,7 +66,7 @@ namespace RadioChatter.Audio
         }
         private static ClipData Load(string name)
         {
-            using (var stream = typeof(GroundCombatBed).Assembly.GetManifestResourceStream("RadioChatter.Audio.Beds." + name + ".wav"))
+            using (var stream = typeof(GroundCombatBed).Assembly.GetManifestResourceStream("Overwatch.Audio.Beds." + name + ".wav"))
             using (var copy = new MemoryStream()) { stream.CopyTo(copy); return WavParser.Parse(copy.ToArray()); }
         }
     }

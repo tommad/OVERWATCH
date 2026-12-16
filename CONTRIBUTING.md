@@ -1,6 +1,6 @@
 # Bug reports and contributions
 
-Start with the [player manual](docs/README.md), [troubleshooting](docs/TROUBLESHOOTING.md) and [release status](docs/RELEASE-STATUS.md). The public source/release is currently **.155**; a staged fix described in development notes may not be in your download.
+Start with the [player manual](docs/README.md), [troubleshooting](docs/TROUBLESHOOTING.md) and [release status](docs/RELEASE-STATUS.md). The public release is **1.10**. Use the source from the release tag when checking a shipped build.
 
 ## Report a bug
 

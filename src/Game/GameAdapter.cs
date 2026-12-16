@@ -1,8 +1,9 @@
 using System;
-using RadioChatter.Comms;
+using System.Linq;
+using Overwatch.Comms;
 using UnityEngine;
 
-namespace RadioChatter.Game
+namespace Overwatch.Game
 {
     internal sealed partial class GameAdapter : IGameAdapter
     {
@@ -37,6 +38,19 @@ namespace RadioChatter.Game
             kind=((a.GetComponentInChildren<global::SwashRotor>(true)!=null||a.GetComponentInChildren<global::SoftBodyRotor>(true)!=null)?1:0)|(a.GetComponentInChildren<global::CargoDeploymentSystem>(true)!=null?2:0);
             AircraftKinds[a.definition]=kind;return kind;
         }
+        private int _cachedMission;
+        private bool _reportedTrafficFailure;
+        private readonly System.Collections.Generic.List<global::Aircraft> _trafficAircraft =
+            new System.Collections.Generic.List<global::Aircraft>();
+
+        internal void ReportCompatibility(BepInEx.Logging.ManualLogSource log)
+        {
+            if (GearContactField == null || GearCompressionField == null)
+                log.LogWarning("Landing-gear telemetry is unavailable on this game build.");
+            if (RunwayDirectionField == null)
+                log.LogWarning("Runway direction telemetry is unavailable. Tower will use native assignments when available.");
+        }
+
         public bool TryBuildSnapshot(Snapshot snapshot)
         {
             snapshot.Clear();
@@ -46,6 +60,15 @@ namespace RadioChatter.Game
                                  MultiplayerRadioPolicy.MissionMode(snapshot.Mode);
             snapshot.Time = ReadMissionTime();
             snapshot.MissionInstanceId=global::MissionManager.i==null?0:global::MissionManager.i.GetInstanceID();
+            int mission = snapshot.InMission ? snapshot.MissionInstanceId : 0;
+            if (_cachedMission != mission)
+            {
+                _cachedMission = mission;
+                _gearOwner = null;
+                _playerGear = null;
+                AircraftKinds.Clear();
+                _reportedTrafficFailure = false;
+            }
             NativeTowerIncidents.Begin(snapshot.InMission,snapshot.Time);
             NativeAirfieldRadioRelays.Begin(snapshot.InMission,snapshot.Time);
             snapshot.Units = global::PlayerSettings.unitSystem == global::PlayerSettings.UnitSystem.Imperial
@@ -62,7 +85,7 @@ namespace RadioChatter.Game
             StrategicDefenseTelemetry.Fill(snapshot,localHq);
             global::Aircraft aircraft;
             if (!global::GameManager.GetLocalAircraft(out aircraft) || aircraft == null)
-            {FillUnits(snapshot,localHq);return true;}
+            {FillUnits(snapshot,localHq);FillContacts(snapshot,localHq);FillRadarEmitters(snapshot,localHq);return true;}
 
             FillPlayer(snapshot, aircraft);
             FillFriendlyAirbases(snapshot, localHq,aircraft);
@@ -81,40 +104,18 @@ namespace RadioChatter.Game
             return true;
         }
 
-        private static void FillObjectives(Snapshot snapshot, global::FactionHQ hq, global::Aircraft aircraft)
+        private static void FillObjectives(Snapshot snapshot,global::FactionHQ hq,global::Aircraft aircraft)
         {
-            try
+            if(!global::MissionPosition.TryGetActiveObjectives(hq,out var active)||active==null)return;
+            var origin=global::GlobalPositionExtensions.GlobalPosition(aircraft);
+            foreach(var goal in active.Where(item=>item!=null&&!item.SavedObjective.Hidden&&!string.IsNullOrEmpty(item.SavedObjective.DisplayName)))
             {
-                System.Collections.Generic.List<global::NuclearOption.SavedMission.Objective> objectives;
-                if (!global::MissionPosition.TryGetActiveObjectives(hq, out objectives) || objectives == null)
-                    return;
-
-                global::GlobalPosition playerPos = global::GlobalPositionExtensions.GlobalPosition(aircraft);
-                for (int i = 0; i < objectives.Count; i++)
-                {
-                    global::NuclearOption.SavedMission.Objective objective = objectives[i];
-                    if (objective == null || objective.SavedObjective.Hidden)
-                        continue;
-
-                    string name = objective.SavedObjective.DisplayName;
-                    if (string.IsNullOrEmpty(name))
-                        continue;
-
-                    ObjectiveInfo info = new ObjectiveInfo { Name = name, DistanceM = float.MaxValue };
-                    global::MissionPosition.PositionResult result;
-                    if (global::MissionPosition.DistanceTo(objective, playerPos, out result))
-                    {
-                        info.HasPosition = true;
-                        info.Position = ToGPos(result.Position);
-                        info.DistanceM = result.Distance;
-                    }
-
-                    snapshot.Objectives.Add(info);
-                }
-            }
-            catch
-            {
-                snapshot.Objectives.Clear();
+                var record=new ObjectiveInfo();
+                record.Name=goal.SavedObjective.DisplayName;
+                record.DistanceM=float.MaxValue;
+                if(global::MissionPosition.DistanceTo(goal,origin,out var resolved))
+                {record.DistanceM=resolved.Distance;record.Position=ToGPos(resolved.Position);record.HasPosition=true;}
+                snapshot.Objectives.Add(record);
             }
         }
 
@@ -127,19 +128,7 @@ namespace RadioChatter.Game
             return MultiplayerRadioPolicy.UnitId(global::GameManager.gameState==global::GameState.Multiplayer,id,unit.GetInstanceID());
         }
 
-        internal static string DisplayName(global::Unit unit)
-        {
-            if (unit == null)
-                return "unknown";
-
-            if (unit.definition != null && !string.IsNullOrEmpty(unit.definition.unitName))
-                return unit.definition.unitName;
-
-            if (!string.IsNullOrEmpty(unit.unitName))
-                return unit.unitName;
-
-            return unit.name;
-        }
+        internal static string DisplayName(global::Unit unit) => unit==null?"unknown":new[]{unit.definition?.unitName,unit.unitName,unit.name}.FirstOrDefault(name=>!string.IsNullOrEmpty(name))??"unknown";
 
         internal static string RadioName(global::Unit unit)
         {
@@ -150,13 +139,7 @@ namespace RadioChatter.Game
             return DisplayName(unit);
         }
 
-        internal static string BogeyName(global::Unit unit)
-        {
-            if (unit != null && unit.definition != null && !string.IsNullOrEmpty(unit.definition.bogeyName))
-                return unit.definition.bogeyName;
-
-            return DisplayName(unit);
-        }
+        internal static string BogeyName(global::Unit unit) => string.IsNullOrEmpty(unit?.definition?.bogeyName)?DisplayName(unit):unit.definition.bogeyName;
 
         internal static GPos PositionOf(global::Unit unit)
         {
@@ -168,137 +151,109 @@ namespace RadioChatter.Game
             return transform != null ? NormalizeHeading(transform.eulerAngles.y) : 0f;
         }
 
-        internal static MissileThreat ThreatFromMissile(global::Aircraft aircraft, global::Missile missile)
+        internal static MissileThreat ThreatFromMissile(global::Aircraft aircraft,global::Missile missile)
         {
-            GPos playerPos = PositionOf(aircraft);
-            GPos missilePos = PositionOf(missile);
-
-            return new MissileThreat
-            {
-                Id = PersistentId(missile),
-                Position = missilePos,
-                BearingFromPlayerDeg = GPos.Bearing(playerPos, missilePos),
-                DistanceM = GPos.Distance(playerPos, missilePos)
-            };
+            var report=new MissileThreat();
+            report.Id=PersistentId(missile);
+            report.Position=PositionOf(missile);
+            var pilot=PositionOf(aircraft);
+            report.DistanceM=GPos.Distance(report.Position,pilot);
+            report.BearingFromPlayerDeg=GPos.Bearing(pilot,report.Position);
+            return report;
         }
 
-        private static void FillPlayer(Snapshot snapshot, global::Aircraft aircraft)
+        private static void FillPlayer(Snapshot snapshot,global::Aircraft aircraft) => snapshot.Player=ReadPlayer(aircraft);
+
+        internal static PlayerState ReadPlayer(global::Aircraft aircraft)
         {
-            GPos pos = PositionOf(aircraft);
-            Rigidbody rb = null;
-            try { rb = aircraft.rb; } catch { }
-
-            bool landed = false;
-            try { landed = aircraft.IsLanded(); } catch { }
-
-            bool destroyed = false;
-            try { destroyed = aircraft.disabled || aircraft.unitState == global::Unit.UnitState.Destroyed; } catch { }
-
-            snapshot.Player = new PlayerState
-            {
-                Valid = true,
-                AircraftInstanceId = aircraft.GetInstanceID(),
-                AircraftName = aircraft.definition != null && !string.IsNullOrEmpty(aircraft.definition.unitName)
-                    ? aircraft.definition.unitName
-                    : DisplayName(aircraft),
-                Position = pos,
-                Velocity = rb != null ? rb.velocity : Vector3.zero,
-                HeadingDeg = HeadingOf(aircraft.transform),
-                SpeedMs = aircraft.speed,
-                AltitudeMslM = pos.y,
-                AltitudeAglM = aircraft.radarAlt,
-                GearDown = aircraft.gearDeployed,
-                Grounded = landed || HasWeightOnWheels(aircraft) || (aircraft.gearDeployed && aircraft.radarAlt < 2f && aircraft.speed < 45f),
-                FuelFraction = SafeFuelLevel(aircraft),
-                Ejected = aircraft.HasEjected(),
-                Destroyed = destroyed,
-                VerticalOperationsSupported=aircraft.GetAircraftParameters()!=null&&aircraft.GetAircraftParameters().verticalLanding,
-                RunwayProceduresSupported=aircraft.GetAircraftParameters()!=null&&!aircraft.GetAircraftParameters().verticalLanding
-            };
+            if(aircraft==null)return default;
+            var result=new PlayerState();
+            var parameters=aircraft.GetAircraftParameters();
+            result.Valid=true;result.AircraftInstanceId=aircraft.GetInstanceID();result.AircraftName=DisplayName(aircraft);
+            result.Position=PositionOf(aircraft);result.AltitudeMslM=result.Position.y;result.AltitudeAglM=aircraft.radarAlt;
+            result.Velocity=aircraft.rb==null?Vector3.zero:aircraft.rb.velocity;result.SpeedMs=aircraft.speed;result.HeadingDeg=HeadingOf(aircraft.transform);
+            result.GearDown=aircraft.gearDeployed;result.FuelFraction=SafeFuelLevel(aircraft);
+            result.Destroyed=aircraft.disabled||aircraft.unitState==global::Unit.UnitState.Destroyed;result.Ejected=aircraft.HasEjected();
+            result.Grounded=aircraft.IsLanded()||HasWeightOnWheels(aircraft)||(result.GearDown&&result.AltitudeAglM<2&&result.SpeedMs<45);
+            result.VerticalOperationsSupported=parameters!=null&&parameters.verticalLanding;
+            result.RunwayProceduresSupported=parameters!=null&&!parameters.verticalLanding;
+            return result;
         }
 
-        private static void FillFriendlyAirbases(Snapshot snapshot, global::FactionHQ localHq,global::Aircraft playerAircraft)
+        private void FillFriendlyAirbases(Snapshot snapshot,global::FactionHQ localHq,global::Aircraft playerAircraft)
         {
-            if (localHq == null)
-                return;
-
-            var trafficAircraft=new System.Collections.Generic.List<global::Aircraft>();
-            if(global::UnitRegistry.allUnits!=null)foreach(var unit in global::UnitRegistry.allUnits)if(unit is global::Aircraft traffic&&traffic!=playerAircraft&&!traffic.disabled)trafficAircraft.Add(traffic);
-
-            foreach (global::Airbase airbase in localHq.GetAirbases())
+            if(localHq==null)return;
+            _trafficAircraft.Clear();
+            var registry=global::UnitRegistry.allUnits;
+            if(registry!=null)_trafficAircraft.AddRange(registry.OfType<global::Aircraft>().Where(aircraft=>aircraft!=playerAircraft&&!aircraft.disabled));
+            try
             {
-                if (airbase == null || airbase.disabled || airbase.CurrentHQ != localHq)
-                    continue;
-
-                float runwayHeading = float.NaN;
-                string runwayName = null;
-                bool hasSkiJump = false;
-                bool hasArrestor = false;
-                var runwayInfos=new System.Collections.Generic.List<RunwayInfo>();
-                bool assigned=NativeTowerTelemetry.TryAssigned(airbase,playerAircraft,out var usage,out bool nativeLanding,out bool nativeReady);
-
-                if (airbase.runways != null)
-                {
-                    for (int i = 0; i < airbase.runways.Length; i++)
-                    {
-                        global::Airbase.Runway runway = airbase.runways[i];
-                        if (runway == null)
-                            continue;
-
-                        hasSkiJump |= runway.SkiJump;
-                        hasArrestor |= runway.Arrestor;
-
-                        if(runway.Start!=null&&runway.End!=null&&RunwayDirectionField!=null)
-                        {
-                            bool nativeAssigned=assigned&&usage.Runway==runway;
-                            bool reversed=nativeAssigned?usage.Reverse:(bool)RunwayDirectionField.GetValue(runway);
-                            Vector3 dir = runway.GetDirection(reversed);
-                            bool known=false,conflict=false,onRunway=false,onFinal=false;
-                            try{
-                                conflict=runway.OtherAircraftUsingRunway(playerAircraft)||runway.CrossingRunwaysInUse();
-                                onRunway=runway.AircraftOnRunway(playerAircraft);
-                                onFinal=runway.AircraftOnApproach(playerAircraft,5556,true)&&Vector3.Dot(playerAircraft.transform.forward,dir)>.866f;
-                                // Include aircraft physically occupying the strip even if they are not queued.
-                                if(!conflict)foreach(var traffic in trafficAircraft){
-                                    if(runway.AircraftOnRunway(traffic)){conflict=true;break;}
-                                }
-                                known=global::UnitRegistry.allUnits!=null;
-                            }catch{known=false;}
-                            runwayInfos.Add(new RunwayInfo{
-                                Index=i,
-                                Name=runway.GetName(reversed),HeadingDeg=NormalizeHeading(Mathf.Atan2(dir.x,dir.z)*Mathf.Rad2Deg),
-                                Start=ToGPos(global::GlobalPositionExtensions.GlobalPosition(reversed?runway.End:runway.Start)),
-                                End=ToGPos(global::GlobalPositionExtensions.GlobalPosition(reversed?runway.Start:runway.End)),
-                                Takeoff=runway.Takeoff&&NativeRunwaySuitable(playerAircraft,runway,false),Landing=runway.Landing&&NativeRunwaySuitable(playerAircraft,runway,true),OperatingReversed=reversed,
-                                TrafficKnown=known,TrafficConflict=conflict,PlayerOnRunway=onRunway,PlayerOnFinal=onFinal,
-                                NativeAssigned=nativeAssigned,NativeLandingClearance=nativeAssigned&&nativeLanding,NativeDepartureReady=nativeAssigned&&nativeReady});
-                        }
-                    }
-                }
-
-                var pads=new System.Collections.Generic.List<LandingPadInfo>();
-                if(airbase.verticalLandingPoints!=null)for(int i=0;i<airbase.verticalLandingPoints.Length;i++){
-                    var pad=airbase.verticalLandingPoints[i];if(pad==null||pad.point==null)continue;
-                    var info=new LandingPadInfo{Index=i,Position=ToGPos(global::GlobalPositionExtensions.GlobalPosition(pad.point)),RadiusM=Mathf.Max(3,pad.size*.5f)};
-                    try{var queue=pad.GetLandingQueue();info.Occupied=pad.IsOccupied(playerAircraft);info.Available=pad.IsAvailable();info.Assigned=queue!=null&&queue.Contains(playerAircraft);info.FirstInQueue=queue!=null&&queue.Count>0&&queue.Peek()==playerAircraft;info.TrafficKnown=global::UnitRegistry.allUnits!=null;}catch{info.TrafficKnown=false;}
-                    pads.Add(info);
-                }
-                var runways=runwayInfos.ToArray();int chosen=TowerRunwaySelection.Select(runways,snapshot.Player);
-                if(chosen>=0){runwayHeading=runways[chosen].HeadingDeg;runwayName=runways[chosen].Name;}
-                Transform center = airbase.center != null ? airbase.center : airbase.transform;
-                snapshot.FriendlyAirbases.Add(new AirbaseInfo
-                {
-                    InstanceId = airbase.GetInstanceID(),
-                    Name = RadioLocation.Name(airbase.SavedAirbase==null?null:airbase.SavedAirbase.DisplayName,airbase.name)??"unnamed airfield",
-                    Position = ToGPos(global::GlobalPositionExtensions.GlobalPosition(center)),
-                    RadiusM = airbase.GetRadius(),
-                    IsCarrier = CarrierCommsPolicy.IsCarrierAirbase(airbase.AttachedAirbase, hasSkiJump, hasArrestor),
-                    RunwayHeadingDeg = runwayHeading,
-                    RunwayName = runwayName,
-                    LandingPads = pads.ToArray(),
-                    Runways = runways
-                });
+                foreach(var field in localHq.GetAirbases())
+                    if(field!=null&&!field.disabled&&field.CurrentHQ==localHq)snapshot.FriendlyAirbases.Add(DescribeAirfield(field,playerAircraft,snapshot.Player));
             }
+            finally{_trafficAircraft.Clear();}
+        }
+
+        AirbaseInfo DescribeAirfield(global::Airbase field,global::Aircraft player,PlayerState pilot)
+        {
+            var strips=new System.Collections.Generic.List<RunwayInfo>();
+            bool ski=false,arrestor=false;
+            bool assigned=NativeTowerTelemetry.TryAssigned(field,player,out var assignment,out bool landing,out bool ready);
+            if(field.runways!=null)
+                for(int index=0;index<field.runways.Length;++index)
+                {
+                    var strip=field.runways[index];if(strip==null)continue;
+                    ski|=strip.SkiJump;arrestor|=strip.Arrestor;
+                    bool native=assigned&&assignment.Runway==strip;
+                    if(strip.Start==null||strip.End==null||!native&&RunwayDirectionField==null)continue;
+                    bool reverse=native?assignment.Reverse:(bool)RunwayDirectionField.GetValue(strip);
+                    strips.Add(DescribeRunway(strip,index,reverse,native,landing,ready,player));
+                }
+            var pads=new System.Collections.Generic.List<LandingPadInfo>();
+            if(field.verticalLandingPoints!=null)
+                for(int index=0;index<field.verticalLandingPoints.Length;++index)
+                {
+                    var point=field.verticalLandingPoints[index];if(point?.point==null)continue;
+                    var pad=new LandingPadInfo();pad.Index=index;pad.Position=ToGPos(global::GlobalPositionExtensions.GlobalPosition(point.point));pad.RadiusM=Math.Max(3,point.size*.5f);
+                    try
+                    {
+                        var queue=point.GetLandingQueue();pad.Assigned=queue?.Contains(player)==true;
+                        pad.FirstInQueue=queue!=null&&queue.Count>0&&queue.Peek()==player;pad.Occupied=point.IsOccupied(player);pad.Available=point.IsAvailable();pad.TrafficKnown=global::UnitRegistry.allUnits!=null;
+                    }
+                    catch(Exception){pad.TrafficKnown=false;}
+                    pads.Add(pad);
+                }
+            var airfield=new AirbaseInfo();airfield.InternalName=field.name;airfield.InstanceId=field.GetInstanceID();
+            airfield.Name=RadioLocation.Name(field.SavedAirbase?.DisplayName,field.name)??"unnamed airfield";
+            airfield.Position=ToGPos(global::GlobalPositionExtensions.GlobalPosition(field.center!=null?field.center:field.transform));
+            airfield.RadiusM=field.GetRadius();airfield.IsCarrier=CarrierCommsPolicy.IsCarrierAirbase(field.AttachedAirbase,ski,arrestor);
+            airfield.Runways=strips.ToArray();airfield.LandingPads=pads.ToArray();airfield.RunwayHeadingDeg=float.NaN;
+            int chosen=TowerRunwaySelection.Select(airfield.Runways,pilot);
+            if(chosen>=0){airfield.RunwayHeadingDeg=airfield.Runways[chosen].HeadingDeg;airfield.RunwayName=airfield.Runways[chosen].Name;}
+            return airfield;
+        }
+
+        RunwayInfo DescribeRunway(global::Airbase.Runway strip,int index,bool reverse,bool assigned,bool landing,bool ready,global::Aircraft player)
+        {
+            var result=new RunwayInfo();var direction=strip.GetDirection(reverse);
+            result.Index=index;result.Name=strip.GetName(reverse);result.OperatingReversed=reverse;
+            result.HeadingDeg=NormalizeHeading((float)(Math.Atan2(direction.x,direction.z)*180/Math.PI));
+            result.Start=ToGPos(global::GlobalPositionExtensions.GlobalPosition(reverse?strip.End:strip.Start));
+            result.End=ToGPos(global::GlobalPositionExtensions.GlobalPosition(reverse?strip.Start:strip.End));
+            result.Takeoff=strip.Takeoff&&NativeRunwaySuitable(player,strip,false);result.Landing=strip.Landing&&NativeRunwaySuitable(player,strip,true);
+            result.NativeAssigned=assigned;result.NativeLandingClearance=assigned&&landing;result.NativeDepartureReady=assigned&&ready;
+            try
+            {
+                result.PlayerOnRunway=strip.AircraftOnRunway(player);
+                result.PlayerOnFinal=strip.AircraftOnApproach(player,5556,true)&&Vector3.Dot(player.transform.forward,direction)>.866f;
+                result.TrafficConflict=strip.OtherAircraftUsingRunway(player)||strip.CrossingRunwaysInUse()||_trafficAircraft.Any(traffic=>strip.AircraftOnRunway(traffic));
+                result.TrafficKnown=global::UnitRegistry.allUnits!=null;
+            }
+            catch(Exception failure)
+            {
+                if(!_reportedTrafficFailure){_reportedTrafficFailure=true;Plugin.Log?.LogWarning("Runway occupancy is unavailable: "+failure.GetType().Name);}
+            }
+            return result;
         }
 
         private static void FillRadioLocations(Snapshot snapshot)
@@ -323,190 +278,131 @@ namespace RadioChatter.Game
             }
             return name;
         }
-        private static void FillUnits(Snapshot snapshot, global::FactionHQ localHq)
+        private static void FillUnits(Snapshot snapshot,global::FactionHQ localHq)
         {
-            if (global::UnitRegistry.allUnits == null)
-                return;
-
-            foreach (global::Unit unit in global::UnitRegistry.allUnits)
+            var registry=global::UnitRegistry.allUnits;
+            if(registry==null)return;
+            foreach(var unit in registry)
             {
-                if (unit == null)
-                    continue;
-
-                bool friendly = localHq != null && unit.NetworkHQ == localHq;
-                if(unit is global::Building&&unit.definition is global::BuildingDefinition radioDef&&radioDef.buildingType==global::BuildingType.RDR)snapshot.RadioRelays.Add(new RadioRelayInfo{Id=PersistentId(unit),Name=RelayLocationName(snapshot,unit),Position=PositionOf(unit),HeightM=Math.Max(5,radioDef.height),Friendly=friendly,Operational=!unit.disabled&&unit.unitState!=global::Unit.UnitState.Destroyed});
-                NavalNativeTelemetry.Observe(unit,snapshot.Time);
-                NativeTowerIncidents.ObserveMissile(unit,snapshot.Time);
-                global::Aircraft aircraft = unit as global::Aircraft;
-
-                bool hasGoal=NativeMovementGoal.Try(unit,out var movementGoal);
-                snapshot.UnitLifecycles.Add(new UnitLifecycleInfo
+                if(unit==null)continue;
+                NavalNativeTelemetry.Observe(unit,snapshot.Time);NativeTowerIncidents.ObserveMissile(unit,snapshot.Time);
+                var record=DescribeLifecycle(unit,localHq);
+                snapshot.UnitLifecycles.Add(record);
+                if(unit is global::Building&&unit.definition is global::BuildingDefinition radar&&radar.buildingType==global::BuildingType.RDR)
                 {
-                    HasMovementGoal=hasGoal,MovementGoal=movementGoal,
-                    HasHeading = unit.transform != null,
-                    HeadingDeg = unit.transform == null ? 0 : unit.transform.eulerAngles.y,
-                    NativeName = unit.unitName, ModelName = DisplayName(unit),
-                    TypeCode=unit.definition==null?null:unit.definition.code,
-                    DefinitionKey=unit.definition==null?null:unit.definition.jsonKey,
-                    LengthM=unit.definition==null?0:unit.definition.length,
-                    AntiAir=unit.definition==null?0:unit.definition.roleIdentity.antiAir,
-                    AntiSurface=unit.definition==null?0:unit.definition.roleIdentity.antiSurface,
-                    IsHelicopter=(AircraftKind(aircraft)&1)!=0,
-                    IsCargoAircraft=(AircraftKind(aircraft)&2)!=0,
-                    HasRadarPayload=HasRadarPayload(aircraft),
-                    Velocity = unit.rb == null ? UnityEngine.Vector3.zero : unit.rb.velocity,
-                    IsShip = unit is global::Ship, IsBuilding = unit is global::Building,
-                    Id = PersistentId(unit),
-                    DisplayName = RadioName(unit),
-                    Position = PositionOf(unit),
-                    Disabled = unit.disabled || unit.unitState == global::Unit.UnitState.Destroyed,
-                    IsAircraft = aircraft != null,
-                    IsGroundVehicle = unit is global::GroundVehicle,
-                    IsMissile = unit is global::Missile,
-                    IsFriendly = friendly,
-                    IsPlayer = MultiplayerRadioPolicy.HumanAircraft(global::GameManager.IsLocalAircraft(unit),WeaponPatchHelpers.HasHumanPilot(aircraft)),
-                    Grounded = friendly && aircraft != null && BattlefieldGrounded(aircraft)
-                });
+                    var relay=new RadioRelayInfo();relay.Id=record.Id;relay.Name=RelayLocationName(snapshot,unit);
+                    relay.Position=record.Position;relay.HeightM=Math.Max(5,radar.height);relay.Friendly=record.IsFriendly;relay.Operational=!record.Disabled;
+                    snapshot.RadioRelays.Add(relay);
+                }
             }
             snapshot.HasUnitSnapshot=true;
         }
 
-        private static bool BattlefieldGrounded(global::Aircraft aircraft)
+        static UnitLifecycleInfo DescribeLifecycle(global::Unit unit,global::FactionHQ local)
         {
-            if (Plugin.Cfg == null || !Plugin.Cfg.BattlefieldChatter.Value)
-                return false;
-
-            try
+            var fact=new UnitLifecycleInfo();var definition=unit.definition;var aircraft=unit as global::Aircraft;
+            fact.Id=PersistentId(unit);fact.IsFriendly=local!=null&&unit.NetworkHQ==local;
+            fact.HasMovementGoal=NativeMovementGoal.Try(unit,out var destination);fact.MovementGoal=destination;
+            fact.HasHeading=unit.transform!=null;fact.HeadingDeg=HeadingOf(unit.transform);
+            fact.NativeName=unit.unitName;fact.ModelName=DisplayName(unit);fact.DisplayName=RadioName(unit);
+            fact.Position=PositionOf(unit);fact.Velocity=unit.rb==null?Vector3.zero:unit.rb.velocity;
+            fact.IsShip=unit is global::Ship;fact.IsBuilding=unit is global::Building;fact.IsAircraft=aircraft!=null;
+            fact.IsGroundVehicle=unit is global::GroundVehicle;fact.IsMissile=unit is global::Missile;
+            fact.Disabled=unit.disabled||unit.unitState==global::Unit.UnitState.Destroyed;
+            fact.IsPlayer=MultiplayerRadioPolicy.HumanAircraft(global::GameManager.IsLocalAircraft(unit),WeaponPatchHelpers.HasHumanPilot(aircraft));
+            fact.Grounded=fact.IsFriendly&&aircraft!=null&&BattlefieldGrounded(aircraft);
+            int kind=AircraftKind(aircraft);fact.IsHelicopter=(kind&1)!=0;fact.IsCargoAircraft=(kind&2)!=0;fact.HasRadarPayload=HasRadarPayload(aircraft);
+            if(definition!=null)
             {
-                return aircraft.IsLanded() ||
-                       (aircraft.gearDeployed && aircraft.radarAlt < 2f && aircraft.speed < 45f);
+                fact.TypeCode=definition.code;fact.DefinitionKey=definition.jsonKey;fact.LengthM=definition.length;
+                fact.AntiAir=definition.roleIdentity.antiAir;fact.AntiSurface=definition.roleIdentity.antiSurface;
             }
-            catch
+            bool special=fact.IsFriendly&&aircraft!=null&&EasterConversation.IsSpecial(FriendlyTacticalRegistry.Current.AirCallsign(fact.Id));
+            fact.PilotEjected=special&&aircraft.HasEjected();fact.CameoAirborne=special&&aircraft.radarAlt>8&&!aircraft.IsLanded();
+            fact.CameoFallingOnFire=fact.CameoAirborne&&unit.rb!=null&&fact.Velocity.y< -18&&HasAircraftFire(aircraft);
+            return fact;
+        }
+
+        private static readonly System.Reflection.FieldInfo FuelTankOnFire =
+            HarmonyLib.AccessTools.Field(typeof(global::FuelTank), "onFire");
+
+        private static bool HasAircraftFire(global::Aircraft aircraft)
+        {
+            var tanks = aircraft.GetFuelTanks();
+            if (tanks != null && FuelTankOnFire != null)
+                foreach (var tank in tanks)
+                    if (tank != null && FuelTankOnFire.GetValue(tank) is bool burning && burning) return true;
+            foreach (var part in aircraft.GetComponentsInChildren<global::UnitPart>())
+                if (part != null && !part.IsDetached() && NavalNativeTelemetry.HasLiveFire(part)) return true;
+            return false;
+        }
+
+        private static bool BattlefieldGrounded(global::Aircraft aircraft) => Plugin.Cfg?.BattlefieldChatter.Value==true&&aircraft!=null&&(aircraft.IsLanded()||aircraft.gearDeployed&&aircraft.radarAlt<2&&aircraft.speed<45);
+
+        private static void FillContacts(Snapshot snapshot,global::FactionHQ localHq)
+        {
+            if(localHq?.trackingDatabase==null)return;
+            foreach(var track in localHq.trackingDatabase.Values)
             {
-                return false;
+                if(track==null||!track.Observed()||!track.TryGetUnit(out var unit)||!EligibleEnemy(unit,localHq))continue;
+                snapshot.Contacts.Add(ContactFromUnit(unit,PersistentId(unit),ToGPos(track.GetPosition()),true,track.lastSpottedTime));
             }
         }
 
-        private static void FillContacts(Snapshot snapshot, global::FactionHQ localHq)
-        {
-            if (localHq == null || localHq.trackingDatabase == null)
-                return;
-
-            foreach (var pair in localHq.trackingDatabase)
-            {
-                global::TrackingInfo tracking = pair.Value;
-                if (tracking == null)
-                    continue;
-
-                global::Unit unit;
-                if (!tracking.TryGetUnit(out unit) || unit == null || unit.disabled)
-                    continue;
-
-                if (unit.NetworkHQ == null || unit.NetworkHQ == localHq || global::GameManager.IsLocalAircraft(unit))
-                    continue;
-
-                if (unit is global::Missile || !tracking.Observed())
-                    continue;
-
-                snapshot.Contacts.Add(ContactFromUnit(unit, PersistentId(unit), ToGPos(tracking.GetPosition()), true, tracking.lastSpottedTime));
-            }
-        }
+        static bool EligibleEnemy(global::Unit unit,global::FactionHQ localHq) => unit!=null&&!unit.disabled&&!(unit is global::Missile)&&unit.NetworkHQ!=null&&unit.NetworkHQ!=localHq&&!global::GameManager.IsLocalAircraft(unit);
 
         private static void FillRadarEmitters(Snapshot snapshot, global::FactionHQ localHq)
         {
-            if (localHq == null || global::UnitRegistry.allUnits == null)
-                return;
-
-            foreach (global::Unit unit in global::UnitRegistry.allUnits)
+            var registry = global::UnitRegistry.allUnits;
+            if (registry == null || localHq == null) return;
+            foreach (var source in registry)
             {
-                if (unit == null || unit.disabled || unit.NetworkHQ == null || unit.NetworkHQ == localHq ||
-                    unit is global::Aircraft || unit is global::Missile)
-                {
-                    continue;
-                }
-
                 try
                 {
-                    if (!unit.HasRadarEmission())
-                        continue;
-
-                    snapshot.RadarEmitters.Add(new RadarEmitterInfo
-                    {
-                        Id = PersistentId(unit),
-                        DisplayName = RadioName(unit),
-                        Position = PositionOf(unit)
-                    });
+                    if (!TrySurfaceEmitter(source, localHq, out var emitter)) continue;
+                    snapshot.RadarEmitters.Add(emitter);
                 }
-                catch
-                {
-                    // Individual units may disappear while the registry is being enumerated.
-                }
+                catch (System.Exception) { /* Native destruction may invalidate one entry. */ }
             }
         }
-
-        private static void FillSelectedTarget(Snapshot snapshot, global::Aircraft aircraft)
+        private static bool TrySurfaceEmitter(global::Unit source, global::FactionHQ friendly, out RadarEmitterInfo emitter)
         {
-            if (aircraft.weaponManager == null)
-                return;
-
-            var targets = aircraft.weaponManager.GetTargetList();
-            if (targets == null || targets.Count == 0)
-                return;
-
-            for (int i = targets.Count - 1; i >= 0; i--)
-            {
-                global::Unit target = targets[i];
-                if (target == null || target.disabled)
-                    continue;
-
-                snapshot.HasSelectedTarget = true;
-                snapshot.SelectedTarget = ContactFromUnit(target, PersistentId(target), PositionOf(target), true, snapshot.Time);
-                bool present=false;foreach(var c in snapshot.Contacts)if(c.Id==snapshot.SelectedTarget.Id){present=true;break;}
-                if(!present&&target.NetworkHQ!=null&&target.NetworkHQ!=aircraft.NetworkHQ&&!(target is global::Missile))snapshot.Contacts.Add(snapshot.SelectedTarget);
-                return;
-            }
+            emitter = default(RadarEmitterInfo);
+            if (source == null || source.disabled || source is global::Aircraft || source is global::Missile) return false;
+            var faction = source.NetworkHQ;
+            if (faction == null || faction == friendly || !source.HasRadarEmission()) return false;
+            emitter.Position = PositionOf(source);
+            emitter.DisplayName = RadioName(source);
+            emitter.Id = PersistentId(source);
+            return true;
         }
 
-        private static void FillMissileThreats(Snapshot snapshot, global::Aircraft aircraft)
+        private static void FillSelectedTarget(Snapshot snapshot,global::Aircraft aircraft)
         {
-            global::MissileWarning warning = aircraft.GetMissileWarningSystem();
-            if (warning == null || warning.knownMissiles == null)
-                return;
-
-            foreach (global::Missile missile in warning.knownMissiles)
-            {
-                if (missile == null || missile.disabled)
-                    continue;
-
-                snapshot.MissileThreats.Add(ThreatFromMissile(aircraft, missile));
-            }
+            var selected=aircraft.weaponManager?.GetTargetList()?.LastOrDefault(unit=>unit!=null&&!unit.disabled);
+            if(selected==null)return;
+            var contact=ContactFromUnit(selected,PersistentId(selected),PositionOf(selected),true,snapshot.Time);
+            snapshot.SelectedTarget=contact;snapshot.HasSelectedTarget=true;
+            if(EligibleEnemy(selected,aircraft.NetworkHQ)&&!snapshot.Contacts.Any(c=>c.Id==contact.Id))snapshot.Contacts.Add(contact);
         }
 
-        private static ContactInfo ContactFromUnit(
-            global::Unit unit,
-            uint id,
-            GPos position,
-            bool observed,
-            float lastSpottedTime)
+        private static void FillMissileThreats(Snapshot snapshot,global::Aircraft aircraft)
         {
-            Rigidbody rb = null;
-            try { rb = unit.rb; } catch { }
+            var incoming=aircraft.GetMissileWarningSystem()?.knownMissiles;
+            if(incoming!=null)snapshot.MissileThreats.AddRange(incoming.Where(m=>m!=null&&!m.disabled).Select(m=>ThreatFromMissile(aircraft,m)));
+        }
 
-            return new ContactInfo
-            {
-                Id = id != 0 ? id : PersistentId(unit),
-                DisplayName = DisplayName(unit),
-                BogeyName = BogeyName(unit),
-                Position = position,
-                Velocity = rb != null ? rb.velocity : Vector3.zero,
-                HeadingDeg = HeadingOf(unit.transform),
-                AltitudeMslM = position.y,
-                IsAircraft = unit is global::Aircraft,
-                IsMissile = unit is global::Missile,
-                IsAirDefense = unit.definition != null && unit.definition.roleIdentity.antiAir > .1f,
-                Observed = observed,
-                LastSpottedTime = lastSpottedTime
-            };
+        private static ContactInfo ContactFromUnit(global::Unit unit,uint id,GPos position,bool observed,float lastSpottedTime)
+        {
+            var record=new ContactInfo();
+            record.Id=id==0?PersistentId(unit):id;record.Position=position;
+            record.Observed=observed;record.LastSpottedTime=lastSpottedTime;
+            record.DisplayName=DisplayName(unit);record.BogeyName=BogeyName(unit);
+            record.IsAircraft=unit is global::Aircraft;record.IsMissile=unit is global::Missile;
+            record.IsAirDefense=unit.definition!=null&&unit.definition.roleIdentity.antiAir>.1f;
+            record.AltitudeMslM=position.y;record.HeadingDeg=HeadingOf(unit.transform);
+            record.Velocity=unit.rb==null?Vector3.zero:unit.rb.velocity;
+            return record;
         }
 
         internal static GPos ToGPos(global::GlobalPosition pos)

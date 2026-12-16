@@ -1,5 +1,5 @@
-using System;using System.Reflection;using HarmonyLib;using RadioChatter.Comms;
-namespace RadioChatter.Game {
+using System;using System.Reflection;using HarmonyLib;using Overwatch.Comms;
+namespace Overwatch.Game {
  internal static partial class NavalNativeTelemetry {
   private static readonly FieldInfo AmmoHardpoint=AccessTools.Field(typeof(Weapon),"hardpoint");
   internal static int AmmoClass(WeaponInfo info){if(info==null)return -1;if(info.gun)return 0;if(info.missile){float air=Math.Max(info.effectiveness.antiAir,info.effectiveness.antiMissile),surface=info.effectiveness.antiSurface;if(air>0&&air>surface)return 1;if(surface>0&&surface>air)return 2;return 3;}return info.bomb||info.glideBomb?3:-1;}

@@ -1,5 +1,5 @@
 using System;using System.Collections.Generic;using System.Text.RegularExpressions;
-namespace RadioChatter.Game {
+namespace Overwatch.Game {
  internal sealed class AircraftCallsignCycle {
   internal const int NormalFlights=11;
   readonly Dictionary<string,int> _next=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);

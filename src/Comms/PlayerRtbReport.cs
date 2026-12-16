@@ -1,10 +1,10 @@
 using System;
 using System.Text.RegularExpressions;
-using RadioChatter.Audio;
-using RadioChatter.Game;
-using RadioChatter.Speech;
+using Overwatch.Audio;
+using Overwatch.Game;
+using Overwatch.Speech;
 
-namespace RadioChatter.Comms {
+namespace Overwatch.Comms {
  internal enum PlayerRtbReason {None,Rearm,Fuel,Damage,Routine}
  internal static class PlayerRtbReportPolicy {
   internal static bool VectorsRequested(string text) {

@@ -1,263 +1,83 @@
 using System;
+using System.Linq;
 using System.Reflection;
 using HarmonyLib;
-using RadioChatter.Comms;
+using Overwatch.Comms;
 using UnityEngine;
 
-namespace RadioChatter.Game
+namespace Overwatch.Game
 {
-    [HarmonyPatch(typeof(global::Weapon), "Fire", new Type[] { typeof(global::Unit), typeof(global::Unit), typeof(Vector3), typeof(global::WeaponStation), typeof(global::GlobalPosition) })]
     internal static class WeaponFirePatch
     {
-        private static readonly FieldInfo WeaponInfoField = AccessTools.Field(typeof(global::Weapon), "info");
-
-        private static void Postfix(global::Weapon __instance, global::Unit owner)
+        internal static string ClassifyPlayerWeaponCall(WeaponInfo info)
         {
-            if (__instance == null || owner == null)
-                return;
-
-            bool localPlayer = WeaponPatchHelpers.IsLocalPlayerAircraft(owner);
-            // Confirmed AI shots are captured at WeaponStation.Fire, after ammo changes.
-            bool friendlyAi = false;
-            if (!localPlayer && !friendlyAi)
-                return;
-
-            global::WeaponInfo info = WeaponInfoField != null ? WeaponInfoField.GetValue(__instance) as global::WeaponInfo : null;
-            string call = ClassifyPlayerWeaponCall(info);
-            if (string.IsNullOrEmpty(call))
-                return;
-
-            RadioEventBus.Enqueue(new RadioEvent
-            {
-                Type = localPlayer ? RadioEventType.PlayerWeaponCall : RadioEventType.FriendlyWeaponCall,
-                SubjectId = friendlyAi ? GameAdapter.PersistentId(owner) : 0,
-                SubjectName = friendlyAi ? GameAdapter.RadioName(owner) : WeaponDisplayName(info),
-                Text = call
-            });
+            if(info==null)return null;
+            var facts=new WeaponBrevityProfile();
+            facts.WeaponName=info.weaponName;facts.ShortName=info.shortName;facts.Description=info.description;
+            facts.IsBomb=info.bomb;facts.IsGlideBomb=info.glideBomb;facts.IsMissile=info.missile;
+            facts.IsGun=info.gun;facts.AntiAirEffectiveness=info.effectiveness.antiAir;
+            facts.AntiSurfaceEffectiveness=info.effectiveness.antiSurface;facts.AntiRadarEffectiveness=info.effectiveness.antiRadar;
+            facts.MinimumInfraredSignal=info.targetRequirements.minIR;facts.MinimumRadarSignal=info.targetRequirements.minRadar;
+            return WeaponBrevityClassifier.Classify(facts);
         }
-
-        internal static string ClassifyPlayerWeaponCall(global::WeaponInfo info)
-        {
-            if (info == null)
-                return null;
-
-            return WeaponBrevityClassifier.Classify(new WeaponBrevityProfile
-            {
-                IsGun = info.gun,
-                IsBomb = info.bomb,
-                IsGlideBomb = info.glideBomb,
-                IsMissile = info.missile,
-                AntiAirEffectiveness = info.effectiveness.antiAir,
-                AntiSurfaceEffectiveness = info.effectiveness.antiSurface,
-                AntiRadarEffectiveness = info.effectiveness.antiRadar,
-                MinimumInfraredSignal = info.targetRequirements.minIR,
-                MinimumRadarSignal = info.targetRequirements.minRadar,
-                WeaponName = info.weaponName,
-                ShortName = info.shortName,
-                Description = info.description
-            });
-        }
-
-        internal static string WeaponDisplayName(global::WeaponInfo info)
-        {
-            if (info == null)
-                return "unknown weapon";
-
-            if (!string.IsNullOrEmpty(info.shortName))
-                return info.shortName;
-
-            if (!string.IsNullOrEmpty(info.weaponName))
-                return info.weaponName;
-
-            return "unknown weapon";
-        }
+        internal static string WeaponDisplayName(WeaponInfo info)=>info==null?"unknown weapon":new[]{info.shortName,info.weaponName}.FirstOrDefault(name=>!string.IsNullOrEmpty(name))??"unknown weapon";
     }
-
-    [HarmonyPatch(typeof(global::WeaponManager), "Fire")]
-    internal static class WeaponManagerFirePatch
+    internal struct PlayerReleaseCapture {internal int Ammunition;internal Aircraft Aircraft;internal string Call,Name;}
+    internal static class PlayerReleaseObserver
     {
-        private static readonly FieldInfo AircraftField = AccessTools.Field(typeof(global::WeaponManager), "aircraft");
-        private static readonly FieldInfo CurrentWeaponStationField = AccessTools.Field(typeof(global::WeaponManager), "currentWeaponStation");
-
-        private static void Prefix(global::WeaponManager __instance, ref WeaponFireState __state)
+        internal static PlayerReleaseCapture Before(WeaponStation station,Unit owner)
         {
-            __state = default;
-
-            if (__instance == null)
-                return;
-
-            global::Aircraft aircraft = AircraftField != null ? AircraftField.GetValue(__instance) as global::Aircraft : null;
-            if (!WeaponPatchHelpers.IsLocalPlayerAircraft(aircraft))
-                return;
-
-            global::WeaponStation station = CurrentWeaponStationField != null ? CurrentWeaponStationField.GetValue(__instance) as global::WeaponStation : null;
-            if (station == null || station.WeaponInfo == null)
-                return;
-
-            try
-            {
-                if (station.SafetyIsOn(aircraft) || !station.Ready() || station.SalvoInProgress)
-                    return;
-            }
-            catch
-            {
-                return;
-            }
-
-            string call = WeaponFirePatch.ClassifyPlayerWeaponCall(station.WeaponInfo);
-            if (string.IsNullOrEmpty(call))
-                return;
-
-            __state = new WeaponFireState
-            {
-                Armed = true,
-                Text = call,
-                SubjectName = WeaponFirePatch.WeaponDisplayName(station.WeaponInfo)
-            };
+            if(station==null||!WeaponPatchHelpers.IsLocalPlayerAircraft(owner))return default;
+            var info=station.WeaponInfo;
+            return new PlayerReleaseCapture {Ammunition=GroundSupportAttackPatchHelpers.RemainingWeapons(station),Aircraft=owner as Aircraft,Call=WeaponFirePatch.ClassifyPlayerWeaponCall(info),Name=WeaponFirePatch.WeaponDisplayName(info)};
         }
-
-        private static void Postfix(WeaponFireState __state)
+        internal static void After(WeaponStation station,PlayerReleaseCapture capture)
         {
-            if (!__state.Armed)
-                return;
-
-            RadioEventBus.Enqueue(new RadioEvent
-            {
-                Type = RadioEventType.PlayerWeaponCall,
-                SubjectName = __state.SubjectName,
-                Text = __state.Text
-            });
-        }
-
-        private struct WeaponFireState
-        {
-            public bool Armed;
-            public string Text;
-            public string SubjectName;
+            if(capture.Aircraft==null||string.IsNullOrEmpty(capture.Call)||station==null||GroundSupportAttackPatchHelpers.RemainingWeapons(station)>=capture.Ammunition)return;
+            var fact=new RadioEvent();fact.Type=RadioEventType.PlayerWeaponCall;fact.Text=capture.Call;fact.SubjectName=capture.Name;
+            RadioEventBus.Enqueue(fact);
         }
     }
-
-    [HarmonyPatch(typeof(global::WeaponManager), "FireGuns")]
-    internal static class WeaponManagerFireGunsPatch
+    [HarmonyPatch(typeof(WeaponStation),"Fire",new[]{typeof(Unit),typeof(Unit)})]
+    internal static class PlayerStationFirePatch
     {
-        private static readonly FieldInfo AircraftField = AccessTools.Field(typeof(global::WeaponManager), "aircraft");
-
-        private static void Postfix(global::WeaponManager __instance)
-        {
-            if (__instance == null)
-                return;
-
-            global::Aircraft aircraft = AircraftField != null ? AircraftField.GetValue(__instance) as global::Aircraft : null;
-            if (!WeaponPatchHelpers.IsLocalPlayerAircraft(aircraft))
-            {
-                return;
-            }
-
-            RadioEventBus.Enqueue(new RadioEvent
-            {
-                Type = RadioEventType.PlayerWeaponCall,
-                SubjectName = "guns",
-                Text = "guns guns guns"
-            });
-        }
+        static void Prefix(WeaponStation __instance,Unit owner,out PlayerReleaseCapture __state)=>__state=PlayerReleaseObserver.Before(__instance,owner);
+        static void Postfix(WeaponStation __instance,PlayerReleaseCapture __state)=>PlayerReleaseObserver.After(__instance,__state);
     }
-
+    [HarmonyPatch(typeof(WeaponStation),"LaunchMount",new[]{typeof(Unit),typeof(Unit),typeof(GlobalPosition)})]
+    internal static class PlayerStationLaunchPatch
+    {
+        static void Prefix(WeaponStation __instance,Unit owner,out PlayerReleaseCapture __state)=>__state=PlayerReleaseObserver.Before(__instance,owner);
+        static void Postfix(WeaponStation __instance,PlayerReleaseCapture __state)=>PlayerReleaseObserver.After(__instance,__state);
+    }
     internal static class WeaponPatchHelpers
     {
-        public static bool IsLocalPlayerAircraft(global::Unit unit)
+        static readonly FieldInfo HudAircraft=AccessTools.Field(typeof(FlightHud),"aircraft");
+        static FlightHud hud;
+        static int searched=-1;
+        public static void CacheHud(FlightHud instance)=>hud=instance;
+        public static bool IsLocalPlayerAircraft(Unit unit)
         {
-            if (unit == null)
-                return false;
-
-            try
-            {
-                if(global::GameManager.gameState==global::GameState.Multiplayer){
-                    global::NuclearOption.Networking.Player local;
-                    return unit is global::Aircraft plane&&global::GameManager.GetLocalPlayer<global::NuclearOption.Networking.Player>(out local)&&local!=null&&local.Aircraft==plane;
-                }
-                if (global::GameManager.IsLocalAircraft(unit))
-                    return true;
-            }
-            catch
-            {
-            }
-
-            return IsCurrentHudAircraft(unit as global::Aircraft);
+            if(!(unit is Aircraft aircraft))return false;
+            if(GameManager.gameState==GameState.Multiplayer)
+                return GameManager.GetLocalPlayer<NuclearOption.Networking.Player>(out var local)&&local!=null&&local.Aircraft==aircraft;
+            if(GameManager.IsLocalAircraft(aircraft))return true;
+            if(hud==null&&searched!=Time.frameCount){searched=Time.frameCount;hud=UnityEngine.Object.FindObjectOfType<FlightHud>();}
+            return hud!=null&&HudAircraft?.GetValue(hud)==aircraft;
         }
-
-        internal static bool HasHumanPilot(global::Aircraft aircraft){
+        internal static bool HasHumanPilot(Aircraft aircraft)
+        {
             if(aircraft==null)return false;
             try{return aircraft.Player!=null||aircraft.NetworkplayerRef.Valid();}
-            catch{return true;} // A not-yet-resolved player reference must not become an AI voice.
+            catch(Exception){return true;}
         }
-
-        public static bool IsFriendlyAiAircraft(global::Unit unit)
+        public static bool IsFriendlyAiAircraft(Unit unit)=>Friendly(unit,true);
+        public static bool IsFriendlyAiAircraftIncludingDisabled(Unit unit)=>Friendly(unit,false);
+        static bool Friendly(Unit unit,bool active)
         {
-            return IsFriendlyAiAircraft(unit, true);
-        }
-
-        public static bool IsFriendlyAiAircraftIncludingDisabled(global::Unit unit)
-        {
-            return IsFriendlyAiAircraft(unit, false);
-        }
-
-        private static bool IsFriendlyAiAircraft(global::Unit unit, bool requireActive)
-        {
-            if (unit == null || !(unit is global::Aircraft) ||
-                Plugin.Cfg == null || !Plugin.Cfg.BattlefieldChatter.Value ||
-                IsLocalPlayerAircraft(unit) || HasHumanPilot(unit as global::Aircraft))
-                return false;
-
-            try
-            {
-                global::FactionHQ localHq;
-                global::GameManager.GetLocalHQ(out localHq);
-                return localHq != null && unit.NetworkHQ == localHq && (!requireActive || !unit.disabled);
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
-        // This runs inside weapon-fire/kill/damage hooks, so the FlightHud lookup and the
-        // reflected field must both be cached: FindObjectOfType per shot is a measurable
-        // per-frame cost in combat. The hud reference is seeded by FlightHud.SetAircraft
-        // and only re-discovered (at most once per frame) after Unity destroys it.
-        private static readonly FieldInfo HudAircraftField = AccessTools.Field(typeof(global::FlightHud), "aircraft");
-        private static global::FlightHud _cachedHud;
-        private static int _lastHudSearchFrame = -1;
-
-        public static void CacheHud(global::FlightHud hud)
-        {
-            _cachedHud = hud;
-        }
-
-        private static bool IsCurrentHudAircraft(global::Aircraft aircraft)
-        {
-            if (aircraft == null)
-                return false;
-
-            try
-            {
-                global::FlightHud hud = _cachedHud;
-                if (hud == null && Time.frameCount != _lastHudSearchFrame)
-                {
-                    _lastHudSearchFrame = Time.frameCount;
-                    hud = UnityEngine.Object.FindObjectOfType<global::FlightHud>();
-                    _cachedHud = hud;
-                }
-
-                if (hud == null || HudAircraftField == null)
-                    return false;
-
-                global::Aircraft hudAircraft = HudAircraftField.GetValue(hud) as global::Aircraft;
-                return hudAircraft == aircraft;
-            }
-            catch
-            {
-                return false;
-            }
+            if(!(unit is Aircraft aircraft)||Plugin.Cfg?.BattlefieldChatter.Value!=true||active&&unit.disabled)return false;
+            if(IsLocalPlayerAircraft(unit)||HasHumanPilot(aircraft))return false;
+            return GameManager.GetLocalHQ(out var team)&&team!=null&&unit.NetworkHQ==team;
         }
     }
 }

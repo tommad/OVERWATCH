@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
-using RadioChatter.Game;
-namespace RadioChatter.Comms {
+using Overwatch.Game;
+namespace Overwatch.Comms {
  internal enum FriendlyVictimKind { Ground,Aircraft,Naval,Tower }
  internal sealed class FriendlyFireReaction {
   internal uint Victim,Source;internal string Caller,Player,Variant;internal FriendlyVictimKind Kind;

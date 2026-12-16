@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using RadioChatter.Comms;
-using RadioChatter.Audio;
+using Overwatch.Comms;
+using Overwatch.Audio;
 
-namespace RadioChatter.Game {
+namespace Overwatch.Game {
  internal static class TowerControlWorld {
   internal static readonly TowerControlSession Session=new TowerControlSession();
   internal static TowerAirspaceLayout Layout=new TowerAirspaceLayout();

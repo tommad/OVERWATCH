@@ -1,38 +1,17 @@
-using System;
-using RadioChatter.Comms;
+using System.Collections.Generic;
+using Overwatch.Comms;
 
-namespace RadioChatter.Speech
+namespace Overwatch.Speech
 {
-    /// <summary>Prevents VAD-empty and explicit no-speech transcription results from becoming
-    /// radio commands. Unknown spoken words still pass through so the station can say again.</summary>
     internal static class SpeechTranscriptFilter
     {
-        private static readonly string[] NoSpeechMarkers =
-        {
-            "silence",
-            "blank audio",
-            "no audio",
-            "no speech",
-            "inaudible",
-            "unintelligible",
-            "background noise",
-            "noise",
-            "music"
-        };
-
+        static readonly HashSet<string> NonSpeech = new HashSet<string>(new[] {
+            "silence", "blank audio", "no audio", "no speech", "inaudible", "unintelligible", "background noise", "noise", "music"
+        });
         public static bool HasWords(string transcript)
         {
-            string normalized = SpeechText.Normalize(transcript);
-            if (normalized.Length == 0)
-                return false;
-
-            for (int i = 0; i < NoSpeechMarkers.Length; i++)
-            {
-                if (string.Equals(normalized, NoSpeechMarkers[i], StringComparison.Ordinal))
-                    return false;
-            }
-
-            return true;
+            string words = SpeechText.Normalize(transcript);
+            return words.Length != 0 && !NonSpeech.Contains(words);
         }
     }
 }

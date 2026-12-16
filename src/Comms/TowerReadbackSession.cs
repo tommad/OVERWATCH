@@ -1,245 +1,124 @@
+using System;
 using System.Collections.Generic;
 using BepInEx.Logging;
 
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
-    /// <summary>The state a failed (abandoned) readback forces back on the director's flight
-    /// sequence, returned explicitly so the coupling is visible at the call site.</summary>
-    internal enum FailedReadbackEffect
-    {
-        None,
-        /// <summary>Landing clearance withdrawn — the approach/final sequence may re-announce.</summary>
-        ReopenLandingSequence,
-        /// <summary>Handoff unconfirmed — stop waiting for the AWACS check-in.</summary>
-        CancelAwacsCheckIn
-    }
+    internal enum FailedReadbackEffect { None, CancelDeparture, ReopenLandingSequence, CancelAwacsCheckIn }
 
-    /// <summary>Tracks tower clearances awaiting a spoken player readback: matching attempts,
-    /// re-prompting after the response window, and abandoning the clearance after too many
-    /// failures. The caller gates on the spoken-readbacks config and applies any
-    /// FailedReadbackEffect to its flight state.</summary>
+    // Each instruction has its own deadline and attempt budget. Mutable entries
+    // survive timer refreshes without replacing list elements, and callbacks
+    // run only after the resolved entry has been removed.
     internal sealed class TowerReadbackSession
     {
         public delegate void VoiceResponseSink(RadioRole role, string phraseKey, Dictionary<string, string> slots, float now);
-
-        private const float TowerReadbackResponseSeconds = 10f;
-        private const int TowerReadbackMaxAttempts = 2;
-
-        private readonly Config _config;
-        private readonly ManualLogSource _log;
-        private readonly IRadioOutput _output;
-        private readonly VoiceResponseSink _queueVoiceResponse;
-        private readonly System.Action<FailedReadbackEffect> _applyFailedReadbackEffect;
-        private readonly List<PendingTowerReadback> _pending = new List<PendingTowerReadback>(3);
-
-        public TowerReadbackSession(
-            Config config,
-            ManualLogSource log,
-            IRadioOutput output,
-            VoiceResponseSink queueVoiceResponse,
-            System.Action<FailedReadbackEffect> applyFailedReadbackEffect)
+        sealed class Awaiting
         {
-            _config = config;
-            _log = log;
-            _output = output;
-            _queueVoiceResponse = queueVoiceResponse;
-            _applyFailedReadbackEffect = applyFailedReadbackEffect;
+            internal TowerReadbackExpectation Instruction;
+            internal float Deadline;
+            internal int Failures;
         }
+        readonly List<Awaiting> ordered = new List<Awaiting>(4);
+        readonly Config settings;
+        readonly ManualLogSource log;
+        readonly IRadioOutput output;
+        readonly VoiceResponseSink respond;
+        readonly Action<FailedReadbackEffect> abandon;
 
-        public int Count => _pending.Count;
-        internal string MenuReadback {get{
-            if(_pending.Count==0)return null;var e=_pending[0].Expectation;
-            string runway=string.IsNullOrWhiteSpace(e.Runway)?"":"runway "+e.Runway;
-            string words=e.Kind==TowerReadbackKind.Takeoff?"cleared for takeoff "+runway:e.Kind==TowerReadbackKind.Landing?"cleared to land "+runway:e.Kind==TowerReadbackKind.LineUp?"line up and wait "+runway:"contact "+e.HandoffStation;
-            return words+", "+e.Callsign+".";
-        }}
-
+        public TowerReadbackSession(Config config, ManualLogSource log, IRadioOutput output,
+            VoiceResponseSink queueVoiceResponse, Action<FailedReadbackEffect> applyFailedReadbackEffect)
+        {
+            settings = config; this.log = log; this.output = output;
+            respond = queueVoiceResponse; abandon = applyFailedReadbackEffect;
+        }
+        public int Count => ordered.Count;
+        public void Clear() => ordered.Clear();
+        public bool Has(TowerReadbackKind kind) => ordered.Exists(entry => entry.Instruction.Kind == kind);
         public void Add(TowerReadbackExpectation expectation, float now)
         {
-            for (int i = _pending.Count - 1; i >= 0; i--)
-            {
-                if (_pending[i].Expectation.Kind == expectation.Kind)
-                    _pending.RemoveAt(i);
-            }
-
-            _pending.Add(new PendingTowerReadback
-            {
-                Expectation = expectation,
-                AwaitingSince = now
-            });
+            ordered.RemoveAll(entry => entry.Instruction.Kind == expectation.Kind);
+            ordered.Add(new Awaiting { Instruction = expectation, Deadline = now + 10 });
         }
-
-        public bool Has(TowerReadbackKind kind)
+        internal string MenuReadback
         {
-            for (int i = 0; i < _pending.Count; i++)
+            get
             {
-                if (_pending[i].Expectation.Kind == kind)
-                    return true;
+                if (ordered.Count == 0) return null;
+                var command = ordered[0].Instruction;
+                string[] action = { "cleared for takeoff", "cleared to land", "contact", "line up and wait" };
+                string detail = command.Kind == TowerReadbackKind.Handoff ? command.HandoffStation :
+                    string.IsNullOrWhiteSpace(command.Runway) ? "" : "runway " + command.Runway;
+                return action[(int)command.Kind] + " " + detail + ", " + command.Callsign + ".";
             }
-
-            return false;
         }
-
-        public void Clear()
-        {
-            _pending.Clear();
-        }
-
         public bool TryHandle(string text, VoiceIntent intent, float now)
         {
-            if (_pending.Count == 0)
-                return false;
-
-            // "Say again" asks Tower to repeat the instruction; it is not an attempted readback
-            // and must not consume one of the player's allowed attempts.
-            if (intent.Kind == VoiceIntentKind.RequestRepeatLast)
-                return false;
-
-            for (int i = 0; i < _pending.Count; i++)
+            if (ordered.Count == 0 || intent.Kind == VoiceIntentKind.RequestRepeatLast) return false;
+            var matching = ordered.Find(entry => TowerReadbackMatcher.IsMatch(text, entry.Instruction));
+            if (matching != null)
             {
-                TowerReadbackExpectation expectation = _pending[i].Expectation;
-                if (!TowerReadbackMatcher.IsMatch(text, expectation))
-                    continue;
-
-                _pending.RemoveAt(i);
-                _output.ClearReadbackPrompt(expectation.Kind);
-                _log.LogInfo($"Accepted spoken Tower {expectation.Kind.ToString().ToLowerInvariant()} readback: \"{text}\"");
+                ordered.Remove(matching);
+                output.ClearReadbackPrompt(matching.Instruction.Kind);
+                log?.LogInfo("Tower readback accepted: " + matching.Instruction.Kind);
                 return true;
             }
-
-            // A command explicitly sent to AWACS remains an AWACS command even while Tower is
-            // waiting. Otherwise only readback-like speech (or a Tower-addressed transmission)
-            // is intercepted, so unrelated unaddressed commands retain their existing behavior.
-            if (intent.Station == VoiceStation.Awacs)
-                return false;
-
-            TowerReadbackExpectation pending = _pending[0].Expectation;
-            if (intent.Station != VoiceStation.Tower && !TowerReadbackMatcher.LooksLikeAttempt(text, pending))
-                return false;
-
-            HandleFailed(0, now, true, text);
+            if (intent.Station == VoiceStation.Awacs) return false;
+            var waiting = ordered[0];
+            if (intent.Station != VoiceStation.Tower && !TowerReadbackMatcher.LooksLikeAttempt(text, waiting.Instruction)) return false;
+            Fail(waiting, now, true);
             return true;
         }
-
-        /// <summary>Ages the response windows and re-prompts (or abandons) overdue readbacks.
-        /// While Tower audio is queued/playing the window is refreshed instead of consumed.</summary>
         public void PromptForMissing(float now, bool towerBusy)
         {
-            for (int i = _pending.Count - 1; i >= 0; i--)
+            // Snapshot permits response callbacks to add or clear instructions.
+            var candidates = ordered.ToArray();
+            for (int i = candidates.Length; i > 0;)
             {
-                PendingTowerReadback pending = _pending[i];
-                pending.AwaitingSince = TowerReadbackTiming.RefreshAwaitingSince(
-                    pending.AwaitingSince, now, towerBusy);
-                if (towerBusy)
-                {
-                    _pending[i] = pending;
-                    continue;
-                }
-
-                if (!TowerReadbackTiming.HasTimedOut(
-                        pending.AwaitingSince, now, TowerReadbackResponseSeconds))
-                {
-                    continue;
-                }
-
-                HandleFailed(i, now, false, null);
+                var waiting = candidates[--i];
+                if (!ordered.Contains(waiting)) continue;
+                if (towerBusy) waiting.Deadline = Math.Max(waiting.Deadline, now + 10);
+                else if (now >= waiting.Deadline) Fail(waiting, now, false);
             }
         }
-
-        private void HandleFailed(int index, float now, bool incorrect, string transcript)
+        static FailedReadbackEffect Effect(TowerReadbackKind kind) =>
+            kind == TowerReadbackKind.Landing ? FailedReadbackEffect.ReopenLandingSequence :
+            kind == TowerReadbackKind.Handoff ? FailedReadbackEffect.CancelAwacsCheckIn : FailedReadbackEffect.CancelDeparture;
+        static string Outcome(TowerReadbackKind kind)
         {
-            PendingTowerReadback pending = _pending[index];
-            TowerReadbackExpectation expectation = pending.Expectation;
-            pending.FailedAttempts++;
-
-            if (pending.FailedAttempts >= TowerReadbackMaxAttempts)
+            switch (kind)
             {
-                _pending.RemoveAt(index);
-                _output.ClearReadbackPrompt(expectation.Kind);
-                _applyFailedReadbackEffect(EffectFor(expectation.Kind));
-
-                Dictionary<string, string> finalSlots = VoiceSlots(expectation.Callsign);
-                finalSlots["outcome"] = FailedReadbackOutcome(expectation.Kind);
-                _queueVoiceResponse(RadioRole.Tower, "tower_readback_failed", finalSlots, now);
-
-                _log.LogInfo($"Tower stopped waiting for {expectation.Kind.ToString().ToLowerInvariant()} readback after {TowerReadbackMaxAttempts} failed attempts.");
-                return;
+                case TowerReadbackKind.Takeoff: return "cancel takeoff clearance, hold position";
+                case TowerReadbackKind.Landing: return "go around";
+                case TowerReadbackKind.Handoff: return "handoff unconfirmed, radio failure suspected";
+                default: return "radio failure suspected";
             }
-
-            Dictionary<string, string> slots = VoiceSlots(expectation.Callsign);
-            if (incorrect)
+        }
+        static string Instruction(TowerReadbackKind kind) => kind == TowerReadbackKind.Takeoff ? "the takeoff clearance" :
+            kind == TowerReadbackKind.Landing ? "the landing clearance" : kind == TowerReadbackKind.Handoff ? "the handoff instruction" : "the instruction";
+        void Fail(Awaiting waiting, float now, bool incorrect)
+        {
+            var command = waiting.Instruction;
+            var slots = new Dictionary<string, string>();
+            slots.Add("awacs", settings.AwacsCallsign.Value);
+            slots.Add("callsign", command.Callsign);
+            waiting.Deadline = now + 10;
+            bool exhausted = ++waiting.Failures == 2;
+            string key;
+            if (exhausted)
             {
-                _queueVoiceResponse(RadioRole.Tower, "tower_readback_incorrect", slots, now);
-                _log.LogInfo($"Rejected incomplete Tower {expectation.Kind.ToString().ToLowerInvariant()} readback: \"{transcript}\"");
+                ordered.Remove(waiting);
+                output.ClearReadbackPrompt(command.Kind);
+                abandon(Effect(command.Kind));
+                slots.Add("outcome", Outcome(command.Kind));
+                key = "tower_readback_failed";
             }
             else
             {
-                slots["instruction"] = ReadbackInstruction(expectation.Kind);
-                _queueVoiceResponse(RadioRole.Tower, "tower_readback_missing", slots, now);
-                _log.LogInfo($"Tower requested missing {expectation.Kind.ToString().ToLowerInvariant()} readback from {expectation.Callsign}.");
+                key = incorrect ? "tower_readback_incorrect" : "tower_readback_missing";
+                if (!incorrect) slots.Add("instruction", Instruction(command.Kind));
             }
-
-            pending.AwaitingSince = now;
-            _pending[index] = pending;
-        }
-
-        private static FailedReadbackEffect EffectFor(TowerReadbackKind kind)
-        {
-            switch (kind)
-            {
-                case TowerReadbackKind.Landing:
-                    return FailedReadbackEffect.ReopenLandingSequence;
-                case TowerReadbackKind.Handoff:
-                    return FailedReadbackEffect.CancelAwacsCheckIn;
-                default:
-                    return FailedReadbackEffect.None;
-            }
-        }
-
-        private static string FailedReadbackOutcome(TowerReadbackKind kind)
-        {
-            switch (kind)
-            {
-                case TowerReadbackKind.Takeoff:
-                    return "cancel takeoff clearance, hold position";
-                case TowerReadbackKind.Landing:
-                    return "go around";
-                case TowerReadbackKind.Handoff:
-                    return "handoff unconfirmed, radio failure suspected";
-                default:
-                    return "radio failure suspected";
-            }
-        }
-
-        private static string ReadbackInstruction(TowerReadbackKind kind)
-        {
-            switch (kind)
-            {
-                case TowerReadbackKind.Takeoff:
-                    return "the takeoff clearance";
-                case TowerReadbackKind.Landing:
-                    return "the landing clearance";
-                case TowerReadbackKind.Handoff:
-                    return "the handoff instruction";
-                default:
-                    return "the instruction";
-            }
-        }
-
-        private Dictionary<string, string> VoiceSlots(string callsign)
-        {
-            return new Dictionary<string, string>
-            {
-                ["callsign"] = callsign,
-                ["awacs"] = _config.AwacsCallsign.Value
-            };
-        }
-
-        private struct PendingTowerReadback
-        {
-            public TowerReadbackExpectation Expectation;
-            public float AwaitingSince;
-            public int FailedAttempts;
+            respond(RadioRole.Tower, key, slots, now);
+            log?.LogInfo("Tower readback attempt: " + command.Kind + "; failures=" + waiting.Failures);
         }
     }
 }

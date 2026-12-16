@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using RadioChatter.Game;
-using RadioChatter.Speech;
-namespace RadioChatter.Comms{
+using Overwatch.Game;
+using Overwatch.Speech;
+namespace Overwatch.Comms{
  internal sealed partial class GroundSupportCoordinator{
   private readonly CounterBatteryTask _counterBattery=new CounterBatteryTask();
   private string _counterBatteryControlKey;
@@ -16,6 +16,10 @@ namespace RadioChatter.Comms{
   }
   private List<uint> CounterBatterySources(Snapshot snapshot,GroundSupportGroup group){
    var ids=new List<uint>();foreach(uint id in group.Threats.ActiveIds)if(group.IndirectSources.Contains(id)||CounterBatteryPolicy.IsIndirectSource(snapshot,id))ids.Add(id);return ids;
+  }
+  internal string RecentCounterBatteryOffer(Snapshot snapshot,string lastHeard){
+   if(lastHeard==null||_counterBattery.Active||_lastHeardForSpeech==null||_lastHeardForSpeech.Callsign!=lastHeard)return null;
+   return CounterBatterySources(snapshot,_lastHeardForSpeech).Count>0?lastHeard:null;
   }
   private bool QueueCounterBatteryControl(string key,string body,uint id,float now){
    _counterBatteryControlKey=key;

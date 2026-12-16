@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
-using RadioChatter.Comms;
+using Overwatch.Comms;
 
-namespace RadioChatter.Game {
+namespace Overwatch.Game {
  internal static partial class NavalNativeTelemetry {
   internal sealed class SupplyProbe {
    internal Ship Ship;internal Unit Source;

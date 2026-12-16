@@ -1,7 +1,7 @@
 using System;
-using RadioChatter.Game;
+using Overwatch.Game;
 
-namespace RadioChatter.Comms {
+namespace Overwatch.Comms {
  // Independent of Tower's currently selected arrival field. Observe the ground
  // departure and takeoff; joining airborne cannot establish a home base.
  internal sealed class PlayerSortieHome {

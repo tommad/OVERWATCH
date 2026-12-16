@@ -1,10 +1,17 @@
-using System;using System.Reflection;using System.Collections.Generic;using HarmonyLib;using RadioChatter.Comms;
-namespace RadioChatter.Game{
+using System;using System.Reflection;using System.Collections.Generic;using HarmonyLib;using Overwatch.Comms;
+namespace Overwatch.Game{
  internal static partial class NavalNativeTelemetry{
   private static readonly PropertyInfo MissileOwner=AccessTools.Property(typeof(Missile),"owner");
   private static readonly FieldInfo OriginalBuoyancy=AccessTools.Field(typeof(ShipPart),"originalDisplacement"),CurrentBuoyancy=AccessTools.Field(typeof(ShipPart),"displacement"),LeakRate=AccessTools.Field(typeof(ShipPart),"leakRate"),PartHeight=AccessTools.Field(typeof(ShipPart),"height"),ControlActive=AccessTools.Field(typeof(ShipPart),"damageControlActive"),ControlAvailable=AccessTools.Field(typeof(Ship),"damageControlAvailable"),Detached=AccessTools.Field(typeof(UnitPart),"detachedFromUnit"),HostedParticles=AccessTools.Field(typeof(UnitPart),"hostedParticles"),FireDamage=AccessTools.Field(typeof(DamageParticles),"fireDamage"),FireLifetime=AccessTools.Field(typeof(DamageParticles),"fireLifetime"),FireAge=AccessTools.Field(typeof(DamageParticles),"time"),FireParent=AccessTools.Field(typeof(DamageParticles),"unitPart");
   private static float Value(FieldInfo field,object value){if(field==null||value==null)return float.NaN;object raw=field.GetValue(value);return raw is float f?f:float.NaN;}
   private static bool Flag(FieldInfo field,object value)=>field!=null&&field.GetValue(value) is bool b&&b;
+  internal static bool HasLiveFire(UnitPart part){
+   if(part==null||!(HostedParticles?.GetValue(part) is IList<DamageParticles> effects))return false;
+   foreach(var effect in effects)
+    if(effect!=null&&effect.gameObject.activeInHierarchy&&FireParent?.GetValue(effect)==part&&
+       Value(FireDamage,effect)>0&&Value(FireLifetime,effect)>0&&Value(FireAge,effect)<=Value(FireLifetime,effect))return true;
+   return false;
+  }
   internal static Unit OwnerOf(Missile missile)=>missile==null?null:MissileOwner?.GetValue(missile,null) as Unit;
   internal static void DamageHit(Unit victim,Unit dealer,float amount){
    if(!(victim is Ship)||!Friendly(victim)||victim.disabled||float.IsNaN(amount)||float.IsInfinity(amount)||amount<=0)return;
@@ -20,7 +27,7 @@ namespace RadioChatter.Game{
    foreach(var part in parts){if(part==null||Flag(Detached,part))continue;float a=Value(OriginalBuoyancy,part),b=Value(CurrentBuoyancy,part),leak=Value(LeakRate,part),height=Value(PartHeight,part);
     if(a>0&&!float.IsInfinity(a)&&!float.IsNaN(b)&&!float.IsInfinity(b)){original+=a;current+=Math.Max(0,Math.Min(a,b));if(leak>0&&b<a*.999f&&part.transform.position.y-height<Datum.LocalSeaY)flood=true;}
     control|=Flag(ControlActive,part)&&Value(ControlAvailable,ship)>0&&!ship.disabled;
-    bool partBurning=false;if(HostedParticles?.GetValue(part) is IList<DamageParticles> effects)foreach(var effect in effects){if(effect!=null&&effect.gameObject.activeInHierarchy&&FireParent?.GetValue(effect)==part&&Value(FireDamage,effect)>0&&Value(FireLifetime,effect)>0&&Value(FireAge,effect)<=Value(FireLifetime,effect))partBurning=true;}if(partBurning){burning++;fire=true;}
+    if(HasLiveFire(part)){burning++;fire=true;}
    }
    if(original<=0)return;var facts=NavalEvidence.Current;bool changed=!facts.Ships.TryGetValue(id,out var before)||!before.ConditionKnown||before.FirePresent!=fire||before.Flooding!=flood||before.DamageControl!=control;
    facts.Condition(id,now,fire,flood,control,(float)(current/original),burning,Value(ControlAvailable,ship));

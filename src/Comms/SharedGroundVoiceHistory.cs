@@ -1,5 +1,5 @@
 using System;using System.Collections.Generic;using System.Text.RegularExpressions;
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
     internal sealed class SharedGroundVoiceHistory
     {
@@ -7,7 +7,7 @@ namespace RadioChatter.Comms
         private static string Key(string voice,string callsign,string text)
         {
             if(string.IsNullOrEmpty(voice)||string.IsNullOrEmpty(callsign))return null;
-            string spoken=callsign;int at=callsign.LastIndexOf(' ');if(at>=0&&int.TryParse(callsign.Substring(at+1),out int n))spoken=callsign.Substring(0,at+1)+RadioChatter.Speech.NumberSpeech.Natural(n);
+            string spoken=callsign;int at=callsign.LastIndexOf(' ');if(at>=0&&int.TryParse(callsign.Substring(at+1),out int n))spoken=callsign.Substring(0,at+1)+Overwatch.Speech.NumberSpeech.Natural(n);
             string body=Regex.Replace(text??"",@"\b"+Regex.Escape(callsign)+@"\b"," ",RegexOptions.IgnoreCase);body=Regex.Replace(body,@"\b"+Regex.Escape(spoken)+@"\b"," ",RegexOptions.IgnoreCase);
             return voice+"\n"+Regex.Replace(body.ToLowerInvariant(),@"[^a-z0-9]+"," ").Trim();
         }

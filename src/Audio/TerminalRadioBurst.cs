@@ -1,7 +1,14 @@
 using System;
-using RadioChatter.Speech;
-namespace RadioChatter.Audio{
+using Overwatch.Speech;
+namespace Overwatch.Audio{
  internal static class TerminalRadioBurst{
+  internal const string CameoVoice="__overwatch_cameo_loss_burst__";
+  internal const string PapiCameoVoice="__overwatch_papi_loss_burst__";
+  internal static bool IsCameoVoice(string voice)=>voice==CameoVoice||voice==PapiCameoVoice;
+  internal static ClipData CameoClip(bool papi=false){
+   const int rate=24000;
+   return new ClipData{SampleRate=rate,Samples=Build(Array.Empty<float>(),rate,null),NativeRadioColor=true,EasterMusic=papi};
+  }
   internal static float[] Build(float[] tail,int rate,Func<ClipData,ClipData> worker){
    var raw=GroundCombatBed.DeathCutoff(new float[0],rate);var clip=new ClipData{SampleRate=rate,Samples=raw,NativeRadioColor=true};
    var processed=worker==null?clip:worker(clip);var output=processed.Samples;double peak=0;foreach(float s in output)peak=Math.Max(peak,Math.Abs(s));

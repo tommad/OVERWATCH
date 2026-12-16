@@ -1,5 +1,5 @@
 using System;
-namespace RadioChatter.Comms{
+namespace Overwatch.Comms{
  internal static class NavalImpactPrediction{
   // Constant-relative-velocity near-pass estimate, not knowledge of a future hit.
   internal static bool IsImminent(float dx,float dy,float dz,float vx,float vy,float vz,float length){

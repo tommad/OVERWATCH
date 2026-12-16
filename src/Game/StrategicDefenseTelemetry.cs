@@ -1,5 +1,5 @@
-using System;using System.Reflection;using RadioChatter.Comms;using UnityEngine;
-namespace RadioChatter.Game {
+using System;using System.Reflection;using Overwatch.Comms;using UnityEngine;
+namespace Overwatch.Game {
  internal static class StrategicDefenseTelemetry {
   static readonly FieldInfo Capturable=typeof(Capture).GetField("capturable",BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance);
   internal static void Fill(Snapshot snapshot,FactionHQ local){

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace RadioChatter.Audio
+namespace Overwatch.Audio
 {
     // Unity reads ahead of the audible cursor. Queue exhaustion is not playback completion.
     internal sealed class MpVoiceStream

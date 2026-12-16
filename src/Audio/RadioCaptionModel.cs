@@ -4,9 +4,9 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Globalization;
-using RadioChatter.Comms;
+using Overwatch.Comms;
 
-namespace RadioChatter.Audio {
+namespace Overwatch.Audio {
  internal enum RadioCaptionKind {Speech,Transcript,Notice,TextOnly}
  internal sealed class RadioCaptionCard {
   internal int Id,Priority,Page,Pages;

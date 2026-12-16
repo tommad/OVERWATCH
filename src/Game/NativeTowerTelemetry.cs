@@ -2,7 +2,7 @@ using System;
 using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
-namespace RadioChatter.Game {
+namespace Overwatch.Game {
  // Observe the player's existing runway assignment. Never register/dequeue AI here.
  internal static class NativeTowerTelemetry {
   static readonly FieldInfo BaseField=Field("nearestAirbase"),UsageField=Field("runwayUsage"),LandingField=Field("landing"),ReadyField=Field("reachedRunway");

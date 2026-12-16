@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using RadioChatter.Comms;
-namespace RadioChatter.Game
+using Overwatch.Comms;
+namespace Overwatch.Game
 {
     internal static class CasTrackVisuals
     {

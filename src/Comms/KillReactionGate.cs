@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
     internal sealed class KillReactionGate
     {

@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using RadioChatter.Game;
-namespace RadioChatter.Comms {
+using Overwatch.Game;
+namespace Overwatch.Comms {
  internal sealed partial class CommsDirector {
   Snapshot _sharedSnapshot;
-  void TickSharedHostWithoutAircraft(Snapshot s){_resupplyTask.Clear();if(_sessionActive){_queue.Clear();_output.StopAll();_sessionActive=false;}_startupGate.Reset();_awaitingAwacsCheckIn=false;_groundSupport.ReleaseSharedOwnership(s.Time);_naval?.ReleaseForSwitch();FriendlyTacticalRegistry.Current.RolePools=_config.CallsignRolePools.Value;FriendlyTacticalRegistry.Current.TypeOverrides=_config.CallsignTypeOverrides.Value;FriendlyTacticalRegistry.Current.Update(s,_config.EffectivePlayerCallsign);UpdateEasterEggs(s);UpdateTowerIncident(s);RadioChatter.Audio.ProductionCast.Current.Observe(s);_pilotNow=s.Time;ObserveUncrewedGroundEvents(s);_groundSupport.Update(s);UpdateNaval(s);UpdateNuclearBroadcasts(s);_chatter.Detect(s);_chatter.TryQueue(s.Time,()=>true,()=>true);ProcessQueue(s.Time);}
+  void TickSharedHostWithoutAircraft(Snapshot s){_resupplyTask.Clear();if(_sessionActive){_queue.Clear();_output.StopAll();_sessionActive=false;}_startupGate.Reset();_awaitingAwacsCheckIn=false;_groundSupport.ReleaseSharedOwnership(s.Time);_naval?.ReleaseForSwitch();FriendlyTacticalRegistry.Current.RolePools=_config.CallsignRolePools.Value;FriendlyTacticalRegistry.Current.TypeOverrides=_config.CallsignTypeOverrides.Value;FriendlyTacticalRegistry.Current.Update(s,_config.EffectivePlayerCallsign);UpdateEasterEggs(s);UpdateTowerIncident(s);Overwatch.Audio.ProductionCast.Current.Observe(s);_pilotNow=s.Time;ObserveUncrewedGroundEvents(s);_groundSupport.Update(s);UpdateNaval(s);UpdateNuclearBroadcasts(s);_chatter.Detect(s);_chatter.TryQueue(s.Time,()=>true,()=>true);ProcessQueue(s.Time);}
   internal bool SharedGroupDestroyed(uint id){foreach(var group in FriendlyTacticalRegistry.Current.Groups)if(group.Id==id&&group.Members.Count>0)return false;return _announcedDestroyedUnits.Contains(id);}
   internal uint SharedActiveTarget {get{if(_resupplyTask.Active)return _resupplyTask.Ship;if(_naval!=null)foreach(var g in _naval.Ships)if(g.Accepted&&!g.Closed&&!g.Resolved)return g.Id;return _groundSupport.SharedActiveTarget;}}
   internal bool RunSharedCommand(string text,uint target){if(_sharedSnapshot==null||!_sharedSnapshot.Player.Valid||_sharedSnapshot.Player.Destroyed||_sharedSnapshot.Player.Ejected)return false;HandleVoiceCommand(_sharedSnapshot,text,_sharedSnapshot.Time);return SharedActiveTarget==target;}

@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
-using RadioChatter.Game;
-using RadioChatter.Speech;
+using System.Linq;
+using Overwatch.Game;
+using Overwatch.Speech;
 using UnityEngine;
 
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
     internal sealed partial class GroundSupportCoordinator
     {
@@ -85,6 +86,18 @@ namespace RadioChatter.Comms
                     if (row.OwnedElsewhere) row.Assigned = false;
                     row.Awaiting = row.OwnerId != 0 && row.OwnerId == board.LocalPlayer && !row.Assigned;
                 }
+                if (row.Kind == MapTaskKind.Mission)
+                {
+                    var contract = MultiplayerRadio.MissionFor(row.TargetId);
+                    if (contract != null)
+                    {
+                        row.OwnerId = contract.Members.Keys.OrderBy(id=>id).FirstOrDefault();
+                        row.OwnerName = MultiplayerRadio.MapOwnerName(row.OwnerId);
+                        row.OwnedElsewhere = !contract.Members.ContainsKey(board.LocalPlayer);
+                        row.Awaiting = contract.Members.Count == 0;
+                        if (row.OwnedElsewhere) row.Assigned = false;
+                    }
+                }
                 row.Track = FriendlyTacticalRegistry.Current.UnitCallsign(row.TargetId);
                 if (row.Kind == MapTaskKind.Mission && string.IsNullOrEmpty(row.Track))
                     foreach (var unit in s.UnitLifecycles) if (unit.Id == row.TargetId) { row.Track = FriendlyTacticalRegistry.Current.EnsureHostileTrack(unit); break; }
@@ -133,68 +146,68 @@ namespace RadioChatter.Comms
         {
             var current = ReadMapTasks(s); message = null;
             if (!MapTaskBoardPolicy.SameScope(current, request)) { message = current.Notice ?? "Aircraft or mission changed. Refresh the task board."; return false; }
-            if (current.RequestPending) { message = "A support reservation is already awaiting the host."; return false; }
+            if (current.RequestPending && request.Action != MapTaskAction.Cancel) { message = "A support reservation is already awaiting the host."; return false; }
             MapTaskRow selected = null; foreach (var row in current.Rows) if (row.Key == request.Key) { selected = row; break; }
             if (selected == null) { message = "That task has closed or its contact is no longer current."; return false; }
-            if (selected.OtherOwner) { message = "Assigned to " + (selected.OwnerName ?? "another aircraft") + ". Your current task is unchanged."; return false; }
+            if (request.Action == MapTaskAction.Join && !MapTaskBoardPolicy.CanJoin(selected)) { message = "Only an existing shared mission can be joined."; return false; }
+            if (selected.OtherOwner && request.Action != MapTaskAction.Join) { message = "Assigned to " + (selected.OwnerName ?? "another aircraft") + ". Your current task is unchanged."; return false; }
             string callsign = _config.EffectivePlayerCallsign;
-            if(selected.Kind==MapTaskKind.NavalResupply){
-                if(request.Action==MapTaskAction.Cancel){if(!selected.Assigned){message="Only your current task can be cancelled.";return false;}ClearMapTaskInterpretation();CancelPlayerAssignment(s.Time,callsign);MultiplayerRadio.RefreshMapTaskLease();message="Resupply task cancelled.";return true;}
-                if(request.Action==MapTaskAction.Brief){if(!selected.Assigned){message="Accept this resupply task first.";return false;}HandleNavalResupply(s,"Overwatch, "+callsign+", send targets",new VoiceIntent{Station=VoiceStation.Awacs});message="Resupply request and ship location available.";return true;}
-                if(!MapTaskBoardPolicy.CanAccept(selected)){message="That resupply request is assigned or pending.";return false;}
-                string resupply="Overwatch, "+callsign+", inbound to resupply "+selected.Callsign;
-                ClearMapTaskInterpretation();if(MultiplayerRadio.InterceptCommand(resupply,callsign)){message="Resupply assignment requested from host.";return true;}return AcceptResupply(s,selected.TargetId,out message);
-            }
             if (request.Action == MapTaskAction.Cancel)
             {
                 if (!selected.Assigned) { message = "Only your current assignment can be cancelled."; return false; }
-                ClearMapTaskInterpretation();
-                HandleVoiceCommand(s, _config.AwacsCallsign.Value + ", " + callsign + ", cancel my task.", s.Time, true, RadioNet.Command);
+                HandleVoiceCommand(s, _config.AwacsCallsign.Value + ", " + callsign + ", cancel my task.", s.Time, true, RadioNet.Command,commandSource:"task-board");
                 MultiplayerRadio.RefreshMapTaskLease(); message = "Task cancellation sent."; return true;
+            }
+            if (selected.Kind == MapTaskKind.NavalResupply)
+            {
+                if (request.Action == MapTaskAction.Brief)
+                {
+                    if (!selected.Assigned) { message = "Accept this resupply task first."; return false; }
+                    HandleNavalResupply(s, "Overwatch, " + callsign + ", send targets", new VoiceIntent { Station = VoiceStation.Awacs });
+                    message = "Resupply briefing requested."; return true;
+                }
+                if (!MapTaskBoardPolicy.CanAccept(selected)) { message = "That resupply task is assigned or pending."; return false; }
+                HandleVoiceCommand(s, "Overwatch, " + callsign + ", inbound to resupply " + selected.Callsign + ".",
+                    s.Time, true, RadioNet.Command, commandSource: "task-board");
+                bool accepted = _resupplyTask.Active && _resupplyTask.Ship == selected.TargetId;
+                message = accepted ? "Resupply accepted." : MultiplayerRadio.TaskRequestPending ?
+                    "Awaiting host reservation." : "Resupply could not be assigned. Previous task retained.";
+                return accepted || MultiplayerRadio.TaskRequestPending;
             }
             if (request.Action == MapTaskAction.Brief)
             {
                 if (!selected.Assigned) { message = "Accept the task before requesting its briefing."; return false; }
-                ClearMapTaskInterpretation();
                 if (selected.Kind == MapTaskKind.Naval) _naval?.Handle(_config.AwacsCallsign.Value + ", " + callsign + ", " + selected.Callsign + ", send targets.", callsign);
                 else if (selected.Kind == MapTaskKind.Assist && !_groundSupport.TryCasBrief(s)) _groundSupport.RespondVector(s, selected.Callsign, s.Time, callsign);
                 else if (selected.Kind == MapTaskKind.Mission && !_config.CasBriefings.Value) RespondVector(s, s.Time, callsign);
                 else if (selected.Kind != MapTaskKind.Assist) RespondCasBrief(s, callsign);
                 message = "Briefing requested on Command."; return true;
             }
-            if (!MapTaskBoardPolicy.CanAccept(selected)) { message = selected.Assigned ? "You are already assigned to this task." : "This task is being reserved."; return false; }
+            if (request.Action != MapTaskAction.Join && !MapTaskBoardPolicy.CanAccept(selected)) { message = selected.Assigned ? "You are already assigned to this task." : "This task is being reserved."; return false; }
             if (selected.Kind == MapTaskKind.Mission)
             {
                 if (!MapTaskBoardPolicy.KnownMissionTarget(s, selected.Role, selected.TargetId)) { message = "That target is no longer available. Your current task is unchanged."; return false; }
-                ClearMapTaskInterpretation();
-                _groundSupport.ReleaseForTaskSwitch(s.Time); _naval?.ReleaseForSwitch();
                 _mapTaskTarget = selected.TargetId; _mapTaskTargets=selected.TargetIds;
+                _joiningMission = request.Action == MapTaskAction.Join;
                 try { RespondMissionRoleCheckIn(s, selected.Role, s.Time, callsign); }
-                finally { _mapTaskTarget = 0; _mapTaskTargets=null; }
+                finally { _mapTaskTarget = 0; _mapTaskTargets=null; _joiningMission = false; }
                 MultiplayerRadio.RefreshMapTaskLease();
                 bool accepted = _missionTask.Active && _missionTask.TargetId == selected.TargetId;
-                message = accepted ? "Assignment accepted. Overwatch briefing queued on Command." : "Overwatch could not assign that target.";
-                return accepted;
+                message = MultiplayerRadio.MissionRequestPending ? "Request sent. Awaiting host mission reservation." : accepted ? "Assignment accepted. Overwatch briefing queued on Command." : "Overwatch could not assign that target.";
+                return accepted || MultiplayerRadio.MissionRequestPending;
             }
             string words = selected.Callsign + ", " + callsign + ", inbound to assist";
             if (selected.Kind == MapTaskKind.CounterBattery) words += ", accepting counter battery task";
-            ClearMapTaskInterpretation();
-            HandleVoiceCommand(s, words + ".", s.Time, true, RadioNet.Command);
+            HandleVoiceCommand(s, words + ".", s.Time, true, RadioNet.Command,commandSource:"task-board");
             message = MultiplayerRadio.TaskRequestPending ? "Request sent. Awaiting host reservation." : SharedActiveTarget == selected.TargetId ? "Support accepted. Briefing queued on Command." : "Request sent to Overwatch.";
             return true;
         }
 
-        void ClearMapTaskInterpretation()
-        {
-            _commandInterpreter.Cancel();_commandInterpreter=new LocalCommandInterpreter((int)(_config.InterpreterTimeoutSeconds.Value*1000));
-            _interpretPending = false; _llmAircraft = 0; _llmRequestedAt = float.NegativeInfinity;
-            _localLlm = new LocalRadioLlm();
-        }
     }
 
     internal static partial class MultiplayerRadio
     {
-        internal static bool TaskRequestPending => _pendingText != null;
+        internal static bool TaskRequestPending => _pendingText != null || MissionRequestPending;
         internal static uint MapTaskOwner(uint id)
         {
             if (!Active || id == 0) return 0;

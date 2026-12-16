@@ -1,80 +1,66 @@
-using System.Collections.Generic;
-using RadioChatter.Comms;
+using System;
+using Overwatch.Comms;
 
-namespace RadioChatter.Audio
+namespace Overwatch.Audio
 {
-    /// <summary>Short queue of automatic player replies ("copy", tower readbacks) waiting
-    /// for the channel to go quiet. Main-thread only; the caller decides when other audio
-    /// work blocks release and calls Defer.</summary>
+    // Fixed storage avoids allocations during cockpit replies. All operations
+    // belong to the game thread. Congestion always retains the newest eight.
     internal sealed class AcknowledgementQueue
     {
-        private const float DelaySeconds = 0.35f;
-        private const int MaxPending = 8;
+        readonly PlayerResponse[] slots = new PlayerResponse[8];
+        int head, length;
+        float eligibleAt;
+        public int Count => length;
+        static float After(float now) => now + .35f;
+        int At(int offset) => (head + offset) % slots.Length;
 
-        private readonly Queue<PlayerResponse> _pending = new Queue<PlayerResponse>();
-        private float _nextReadyAt;
-
-        public int Count => _pending.Count;
+        public bool TryEnqueue(PlayerResponse response, float now, bool roleBusy)
+        {
+            if (roleBusy || string.IsNullOrWhiteSpace(response.Text) || ContainsText(response.Text)) return false;
+            Enqueue(response, now); return true;
+        }
 
         public void Enqueue(PlayerResponse response, float now)
         {
-            bool wasEmpty = _pending.Count == 0;
-            while (_pending.Count >= MaxPending)
-                _pending.Dequeue();
-
-            _pending.Enqueue(response);
-
-            if (wasEmpty)
-                _nextReadyAt = now + DelaySeconds;
+            if (length == slots.Length)
+            {
+                slots[head] = response;
+                head = At(1);
+                return;
+            }
+            if (length == 0) eligibleAt = After(now);
+            slots[At(length++)] = response;
         }
 
-        public bool ContainsText(string text)
+        public bool ContainsText(string text) => Find(item =>
+            string.Equals(item.Text, text, StringComparison.OrdinalIgnoreCase));
+        public bool HasForRole(RadioRole role) => Find(item => item.Role == role);
+        bool Find(Func<PlayerResponse, bool> predicate)
         {
-            foreach (PlayerResponse pending in _pending)
-            {
-                if (string.Equals(pending.Text, text, System.StringComparison.OrdinalIgnoreCase))
-                    return true;
-            }
-
+            int remaining = length;
+            while (remaining > 0)
+                if (predicate(slots[At(--remaining)])) return true;
             return false;
         }
 
-        public bool HasForRole(RadioRole role)
-        {
-            foreach (PlayerResponse pending in _pending)
-            {
-                if (pending.Role == role)
-                    return true;
-            }
-
-            return false;
-        }
-
-        /// <summary>Pushes the release window back while other traffic is talking.</summary>
-        public void Defer(float now)
-        {
-            _nextReadyAt = now + DelaySeconds;
-        }
-
+        public void Defer(float now) => eligibleAt = After(now);
         public bool TryDequeue(float now, out PlayerResponse response)
         {
-            if (_pending.Count == 0 || now < _nextReadyAt)
-            {
-                response = default;
-                return false;
-            }
-
-            response = _pending.Dequeue();
-
-            if (_pending.Count > 0)
-                _nextReadyAt = now + DelaySeconds;
-
+            response = default(PlayerResponse);
+            if (!(length > 0 && now >= eligibleAt)) return false;
+            response = slots[head];
+            slots[head] = default(PlayerResponse);
+            head = At(1);
+            --length;
+            eligibleAt = After(now);
             return true;
         }
 
         public void Clear()
         {
-            _pending.Clear();
+            Array.Clear(slots, 0, slots.Length);
+            head = length = 0;
+            eligibleAt = 0;
         }
     }
 }

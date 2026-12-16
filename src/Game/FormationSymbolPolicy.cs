@@ -1,4 +1,4 @@
-namespace RadioChatter.Game
+namespace Overwatch.Game
 {
     internal enum FormationKind { Generic, Armor, Mechanized, AirDefense, Support }
     internal static class FormationSymbolPolicy

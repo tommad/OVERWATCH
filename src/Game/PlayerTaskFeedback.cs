@@ -1,5 +1,5 @@
 using System;
-namespace RadioChatter.Game {
+namespace Overwatch.Game {
  // A small local status line. It never infers that queued audio was heard.
  internal static class PlayerTaskFeedback {
   internal static string Text {get;private set;}

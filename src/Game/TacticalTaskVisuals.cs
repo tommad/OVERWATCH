@@ -4,7 +4,7 @@ using HarmonyLib;
 using TMPro;
 using UnityEngine;
 
-namespace RadioChatter.Game
+namespace Overwatch.Game
 {
     internal static class TacticalTaskVisual
     {
@@ -53,7 +53,7 @@ namespace RadioChatter.Game
                 // Standalone tasks share the compact native convoy marker layout.
                 // Assists retain their blue friendly cue and hostile track brackets.
                 if(cfg.MissionMapZone.Value&&CounterBatterySearchVisual.Active)
-                    Draw(__instance,canvas,"counterbattery-search",CounterBatterySearchVisual.Position,CounterBatterySearchVisual.Radius,"Counter-battery search — approximate",true,false);
+                    Draw(__instance,canvas,"counterbattery-search",CounterBatterySearchVisual.Position,CounterBatterySearchVisual.Radius,"Counter-battery search â€” approximate",true,false);
                 if(cfg.MissionMapZone.Value&&TacticalTaskVisual.Active)
                     Draw(__instance,canvas,"mission",TacticalTaskVisual.Position,0,TacticalTaskVisual.MapCaption??"Strike task",true,false);
                 if(cfg.CasBriefings.Value&&cfg.CasTrackMarkers.Value)foreach(var t in CasTrackVisuals.Visible)
@@ -96,14 +96,14 @@ namespace RadioChatter.Game
             if(!Entries.TryGetValue(key,out var entry))
             {
                 entry=new Entry();Entries[key]=entry;
-                entry.Circle=new GameObject("RadioChatter zone "+key,typeof(RectTransform),typeof(CanvasRenderer),MarkerGraphicType(hideRing));
+                entry.Circle=new GameObject("Overwatch zone "+key,typeof(RectTransform),typeof(CanvasRenderer),MarkerGraphicType(hideRing));
                 entry.Circle.layer=map.iconLayer.layer;entry.Circle.transform.SetParent(parent,false);
                 var rect=(RectTransform)entry.Circle.transform;rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(.5f,.5f);rect.sizeDelta=new Vector2(2,2);
                 if(hideRing){var brackets=entry.Circle.GetComponent<AssignedTrackGraphic>();brackets.raycastTarget=false;brackets.color=new Color(1,.3f,.2f,.95f);}
                 else {entry.Graphic=entry.Circle.GetComponent<SupportCircleGraphic>();entry.Graphic.raycastTarget=false;
                     entry.Graphic.FillColor=new Color(.35f,.015f,.01f,.24f);entry.Graphic.BorderColor=new Color(.95f,.16f,.1f,.85f);}
                 var nativeText=canvas.GetComponentInChildren<TextMeshProUGUI>(true);
-                entry.LabelObject=new GameObject("RadioChatter group label "+key,typeof(RectTransform),typeof(CanvasRenderer),typeof(TextMeshProUGUI));
+                entry.LabelObject=new GameObject("Overwatch group label "+key,typeof(RectTransform),typeof(CanvasRenderer),typeof(TextMeshProUGUI));
                 entry.LabelObject.layer=map.iconLayer.layer;entry.LabelObject.transform.SetParent(parent,false);
                 entry.Text=entry.LabelObject.GetComponent<TextMeshProUGUI>();entry.Text.fontSize=14;entry.Text.alignment=TextAlignmentOptions.Center;
                 if(nativeText!=null && nativeText.font!=null)entry.Text.font=nativeText.font;

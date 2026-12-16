@@ -1,7 +1,7 @@
 using System;
-using RadioChatter.Game;
+using Overwatch.Game;
 
-namespace RadioChatter.Comms {
+namespace Overwatch.Comms {
  internal static class TowerDepartureContext {
   internal const string Advisory = "You're outside local tower control. Departure from your present position is at your discretion. Contact Overwatch on Command once airborne.";
   static bool Finite(float n) => !float.IsNaN(n) && !float.IsInfinity(n);
@@ -28,7 +28,7 @@ namespace RadioChatter.Comms {
 
  internal sealed partial class CommsDirector {
   bool LocalDepartureController(Snapshot snapshot, out AirbaseInfo field) =>
-   TowerDepartureContext.TryLocalController(snapshot, candidate => !_config.ExpandedCastEnabled.Value || TowerVoiceStation.Supports(candidate), out field);
+   TowerDepartureContext.TryLocalController(snapshot, candidate => TowerVoiceStation.Supports(candidate), out field);
 
   bool RespondRemoteDeparture(Snapshot snapshot, string callsign) {
    if(!snapshot.Player.Grounded) return false;
@@ -39,7 +39,7 @@ namespace RadioChatter.Comms {
    if(TowerControlWorld.Available){
     var current=TowerControlWorld.Current;
     if(current!=null&&current.Operational){
-     RadioChatter.Audio.ProductionCast.Current.TowerStation=current.Site.Name;
+     Overwatch.Audio.ProductionCast.Current.TowerStation=current.Site.Name;
      GroundSpeechPlayback.Plan(0,TowerDepartureContext.Advisory,new GroundSpeechReceipt{SpeakerStation=current.Key,SharedSpeaker=current.Display,SilentOnDestroyed=true});
      QueueVoiceResponse(RadioRole.Tower,RadioEventType.VoiceCommandResponse,"tower_remote_departure",slots,snapshot.Time);
     }else _output.ShowSubtitle(RadioRole.System,"Outside active local control. After departure, select Command and check in with Overwatch.",8);

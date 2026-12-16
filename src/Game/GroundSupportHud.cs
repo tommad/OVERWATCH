@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace RadioChatter.Game
+namespace Overwatch.Game
 {
     internal static class NavalResupplyVisual
     {

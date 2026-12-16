@@ -1,4 +1,4 @@
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
     // Kept separate from Events.cs so Unity-free policy code (and the logic tests)
     // can reference the radio enums without pulling in GPos/Snapshot.
@@ -79,7 +79,8 @@ namespace RadioChatter.Comms
         TowerNuclearPanic,
         NavalSupportAcknowledged,
         FriendlyFireEvidence,FriendlyFireGround,FriendlyFireAir,FriendlyFireNaval,FriendlyFireTower,FriendlyFireControl,FriendlyFireCommand,
-        TowerSectorHandoff
+        TowerSectorHandoff,
+        EasterEggIntro,EasterEggLossBurst,EasterEggFinalCall
     }
 
     internal static class RadioRoles

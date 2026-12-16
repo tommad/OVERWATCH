@@ -4,9 +4,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
-using RadioChatter.Comms;
+using Overwatch.Comms;
 
-namespace RadioChatter.Speech
+namespace Overwatch.Speech
 {
     // Metadata is loaded with the bank. PCM edits and checksum checks run only
     // on the speech worker, before a modular transmission's continuous beds.
@@ -26,22 +26,24 @@ namespace RadioChatter.Speech
             foreach(string row in File.ReadLines(path))
             {
                 if(++rows>8192)break;if(row.Length>8192)continue;
-                string kind=MiniJson.ExtractString(row,"kind"),hash=MiniJson.ExtractString(row,"sha256");
+                var fields = MiniJson.ParseObject(row);
+                if (fields == null) continue;
+                string kind=MiniJson.ExtractString(fields,"kind"),hash=MiniJson.ExtractString(fields,"sha256");
                 if(!Regex.IsMatch(hash??"",@"^[a-fA-F0-9]{64}$"))continue;
                 if(kind=="header")
                 {
-                    string voice=MiniJson.ExtractString(row,"voice"),file=MiniJson.ExtractString(row,"file");
-                    if(!int.TryParse(MiniJson.ExtractString(row,"slot"),out int slot)||slot<1||slot>64||string.IsNullOrEmpty(voice)||
+                    string voice=MiniJson.ExtractString(fields,"voice"),file=MiniJson.ExtractString(fields,"file");
+                    if(!int.TryParse(MiniJson.ExtractString(fields,"slot"),out int slot)||slot<1||slot>64||string.IsNullOrEmpty(voice)||
                        string.IsNullOrEmpty(file)||file!=Path.GetFileName(file)||file.Contains("/")||file.Contains("\\")||!VorbisAudio.SupportedName(file))continue;
                     file=Path.Combine(root,file);if(File.Exists(file))book._headers[voice+"\n"+slot]=new Header{File=file,Hash=hash};
                 }
                 else if(kind=="spans")
                 {
-                    if(!int.TryParse(MiniJson.ExtractString(row,"count"),out int count)||count<1||count>8)continue;
+                    if(!int.TryParse(MiniJson.ExtractString(fields,"count"),out int count)||count<1||count>8)continue;
                     var spans=new Span[count];bool valid=true;int previous=0;
                     for(int i=0;i<count;i++)
                     {
-                        if(!int.TryParse(MiniJson.ExtractString(row,"start"+i),out int start)||!int.TryParse(MiniJson.ExtractString(row,"end"+i),out int end)||start<previous||end<=start||end>240000){valid=false;break;}
+                        if(!int.TryParse(MiniJson.ExtractString(fields,"start"+i),out int start)||!int.TryParse(MiniJson.ExtractString(fields,"end"+i),out int end)||start<previous||end<=start||end>240000){valid=false;break;}
                         spans[i]=new Span{Start=start,End=end};previous=end;
                     }
                     if(valid)book._spans[hash]=spans;
@@ -49,11 +51,14 @@ namespace RadioChatter.Speech
             }
             return book;
         }
-        static bool Controller(RecordedRadioLine line)=>line.Voice=="overlord"||line.Key.StartsWith("tower_",StringComparison.Ordinal)||line.Key.StartsWith("approach_",StringComparison.Ordinal)||line.Key.StartsWith("carrier_",StringComparison.Ordinal)||line.Key.StartsWith("vtol_",StringComparison.Ordinal);
+        bool Controller(RecordedRadioLine line) => line.Voice == "overlord" ||
+            line.Key.StartsWith("tower_", StringComparison.Ordinal) || line.Key.StartsWith("approach_", StringComparison.Ordinal) ||
+            line.Key.StartsWith("carrier_", StringComparison.Ordinal) || line.Key.StartsWith("vtol_", StringComparison.Ordinal) ||
+            ((line.Key == "radio_check" || line.Key == "say_again") && _headers.ContainsKey(line.Voice + "\n1"));
         internal RecordedRadioLine Adapt(RecordedRadioLine line,int slot)
         {
             if(slot<=1)return line;
-            if(!Address.IsMatch(line.Text)){if(RadioChatter.Comms.PlayerCallsignRoster.SlotFor(line.Pilot)==1){var copy=line.Copy();copy.Pilot=PlayerCallsignRoster.NameFor(slot);return copy;}return line;}
+            if(!Address.IsMatch(line.Text)){if(Overwatch.Comms.PlayerCallsignRoster.SlotFor(line.Pilot)==1){var copy=line.Copy();copy.Pilot=PlayerCallsignRoster.NameFor(slot);return copy;}return line;}
             if(PlayerCallsignRoster.NameFor(slot)==null)return null;
             string sha=line.Recipe==null?line.Sha256:line.Recipe.Hashes[0];
             // Queue speech may also name Falcon 1-1 as the OTHER aircraft.

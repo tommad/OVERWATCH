@@ -1,10 +1,10 @@
 using System;
 using System.Reflection;
-using RadioChatter.Speech;
+using Overwatch.Speech;
 using HarmonyLib;
-using RadioChatter.Comms;
+using Overwatch.Comms;
 
-namespace RadioChatter.Game
+namespace Overwatch.Game
 {
     // Native escalation uses MessageManager, independently of mission outcomes.
     // HQMessageInternal runs after the native local-faction/RPC filter on both peers.
@@ -43,21 +43,7 @@ namespace RadioChatter.Game
             });
         }
 
-        private static bool IsForLocalFaction(global::FactionHQ faction)
-        {
-            if (faction == null)
-                return true;
-
-            try
-            {
-                global::FactionHQ localHq;
-                return global::GameManager.GetLocalHQ(out localHq) && localHq == faction;
-            }
-            catch
-            {
-                return false;
-            }
-        }
+        private static bool IsForLocalFaction(global::FactionHQ faction) => faction==null||global::GameManager.GetLocalHQ(out var local)&&local==faction;
     }
 
     // The mission outcome executes on the server. The client's actual received RPC
@@ -98,18 +84,7 @@ namespace RadioChatter.Game
 
     internal static class LandingClearanceText
     {
-        public static bool IsLandingClearance(string message)
-        {
-            if (string.IsNullOrWhiteSpace(message))
-                return false;
-
-            if (message.IndexOf("cleared for landing on", StringComparison.OrdinalIgnoreCase) >= 0)
-                return true;
-
-            return message.IndexOf("cleared to land", StringComparison.OrdinalIgnoreCase) >= 0 &&
-                   (message.IndexOf("runway", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    message.IndexOf("rwy", StringComparison.OrdinalIgnoreCase) >= 0);
-        }
+        public static bool IsLandingClearance(string message) => System.Text.RegularExpressions.Regex.IsMatch(message??"",@"\bcleared for landing on\b|\bcleared to land\b.*\b(?:runway|rwy)\b",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     }
 
     [HarmonyPatch(typeof(global::Aircraft), "SuccessfulSortie")]
@@ -117,16 +92,9 @@ namespace RadioChatter.Game
     {
         private static void Postfix(global::Aircraft __instance)
         {
-            if (__instance == null || !global::GameManager.IsLocalAircraft(__instance))
-                return;
-
-            RadioEventBus.Enqueue(new RadioEvent
-            {
-                Type = RadioEventType.SortieSuccessful,
-                PlayerAircraftInstanceId = __instance.GetInstanceID(),
-                SubjectName = GameAdapter.DisplayName(__instance),
-                Position = GameAdapter.PositionOf(__instance)
-            });
+            if(!WeaponPatchHelpers.IsLocalPlayerAircraft(__instance))return;
+            var fact=NativeEventFacts.Unit(RadioEventType.SortieSuccessful,__instance,true);
+            fact.PlayerAircraftInstanceId=__instance.GetInstanceID();RadioEventBus.Enqueue(fact);
         }
     }
 }

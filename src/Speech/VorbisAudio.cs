@@ -1,6 +1,6 @@
 using System;
 using System.IO;
-namespace RadioChatter.Speech {
+namespace Overwatch.Speech {
  // Decoding runs only on the existing speech worker. No external process or GPU.
  internal static class VorbisAudio {
   internal static bool SupportedName(string file)=>file!=null&&(file.EndsWith(".wav",StringComparison.OrdinalIgnoreCase)||file.EndsWith(".ogg",StringComparison.OrdinalIgnoreCase));

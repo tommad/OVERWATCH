@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using RadioChatter.Game;
-using RadioChatter.Speech;
-using RadioChatter.Audio;
-namespace RadioChatter.Comms
+using Overwatch.Game;
+using Overwatch.Speech;
+using Overwatch.Audio;
+namespace Overwatch.Comms
 {
     internal sealed partial class GroundSupportCoordinator
     {

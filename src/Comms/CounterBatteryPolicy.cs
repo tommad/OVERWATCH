@@ -1,5 +1,5 @@
-using RadioChatter.Game;
-namespace RadioChatter.Comms{
+using Overwatch.Game;
+namespace Overwatch.Comms{
  internal static class CounterBatteryPolicy{
   // Internal damage attribution can identify the gun to the game. It does not
   // establish that the friendly crew has observed its distant firing position.

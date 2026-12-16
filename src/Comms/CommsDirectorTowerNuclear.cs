@@ -1,5 +1,5 @@
-using System;using System.Collections.Generic;using RadioChatter.Game;using RadioChatter.Speech;using RadioChatter.Audio;
-namespace RadioChatter.Comms {
+using System;using System.Collections.Generic;using Overwatch.Game;using Overwatch.Speech;using Overwatch.Audio;
+namespace Overwatch.Comms {
  internal sealed partial class CommsDirector {
   sealed class NuclearTowerCall {internal TowerIncidentFact Fact;internal int Serial;internal float Due,QueuedAt;internal bool PanicQueued,PanicFinished,Confirmed;}
   readonly Dictionary<int,NuclearTowerCall> _nuclearTowers=new Dictionary<int,NuclearTowerCall>();
@@ -11,6 +11,7 @@ namespace RadioChatter.Comms {
     if(!_nuclearTowers.TryGetValue(fact.AirbaseId,out var call)||call.Serial!=fact.LossSerial)_nuclearTowers[fact.AirbaseId]=call=new NuclearTowerCall{Fact=fact,Serial=fact.LossSerial,Due=snapshot.Time};
     var slots=new Dictionary<string,string>{{"tower_station",fact.Name}};
     if(!call.PanicQueued){
+     CutTowerThreat(fact.TowerId);
      if(LocalTowerOffline())CancelTowerClearances();
      string voice=ProductionCast.Current.TowerVoice(fact.Name);
      if(voice!=null&&RecordedRadioLibrary.Current.TryPick(voice,"tower_nuclear_panic",slots,out var line)){

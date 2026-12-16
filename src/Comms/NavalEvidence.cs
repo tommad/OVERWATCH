@@ -1,5 +1,5 @@
-using System;using System.Collections.Generic;using RadioChatter.Game;
-namespace RadioChatter.Comms {
+using System;using System.Collections.Generic;using Overwatch.Game;
+namespace Overwatch.Comms {
  internal sealed class NavalShipFact {
   internal int SupplySerial;internal uint SupplySource;internal float SupplyAt=float.NegativeInfinity,SupplyQuantity;internal bool SupplyStores;
   internal NavalAmmoSnapshot Ammunition;internal float CannonAt=float.NegativeInfinity;internal bool CrewCanTransmit;internal float FounderingAt=float.NegativeInfinity,SinkingRadioUntil=float.NegativeInfinity;

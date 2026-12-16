@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-namespace RadioChatter.Comms
+namespace Overwatch.Comms
 {
     internal static class GroundThreatCategory
     {

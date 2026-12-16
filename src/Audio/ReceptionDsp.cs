@@ -1,5 +1,5 @@
 using System;
-namespace RadioChatter.Audio {
+namespace Overwatch.Audio {
  // Streaming extension of existing combat-radio coloration and squelch sound.
  // Static replaces speech during reception gaps; no added continuous hiss bed.
  internal sealed class ReceptionDsp {
@@ -20,7 +20,7 @@ namespace RadioChatter.Audio {
   internal void Process(float[] data,int channels,float quality,float strength){
    if(data==null||channels<1||channels>8)return;
    double user=float.IsNaN(strength)||float.IsInfinity(strength)?0:Math.Max(0,Math.Min(1,strength));
-   double amount=(1-RadioChatter.Game.ReceptionPolicy.Clamp(quality))*user;if(amount<.0001)return;
+   double amount=(1-Overwatch.Game.ReceptionPolicy.Clamp(quality))*user;if(amount<.0001)return;
    for(int i=0;i<data.Length;i+=channels){
     if(_next--<=0&&amount>.08){
      // Uneven short/long bursts, clustered interruptions and longer clear stretches.

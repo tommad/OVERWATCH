@@ -1,7 +1,7 @@
 using System;
 using System.Text.RegularExpressions;
-using RadioChatter.Game;
-namespace RadioChatter.Comms
+using Overwatch.Game;
+namespace Overwatch.Comms
 {
     internal static class RadioLocation
     {

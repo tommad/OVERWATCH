@@ -1,5 +1,5 @@
-using System;using System.Collections.Generic;using RadioChatter.Game;
-namespace RadioChatter.Comms {
+using System;using System.Collections.Generic;using Overwatch.Game;
+namespace Overwatch.Comms {
  internal struct TacticalCombatObservation {internal uint Observer,Target;internal float SeenAt,FiredAt,Heading;internal GPos ObserverPosition,TargetPosition;internal string Kind;}
  internal sealed class TacticalCombatEvidence {
   internal static readonly TacticalCombatEvidence Current=new TacticalCombatEvidence();

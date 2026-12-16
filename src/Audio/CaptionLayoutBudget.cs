@@ -1,5 +1,5 @@
 using System;
-namespace RadioChatter.Audio {
+namespace Overwatch.Audio {
  internal static class CaptionLayoutBudget {
   // Instructions own their space before any transient or monitored speech is considered.
   internal static int VisibleCards(float available,float promptHeight,float[] cards,float gap=7){

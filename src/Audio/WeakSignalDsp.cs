@@ -1,5 +1,5 @@
 using System;
-namespace RadioChatter.Audio
+namespace Overwatch.Audio
 {
     // Reception loss acts on speech and noise together. No pitched oscillator.
     internal static class WeakSignalDsp

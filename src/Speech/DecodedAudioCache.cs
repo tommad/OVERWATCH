@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-namespace RadioChatter.Speech
+namespace Overwatch.Speech
 {
     // Caller holds its existing lock. Bound decoded PCM by bytes as well as count:
     // adding more recorded lines must not turn a long session into unbounded RAM use.

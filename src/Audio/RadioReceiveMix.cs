@@ -1,5 +1,5 @@
-using RadioChatter.Comms;
-namespace RadioChatter.Audio{
+using Overwatch.Comms;
+namespace Overwatch.Audio{
  internal static class RadioReceiveMix{
   internal static float MonitoredGain=.35f;
   internal static float PlayerVoiceGain()=>1f;

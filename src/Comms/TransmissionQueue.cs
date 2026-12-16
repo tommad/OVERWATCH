@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
-
-namespace RadioChatter.Comms
+using System.Linq;
+namespace Overwatch.Comms
 {
-    /// <summary>A callout waiting for its turn on the radio.</summary>
     internal struct PendingTransmission
     {
         public RadioRole Role;
@@ -21,141 +20,63 @@ namespace RadioChatter.Comms
         public bool ReducedRoutine;
     }
 
-    /// <summary>The director's pending-callout queue plus its text-dedup and per-type
-    /// cooldown logs. Selection is highest priority first, oldest first within a priority.
-    /// Pure data structure — staleness and hold rules are supplied by the caller.</summary>
+
     internal sealed class TransmissionQueue
     {
-        private readonly List<PendingTransmission> _items = new List<PendingTransmission>(32);
-        private readonly Dictionary<string, float> _lastTextAt = new Dictionary<string, float>(64);
-        private readonly List<string> _staleTextKeys = new List<string>(64);
-        private readonly Dictionary<RadioEventType, float> _lastTypeQueuedAt = new Dictionary<RadioEventType, float>();
-        private readonly float _duplicateWindowSeconds;
-
-        public TransmissionQueue(float duplicateWindowSeconds)
+        const int Capacity=512,HistoryCapacity=2048;
+        readonly List<PendingTransmission> pending=new List<PendingTransmission>();
+        readonly Dictionary<string,float> textHistory=new Dictionary<string,float>(StringComparer.Ordinal);
+        readonly Dictionary<RadioEventType,float> typeHistory=new Dictionary<RadioEventType,float>();
+        readonly float retention;
+        public TransmissionQueue(float duplicateWindowSeconds){retention=Math.Max(0,duplicateWindowSeconds)*2;}
+        public int Count=>pending.Count;
+        public PendingTransmission this[int index]=>pending[index];
+        public bool Add(PendingTransmission item)
         {
-            _duplicateWindowSeconds = duplicateWindowSeconds;
-        }
-
-        public int Count => _items.Count;
-
-        public PendingTransmission this[int index] => _items[index];
-
-        public void Add(PendingTransmission item)
-        {
-            _items.Add(item);
-        }
-
-        public void RemoveAt(int index)
-        {
-            _items.RemoveAt(index);
-        }
-
-        public int RemoveAll(Predicate<PendingTransmission> match)
-        {
-            return _items.RemoveAll(match);
-        }
-
-        /// <summary>Clears queued items only; dedup/cooldown history survives so a purge
-        /// cannot re-open the duplicate window.</summary>
-        public void Clear()
-        {
-            _items.Clear();
-        }
-
-        /// <summary>Clears the dedup/cooldown logs. Per-sortie state: a respawned player
-        /// should hear the standard calls again.</summary>
-        public void ClearDedupLog()
-        {
-            _lastTextAt.Clear();
-            _lastTypeQueuedAt.Clear();
-        }
-
-        public bool IsOnCooldown(RadioEventType type, float now, float cooldownSeconds)
-        {
-            float lastTypeTime;
-            return cooldownSeconds > 0f &&
-                   _lastTypeQueuedAt.TryGetValue(type, out lastTypeTime) &&
-                   now - lastTypeTime < cooldownSeconds;
-        }
-
-        public bool IsDuplicate(string text, float now, float duplicateWindowSeconds)
-        {
-            float lastTextTime;
-            return duplicateWindowSeconds > 0f &&
-                   _lastTextAt.TryGetValue(text, out lastTextTime) &&
-                   now - lastTextTime < duplicateWindowSeconds;
-        }
-
-        /// <summary>Records a queued line in the dedup/cooldown logs.</summary>
-        public void MarkQueued(string text, RadioEventType type, float now)
-        {
-            PruneTextDedupLog(now);
-            _lastTextAt[text] = now;
-            _lastTypeQueuedAt[type] = now;
-        }
-
-        /// <summary>Removes and returns the best transmittable item: expired and stale items
-        /// are dropped, held items are handed to <paramref name="hold"/> and removed, not-yet
-        /// -available items stay queued. Returns false when nothing can transmit right now.</summary>
-        public bool TrySelectNext(
-            float now,
-            Func<PendingTransmission, bool> isStale,
-            Func<PendingTransmission, bool> shouldHold,
-            Action<PendingTransmission> hold,
-            out PendingTransmission next)
-        {
-            int bestIndex = -1;
-            int bestPriority = int.MinValue;
-            float oldest = float.PositiveInfinity;
-
-            // Prune first: removing an earlier element after choosing a later index
-            // could otherwise shift that index and dispatch the wrong call (or throw).
-            for (int i = _items.Count - 1; i >= 0; i--)
+            if(pending.Count>=Capacity)
             {
-                PendingTransmission item=_items[i];
-                if(item.ExpiresAt<now || (isStale!=null && isStale(item)))
-                { _items.RemoveAt(i); continue; }
-                if(item.AvailableAt<=now && shouldHold!=null && shouldHold(item))
-                { _items.RemoveAt(i); hold?.Invoke(item); }
+                int weakest=Enumerable.Range(0,pending.Count).OrderBy(i=>pending[i].Priority).ThenBy(i=>pending[i].CreatedAt).First();
+                if(pending[weakest].Priority>=item.Priority)return false;
+                pending.RemoveAt(weakest);
             }
-            for(int i=0;i<_items.Count;i++)
-            {
-                PendingTransmission item=_items[i];
-                if(item.AvailableAt>now)continue;
-                if(item.Priority>bestPriority || (item.Priority==bestPriority && item.CreatedAt<oldest))
-                { bestIndex=i; bestPriority=item.Priority; oldest=item.CreatedAt; }
-            }
-
-            if (bestIndex < 0)
-            {
-                next = default;
-                return false;
-            }
-
-            next = _items[bestIndex];
-            _items.RemoveAt(bestIndex);
-            return true;
+            pending.Add(item);return true;
         }
-
-        /// <summary>Dedup entries are only consulted within the duplicate window, so anything
-        /// much older is dead weight; sweep once the table grows past a bound so a long sortie
-        /// with lots of unique lines cannot grow it without limit.</summary>
-        private void PruneTextDedupLog(float now)
+        public void RemoveAt(int index)=>pending.RemoveAt(index);
+        public int RemoveAll(Predicate<PendingTransmission> match)=>pending.RemoveAll(match);
+        public void Clear()=>pending.Clear();
+        public void ClearDedupLog(){textHistory.Clear();typeHistory.Clear();}
+        public bool IsOnCooldown(RadioEventType type,float now,float cooldownSeconds)=>cooldownSeconds>0&&typeHistory.TryGetValue(type,out float then)&&now<then+cooldownSeconds;
+        public bool IsDuplicate(string text,float now,float duplicateWindowSeconds)=>duplicateWindowSeconds>0&&text!=null&&textHistory.TryGetValue(text,out float then)&&now<then+duplicateWindowSeconds;
+        public void MarkQueued(string text,RadioEventType type,float now)
         {
-            const int pruneThreshold = 128;
-            if (_lastTextAt.Count < pruneThreshold)
-                return;
-
-            _staleTextKeys.Clear();
-            foreach (KeyValuePair<string, float> pair in _lastTextAt)
+            typeHistory[type]=now;
+            if(text==null)return;
+            if(textHistory.Count>=HistoryCapacity)
             {
-                if (now - pair.Value >= _duplicateWindowSeconds * 2f)
-                    _staleTextKeys.Add(pair.Key);
+                foreach(string key in textHistory.Where(e=>e.Value+retention<=now).Select(e=>e.Key).ToArray())textHistory.Remove(key);
+                if(textHistory.Count>=HistoryCapacity)textHistory.Remove(textHistory.OrderBy(e=>e.Value).First().Key);
             }
-
-            for (int i = 0; i < _staleTextKeys.Count; i++)
-                _lastTextAt.Remove(_staleTextKeys[i]);
+            textHistory[text]=now;
+        }
+        public bool TrySelectNext(float now,Func<PendingTransmission,bool> isStale,Func<PendingTransmission,bool> shouldHold,Action<PendingTransmission> hold,out PendingTransmission next)
+        {
+            next=default;
+            var eligible=new List<PendingTransmission>();
+            var deferred=new List<PendingTransmission>();
+            var held=new List<PendingTransmission>();
+            foreach(var item in pending)
+            {
+                if(item.ExpiresAt<now||isStale?.Invoke(item)==true)continue;
+                if(item.AvailableAt>now){deferred.Add(item);continue;}
+                if(shouldHold?.Invoke(item)==true){held.Add(item);continue;}
+                eligible.Add(item);
+            }
+            pending.Clear();pending.AddRange(deferred);
+            var ordered=eligible.OrderByDescending(item=>item.Priority).ThenBy(item=>item.CreatedAt).ToArray();
+            if(ordered.Length>0){next=ordered[0];pending.AddRange(ordered.Skip(1));}
+            // Callbacks run after queue mutation so a callback may safely enqueue another call.
+            foreach(var item in held)hold?.Invoke(item);
+            return ordered.Length!=0;
         }
     }
 }

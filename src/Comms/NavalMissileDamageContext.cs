@@ -1,4 +1,4 @@
-namespace RadioChatter.Comms{
+namespace Overwatch.Comms{
  internal static class NavalMissileDamageContext{
   internal struct State{internal uint Projectile,Owner;}
   [System.ThreadStatic]private static State _current;

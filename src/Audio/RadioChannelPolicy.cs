@@ -1,4 +1,4 @@
-namespace RadioChatter.Audio
+namespace Overwatch.Audio
 {
     internal static class RadioChannelPolicy
     {

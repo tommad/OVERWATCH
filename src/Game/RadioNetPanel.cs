@@ -1,7 +1,7 @@
 using System;
-using RadioChatter.Comms;
+using Overwatch.Comms;
 using UnityEngine;
-namespace RadioChatter.Game{
+namespace Overwatch.Game{
  internal static class RadioNetPanel{
   internal static bool Active,MonitorCommand=true,MonitorTactical,MonitorAir,MonitorFullCommand,MonitorTower,Transmitting,Editing;
   internal static RadioNet Selected=RadioNet.Command,LastTransmit=RadioNet.Command,ReceiveNet;
@@ -47,7 +47,7 @@ namespace RadioChatter.Game{
    } else {
    float best=float.PositiveInfinity,current=float.PositiveInfinity;AirbaseInfo nearest=default(AirbaseInfo);
    foreach(var b in snapshot.FriendlyAirbases){if(!TowerVoiceStation.Supports(b))continue;float d=GPos.Distance2D(snapshot.Player.Position,b.Position);if(b.InstanceId==_towerId)current=d;if(d<best){best=d;nearest=b;}}
-   if(nearest.InstanceId!=0&&(_towerId==0||float.IsPositiveInfinity(current)||best+2000f<current)){_towerId=nearest.InstanceId;_towerName=nearest.Name;}
+   if(nearest.InstanceId!=0&&(_towerId==0||float.IsPositiveInfinity(current)||best+2000f<current)){_towerId=nearest.InstanceId;_towerName=PlayerClearanceRequest.Station(nearest);}
    else if(nearest.InstanceId==0){_towerId=0;_towerName=null;}
    }
    Station=Selected==RadioNet.Tower?TowerDisplay:Selected==RadioNet.Command?"Overwatch":Selected==RadioNet.Tactical?"Ground coordination":"Friendly aircraft";

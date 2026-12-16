@@ -1,6 +1,6 @@
 using System;
 using System.Threading;
-namespace RadioChatter.Speech {
+namespace Overwatch.Speech {
  internal enum RadioServiceState { Starting, Loading, Warming, Ready, Offline, Failed, Disabled }
  internal sealed class RadioServiceReport {
   internal RadioServiceState State;internal string Detail,Device;
@@ -18,7 +18,6 @@ namespace RadioChatter.Speech {
    if(stt=="disabled")return new RadioServiceReport(RadioServiceState.Failed,"Recognition disabled in speech service",device);
    return new RadioServiceReport(RadioServiceState.Failed,MiniJson.ExtractString(body,"error")??"Incompatible speech service; recognition health missing",device);
   }
-  internal static RadioServiceState Interpreter(string body){return !string.IsNullOrEmpty(body)&&MiniJson.ExtractString(body,"status")=="ok"?RadioServiceState.Ready:RadioServiceState.Failed;}
   internal static string Label(RadioServiceState state){switch(state){case RadioServiceState.Ready:return "READY";case RadioServiceState.Starting:return "STARTING";case RadioServiceState.Loading:return "LOADING";case RadioServiceState.Warming:return "WARMING UP";case RadioServiceState.Disabled:return "DISABLED";case RadioServiceState.Failed:return "FAILED";default:return "NOT RESPONDING";}}
  }
  internal static class RadioInputHealth {

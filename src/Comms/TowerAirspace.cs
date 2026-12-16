@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using RadioChatter.Game;
+using Overwatch.Game;
 
-namespace RadioChatter.Comms {
+namespace Overwatch.Comms {
  internal struct AirspacePoint {
   internal double X,Z;
   internal AirspacePoint(double x,double z){X=x;Z=z;}

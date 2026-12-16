@@ -4,7 +4,7 @@ using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using UnityEngine;
-namespace RadioChatter.Game
+namespace Overwatch.Game
 {
     internal static class LocationInventoryExport
     {

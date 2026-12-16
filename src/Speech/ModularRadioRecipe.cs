@@ -2,8 +2,9 @@ using System;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
+using Newtonsoft.Json.Linq;
 
-namespace RadioChatter.Speech
+namespace Overwatch.Speech
 {
     // Recipes contain only same-speaker clean components. No web requests,
     // Unity calls: assembly and optional pre-rendered cockpit stems stay on the voice worker.
@@ -11,8 +12,8 @@ namespace RadioChatter.Speech
     {
         internal string[] Files, Hashes;internal string BindingHash;
         private int BedMinimumSamples;private string BedFile,BedHash,JoinFile,JoinHash;
-        private static bool Asset(string root,string row,string prefix,out string file,out string hash,Func<string,bool> exists){
-            file=MiniJson.ExtractString(row,prefix+"_file");hash=MiniJson.ExtractString(row,prefix+"_sha256");
+        private static bool Asset(string root,JObject fields,string prefix,out string file,out string hash,Func<string,bool> exists){
+            file=MiniJson.ExtractString(fields,prefix+"_file");hash=MiniJson.ExtractString(fields,prefix+"_sha256");
             if(file==null&&hash==null)return true;
             if(string.IsNullOrEmpty(file)||file!=Path.GetFileName(file)||file.Contains("\\")||file.Contains("/")||!VorbisAudio.SupportedName(file)||!Regex.IsMatch(hash??"",@"^[a-fA-F0-9]{64}$"))return false;
             file=Path.Combine(root,file);return exists(file);
@@ -21,22 +22,26 @@ namespace RadioChatter.Speech
         private static readonly DecodedAudioCache Cache=new DecodedAudioCache(8L*1024*1024);
         internal static long DecodedBytes {get{lock(Gate)return Cache.Bytes;}}
         internal static bool TryLoad(string root,string row,out ModularRadioRecipe recipe,Func<string,bool> exists=null)
+            => TryLoad(root, row, MiniJson.ParseObject(row), out recipe, exists);
+
+        internal static bool TryLoad(string root, string row, JObject fields,
+                                    out ModularRadioRecipe recipe, Func<string,bool> exists=null)
         {
             exists=exists??File.Exists;
-            recipe=null;string raw=MiniJson.ExtractString(row,"part_count");
+            recipe=null;string raw=MiniJson.ExtractString(fields,"part_count");
             if(raw==null)return true;
             if(!int.TryParse(raw,out int count)||count<2||count>6)return false;
             var value=new ModularRadioRecipe{Files=new string[count],Hashes=new string[count]};
             for(int i=0;i<count;i++)
             {
-                string file=MiniJson.ExtractString(row,"part"+i+"_file"),hash=MiniJson.ExtractString(row,"part"+i+"_sha256");
+                string file=MiniJson.ExtractString(fields,"part"+i+"_file"),hash=MiniJson.ExtractString(fields,"part"+i+"_sha256");
                 if(string.IsNullOrEmpty(file)||file!=Path.GetFileName(file)||file.Contains("\\")||file.Contains("/")||
                    !VorbisAudio.SupportedName(file)||!Regex.IsMatch(hash??"",@"^[a-fA-F0-9]{64}$"))return false;
                 value.Files[i]=Path.Combine(root,file);value.Hashes[i]=hash;
                 if(!exists(value.Files[i]))return false;
             }
-            if(!Asset(root,row,"bed",out value.BedFile,out value.BedHash,exists)||!Asset(root,row,"join",out value.JoinFile,out value.JoinHash,exists))return false;
-            string min=MiniJson.ExtractString(row,"bed_min_ms");if(min!=null){if(!int.TryParse(min,out int milliseconds)||milliseconds<0||milliseconds>10000||value.BedFile==null)return false;value.BedMinimumSamples=milliseconds*24;}
+            if(!Asset(root,fields,"bed",out value.BedFile,out value.BedHash,exists)||!Asset(root,fields,"join",out value.JoinFile,out value.JoinHash,exists))return false;
+            string min=MiniJson.ExtractString(fields,"bed_min_ms");if(min!=null){if(!int.TryParse(min,out int milliseconds)||milliseconds<0||milliseconds>10000||value.BedFile==null)return false;value.BedMinimumSamples=milliseconds*24;}
             using(var hash=SHA256.Create())value.BindingHash=BitConverter.ToString(hash.ComputeHash(System.Text.Encoding.UTF8.GetBytes(row))).Replace("-","").ToLowerInvariant();
             recipe=value;return true;
         }

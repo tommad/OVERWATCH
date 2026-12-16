@@ -1,5 +1,5 @@
 using System.Threading;using UnityEngine;
-namespace RadioChatter.Audio {
+namespace Overwatch.Audio {
  internal sealed class ReceptionFilter:MonoBehaviour {
   float _quality=1,_strength=.65f;volatile ReceptionDsp _dsp;
   internal void Configure(float quality,float strength,float character,float distortion,float blend){_dsp=new ReceptionDsp(AudioSettings.outputSampleRate,GetInstanceID()&0x7fffffff,character,distortion,blend);Set(quality,strength);}

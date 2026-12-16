@@ -1,4 +1,4 @@
-namespace RadioChatter
+namespace Overwatch
 {
     // BepInEx ConfigurationManager reads these optional tag fields by reflection.
     internal sealed class FixedControllerSetting

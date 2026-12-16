@@ -33,190 +33,190 @@
     "{callsign}, go around. I say again, go around."
   ],
   "tower_takeoff": [
-    "{callsign}, cleared for takeoff{runway}",
-    "{callsign}, tower, cleared for takeoff{runway}"
+    "{callsign}, Tower. Your departure is approved; cleared for takeoff{runway}.",
+    "{callsign}, Tower authorizes your departure. Cleared for takeoff{runway}."
   ],
   "tower_airborne": [
-    "{callsign}, airborne, contact {awacs} on button two",
-    "{callsign}, tower, radar contact, switch {awacs}"
+    "{callsign}, Tower. Departure observed. Contact {awacs} for your mission check-in.",
+    "{callsign}, Tower. Your takeoff is complete; switch to {awacs} for mission control."
   ],
   "tower_approach": [
-    "{callsign}, report ready for approach",
-    "{callsign}, tower, continue inbound, report approach"
+    "{callsign}, Tower. Call when you are ready to begin the approach.",
+    "{callsign}, Tower. Continue toward the field and call when ready to approach."
   ],
   "tower_final": [
-    "{callsign}, cleared to land{runway}",
-    "{callsign}, tower, wind calm, cleared to land{runway}"
+    "{callsign}, Tower. Landing clearance is issued: cleared to land{runway}.",
+    "{callsign}, Tower approves your recovery. Cleared to land{runway}."
   ],
   "tower_landed": [
-    "{callsign}, welcome home, taxi to ramp",
-    "{callsign}, tower, welcome home"
+    "{callsign}, Tower. You are back on the ground. Welcome back; taxi clear.",
+    "{callsign}, Tower. Good recovery. Clear the runway and welcome back."
   ],
   "carrier_launch": [
-    "{callsign}, deck control, cleared for launch",
-    "{callsign}, carrier, deck is clear, cleared for launch"
+    "{callsign}, deck control. Launch authorization confirmed; cleared for launch.",
+    "{callsign}, carrier control. Launch clearance is yours; cleared for launch."
   ],
   "carrier_airborne": [
-    "{callsign}, departure, airborne, contact {awacs} on button two",
-    "{callsign}, carrier departure, radar contact, switch {awacs}"
+    "{callsign}, carrier departure. You are clear of the deck. Contact {awacs} for check-in.",
+    "{callsign}, carrier departure. Takeoff complete. Switch to {awacs} and report your mission."
   ],
   "carrier_approach": [
-    "{callsign}, carrier control, continue inbound for recovery, report initial",
-    "{callsign}, carrier, proceed inbound, report ready for recovery"
+    "{callsign}, carrier control. Recovery approach acknowledged. Call at initial.",
+    "{callsign}, carrier control. Bring your recovery inbound and report initial."
   ],
   "carrier_recovery": [
-    "{callsign}, carrier, deck is clear, cleared for recovery",
-    "{callsign}, carrier control, cleared to recover"
+    "{callsign}, carrier control. Your recovery is authorized; cleared to recover.",
+    "{callsign}, deck control. Recovery clearance confirmed. You are cleared to recover."
   ],
   "carrier_landed": [
-    "{callsign}, welcome aboard, taxi clear of the landing area",
-    "{callsign}, carrier, welcome aboard, clear the deck"
+    "{callsign}, deck control. Recovery complete. Welcome aboard; move clear of the landing area.",
+    "{callsign}, carrier control. You are aboard safely. Vacate the landing area."
   ],
   "awacs_new_contact": [
-    "{callsign}, {awacs}, new contact{bearing_clause}, range {range}{altitude_clause}, {aspect}"
+    "{callsign}, {awacs}. A new track is on the scope{bearing_clause}, range {range}{altitude_clause}, {aspect}."
   ],
   "awacs_missile": [
-    "defend, defend, missile inbound bearing {bearing}, {break}",
-    "{callsign}, missile inbound, bearing {bearing}, {break}, defend"
+    "{callsign}, missile warning! Bearing {bearing}; {break}. Defend immediately!",
+    "{callsign}, defend now! Incoming missile at bearing {bearing}. {break}!"
   ],
   "awacs_splash_air": [
-    "splash one, {type} down",
-    "{callsign}, {awacs}, splash, {type} destroyed"
+    "{callsign}, {awacs}. Confirmed splash on the {type}.",
+    "{callsign}, {awacs}. That {type} is confirmed destroyed. Splash recorded."
   ],
   "awacs_splash_ground": [
-    "good effect on target, {type} destroyed",
-    "{callsign}, {awacs}, target destroyed, good effect"
+    "{callsign}, {awacs}. Destruction confirmed: {type}. Good work.",
+    "{callsign}, {awacs}. The {type} is down. Target destruction confirmed."
   ],
   "awacs_rtb_fuel": [
-    "{callsign}, {awacs}, bingo fuel, return to base",
-    "{callsign}, {awacs}, fuel state bingo, proceed home plate"
+    "{callsign}, {awacs}. Your fuel is at bingo. Recover to base.",
+    "{callsign}, {awacs}. Bingo fuel is your cue to recover. Turn for base."
   ],
   "awacs_rtb_vector": [
-    "{callsign}, {awacs}, continue RTB, home plate bearing {bearing}, range {range}",
-    "{callsign}, {awacs}, home plate bearing {bearing}, range {range}, continue inbound"
+    "{callsign}, {awacs}. Recovery navigation: bearing {bearing}, distance {range}. Maintain your return to base.",
+    "{callsign}, {awacs}. For your return, steer {bearing}; recovery distance {range}."
   ],
   "awacs_vector": [
-    "{callsign}, {awacs}, target{bearing_clause}, range {range}{altitude_clause}",
-    "{callsign}, vector to target{bearing_clause}, range {range}{altitude_clause}"
+    "{callsign}, {awacs}. Target navigation{bearing_clause}, distance {range}{altitude_clause}.",
+    "{callsign}, {awacs}. Your target lies{bearing_clause}, distance {range}{altitude_clause}."
   ],
   "awacs_picture": [
-    "{callsign}, {awacs}, nearest contact{bearing_clause}, range {range}{altitude_clause}, {aspect}",
-    "{callsign}, {awacs}, picture, single group{bearing_clause}, range {range}{altitude_clause}, {aspect}"
+    "{callsign}, {awacs}. Current nearest track{bearing_clause}, distance {range}{altitude_clause}, {aspect}.",
+    "{callsign}, {awacs}. Scope report: closest contact{bearing_clause}, range {range}{altitude_clause}, {aspect}."
   ],
   "tower_unable": [
-    "{callsign}, tower, unable",
-    "{callsign}, negative, unable at this time"
+    "{callsign}, Tower. That request cannot be approved in your current situation.",
+    "{callsign}, Tower. Unable to approve that request here. Check your position and procedure."
   ],
   "tower_nothing_to_repeat": [
-    "{callsign}, tower, no previous transmission to repeat"
+    "{callsign}, Tower. I have no earlier call available for a repeat."
   ],
   "awacs_nothing_to_repeat": [
-    "{callsign}, {awacs}, no previous transmission to repeat"
+    "{callsign}, {awacs}. There is no earlier call in this station history."
   ],
   "tower_continue_inbound": [
-    "{callsign}, tower, you are {range} out, continue inbound, report approach",
-    "{callsign}, tower, continue inbound, {range} to the field"
+    "{callsign}, Tower. Distance to the field is {range}. Continue your arrival and report ready for approach.",
+    "{callsign}, Tower. You have {range} to go. Maintain the inbound arrival and call for approach."
   ],
   "carrier_continue_inbound": [
-    "{callsign}, carrier control, continue inbound for recovery, {range} to the carrier",
-    "{callsign}, carrier, continue inbound, report initial"
+    "{callsign}, carrier control. The ship is {range} away. Continue toward initial for recovery.",
+    "{callsign}, carrier control. Continue your recovery arrival; distance to the ship {range}."
   ],
   "tower_readback_incorrect": [
-    "{callsign}, tower, readback incorrect, say again",
-    "{callsign}, tower, incorrect readback, repeat the full instruction"
+    "{callsign}, Tower. Check your readback and repeat the complete instruction.",
+    "{callsign}, Tower. Your readback did not match. Give me the complete instruction again."
   ],
   "tower_readback_missing": [
-    "{callsign}, tower, no readback received, read back {instruction}",
-    "{callsign}, tower, readback required, say again {instruction}"
+    "{callsign}, Tower. Still awaiting your readback of {instruction}.",
+    "{callsign}, Tower. Readback outstanding: confirm {instruction}."
   ],
   "tower_readback_failed": [
-    "{callsign}, tower, no valid readback received, {outcome}",
-    "{callsign}, tower, unable to obtain valid readback, {outcome}"
+    "{callsign}, Tower. The readback exchange has expired: {outcome}.",
+    "{callsign}, Tower. We have not completed the required readback; {outcome}."
   ],
   "awacs_picture_clean": [
-    "{callsign}, {awacs}, picture clean",
-    "{callsign}, {awacs}, clean scope, no threats"
+    "{callsign}, {awacs}. Nothing to report on the current threat picture.",
+    "{callsign}, {awacs}. No reportable threats in the current picture."
   ],
   "awacs_no_target": [
-    "{callsign}, {awacs}, negative, no targets specified",
-    "{callsign}, {awacs}, unable, clean scope"
+    "{callsign}, {awacs}. I have no suitable target for that request.",
+    "{callsign}, {awacs}. That request has no available target at the moment."
   ],
   "awacs_vector_objective": [
-    "{callsign}, {awacs}, objective {objective} bearing {bearing}, range {range}",
-    "{callsign}, {awacs}, steer {bearing} for {objective}, range {range}"
+    "{callsign}, {awacs}. Navigate to {objective}: bearing {bearing}, distance {range}.",
+    "{callsign}, {awacs}. Objective navigation for {objective}: steer {bearing} for {range}."
   ],
   "awacs_no_objective": [
-    "{callsign}, {awacs}, negative, no active objective",
-    "{callsign}, {awacs}, unable, no tasking on the board"
+    "{callsign}, {awacs}. The mission has no active objective available for tasking.",
+    "{callsign}, {awacs}. No current mission objective is available to assign."
   ],
   "awacs_objective_list": [
-    "{callsign}, {awacs}, current tasking: {objectives}",
-    "{callsign}, {awacs}, tasking as follows: {objectives}"
+    "{callsign}, {awacs}. Here are your active objectives: {objectives}.",
+    "{callsign}, {awacs}. Your present objective list reads: {objectives}."
   ],
   "awacs_objective_unknown": [
-    "{callsign}, {awacs}, negative, no objective by that name, say again",
-    "{callsign}, {awacs}, unable, say again objective name"
+    "{callsign}, {awacs}. I cannot match that objective name. Give me the name again.",
+    "{callsign}, {awacs}. The objective name is not on my list. Confirm the name you want."
   ],
   "awacs_vector_home": [
-    "{callsign}, {awacs}, home plate bearing {bearing}, range {range}",
-    "{callsign}, {awacs}, steer {bearing} for home plate, range {range}"
+    "{callsign}, {awacs}. Your recovery field lies on bearing {bearing}, distance {range}.",
+    "{callsign}, {awacs}. Recovery navigation is bearing {bearing} for {range} to home plate."
   ],
   "awacs_unable": [
-    "{callsign}, {awacs}, unable",
-    "{callsign}, {awacs}, negative, unable"
+    "{callsign}, {awacs}. I cannot provide that information at present.",
+    "{callsign}, {awacs}. The requested information is unavailable in the current situation."
   ],
   "awacs_radio_quiet": [
-    "{callsign}, {awacs}, radio quiet. Emergency and requested traffic only",
-    "{callsign}, {awacs}, copy radio quiet. Holding routine calls"
+    "{callsign}, {awacs}. Quiet mode is set. I will answer requests and pass urgent warnings.",
+    "{callsign}, {awacs}. Routine reports are on hold. Your requests and emergency warnings will still pass."
   ],
   "awacs_winchester": [
-    "{callsign}, {awacs}, copy Winchester. Emergency and requested traffic only",
-    "{callsign}, {awacs}, Winchester acknowledged. Holding routine calls"
+    "{callsign}, {awacs}. Winchester copied. Routine calls and new help requests are suspended.",
+    "{callsign}, {awacs}. Winchester state recorded. Holding routine reports and further help hails."
   ],
   "awacs_radio_resumed": [
-    "{callsign}, {awacs}, normal traffic restored",
-    "{callsign}, {awacs}, copy, resuming routine calls"
+    "{callsign}, {awacs}. Routine radio traffic is enabled again.",
+    "{callsign}, {awacs}. Quiet restrictions are lifted. Routine reporting can continue."
   ],
   "awacs_check_in": [
-    "{callsign}, {awacs}, radar contact, check-in acknowledged",
-    "{callsign}, {awacs}, radar contact, proceed on mission",
-    "{callsign}, {awacs}, radar contact, welcome aboard"
+    "{callsign}, {awacs}. I have your check-in and radar contact. You are with me.",
+    "{callsign}, {awacs}. Check-in received. I have you on the scope for mission control.",
+    "{callsign}, {awacs}. Radar contact established and your check-in is complete."
   ],
   "awacs_mission_check_in": [
-    "{callsign}, {awacs}, radar contact. Mission {mission} acknowledged, as fragged",
-    "{callsign}, {awacs}, check-in acknowledged. Assigned mission {mission}"
+    "{callsign}, {awacs}. Your mission is {mission}. Check-in confirmed; proceed as briefed.",
+    "{callsign}, {awacs}. Check-in complete for {mission}; your mission role is set."
   ],
   "awacs_mission_sead": [
-    "{callsign}, {awacs}, radar contact. Mission SEAD acknowledged, as fragged. Nearest active emitter bearing {bearing}, range {range}, {type}",
-    "{callsign}, {awacs}, assigned mission SEAD. Active emitter bearing {bearing}, range {range}, type {type}"
+    "{callsign}, {awacs}. SEAD tasking confirmed. Closest active surface emitter: {type}, bearing {bearing}, distance {range}.",
+    "{callsign}, {awacs}. SEAD is your assignment. Active emitter {type} lies on bearing {bearing}, distance {range}."
   ],
   "awacs_mission_sead_clean": [
-    "{callsign}, {awacs}, radar contact. Mission SEAD acknowledged, as fragged. No active surface emitters detected",
-    "{callsign}, {awacs}, assigned mission SEAD. Emitter picture empty"
+    "{callsign}, {awacs}. No active surface emitter is currently available for SEAD tasking.",
+    "{callsign}, {awacs}. The active-emitter picture offers no surface target for SEAD right now."
   ],
   "awacs_mission_general": [
-    "{callsign}, {awacs}, general mission acknowledged. All traffic enabled",
-    "{callsign}, {awacs}, mission role cleared. Resume all traffic"
+    "{callsign}, {awacs}. Mission specialization is cleared. General traffic is enabled.",
+    "{callsign}, {awacs}. Returning you to general mission traffic. Specialized-role filtering is cleared."
   ],
   "battlefield_weapon": [
-    "{type} flight, {call}",
-    "{type}, {call}"
+    "{type}, weapons release: {call}.",
+    "{type}, firing now: {call}."
   ],
   "battlefield_defensive": [
-    "{type} flight, defensive",
-    "{type}, defensive, missile"
+    "{type}, taking defensive action against a missile!",
+    "{type}, missile threat! Maneuvering to defeat it!"
   ],
   "battlefield_airborne": [
-    "{type} flight, airborne",
-    "{type} flight, wheels up"
+    "{type}, departure complete. We are airborne.",
+    "{type}, clear of the field and flying."
   ],
   "battlefield_landed": [
-    "{type} flight, down and safe",
-    "{type} flight, landing complete"
+    "{type}, aircraft on the ground. Recovery complete.",
+    "{type}, recovered safely. We are down."
   ],
   "battlefield_lost": [
-    "mayday, {type} flight is going down",
-    "{type} flight, hit, losing the aircraft"
+    "Mayday from {type}! We cannot keep this aircraft flying!",
+    "{type}, mayday! The aircraft is going down!"
   ],
   "ground_support_hail": [
     "Any aircraft, {ground_callsign}! {situation} Need air support, now!",
@@ -230,65 +230,65 @@
     "{callsign}, {ground_callsign}, roger. {situation}"
   ],
   "ground_support_declined": [
-    "aircraft declining, {ground_callsign}, roger. We will keep the request open to others",
-    "{ground_callsign}, copy unable. We will seek other support",
-    "negative support received, {ground_callsign}, understood"
+    "{ground_callsign}. Understood, you cannot assist. We will look for another aircraft.",
+    "{ground_callsign}. Copy, assistance unavailable. We will keep looking for help.",
+    "{ground_callsign}. Your inability to assist is understood. We will seek another responder."
   ],
   "ground_support_completed_relief": [
     "{ground_callsign}. Threat's down. Appreciate the backup."
   ],
   "ground_support_completed": [
-    "{callsign}, {ground_callsign}. Attacker destroyed. Thank you for the assistance",
-    "{callsign}, {ground_callsign}. Hostile unit destroyed. We appreciate the help",
-    "{callsign}, {ground_callsign}. Threat eliminated. Thanks for the support"
+    "{callsign}, {ground_callsign}. Our tracked attackers are gone. You got us through it; thank you.",
+    "{callsign}, {ground_callsign}. The attackers we were tracking are destroyed. Thanks for staying with us.",
+    "{callsign}, {ground_callsign}. Those threats are finished. We appreciate what you did for us."
   ],
   "awacs_ground_support_vector": [
-    "{callsign}, {awacs}, vector to {ground_callsign}, bearing {bearing}, range {range}",
-    "{callsign}, {ground_callsign} is bearing {bearing}, range {range}"
+    "{callsign}, {awacs}. Navigate to {ground_callsign}: bearing {bearing}, distance {range}.",
+    "{callsign}, {awacs}. {ground_callsign} navigation: steer {bearing} for {range}."
   ],
   "awacs_no_ground_support": [
-    "{callsign}, {awacs}, no available ground support request",
-    "{callsign}, {awacs}, unable, no active or pending support request"
+    "{callsign}, {awacs}. I have no available support group matching that request.",
+    "{callsign}, {awacs}. No active help request is available under that reference."
   ],
   "awacs_ground_support_ambiguous": [
-    "{callsign}, {awacs}, multiple groups use that callsign. Say the group number",
-    "{callsign}, {awacs}, support callsign ambiguous. Specify the group number"
+    "{callsign}, {awacs}. I need the numbered ground callsign to identify the correct group.",
+    "{callsign}, {awacs}. That name identifies more than one group. Include the group number."
   ],
   "awacs_ground_support_reference_required": [
-    "{callsign}, {awacs}, specify the ground callsign, last support request, or secondary",
-    "{callsign}, {awacs}, say vector to a ground callsign, last support request, or secondary"
+    "{callsign}, {awacs}. Name the ground group, or ask for your secondary or the last support request.",
+    "{callsign}, {awacs}. Give me the support group callsign, your secondary, or the last request as a destination."
   ],
   "awacs_ground_support_lost": [
-    "{callsign}, {awacs}, {ground_callsign} is no longer active. Support task canceled",
-    "{callsign}, {awacs}, lost contact with {ground_callsign}. Cancel support task"
+    "{callsign}, {awacs}. The support assignment for {ground_callsign} is cancelled; that group is no longer active.",
+    "{callsign}, {awacs}. End the assist to {ground_callsign}; the requesting group is no longer active."
   ],
   "radio_check_tower": [
-    "{callsign}, tower, read you loud and clear",
-    "{callsign}, tower, read you five by five"
+    "{callsign}, Tower. Your radio check is good; receiving you clearly.",
+    "{callsign}, Tower. Receiving your test transmission without difficulty."
   ],
   "radio_check_awacs": [
-    "{callsign}, {awacs}, read you five by five",
-    "{callsign}, {awacs}, loud and clear"
+    "{callsign}, {awacs}. Radio check received. Your transmission is clear.",
+    "{callsign}, {awacs}. Good reception on your radio check."
   ],
   "say_again_tower": [
-    "{callsign}, tower, say again",
-    "{callsign}, tower, unable to read your last, say again"
+    "{callsign}, Tower. I missed that transmission. Repeat your request.",
+    "{callsign}, Tower. Repeat the last request; it was not understood."
   ],
   "say_again_awacs": [
-    "{callsign}, {awacs}, say again your last",
-    "{callsign}, {awacs}, garbled, say again"
+    "{callsign}, {awacs}. I could not make out the request. Transmit it again.",
+    "{callsign}, {awacs}. Please repeat the request; I did not understand the last call."
   ],
   "radio_format_unaddressed": [
-    "last calling station, say again with station and callsign",
-    "station calling, say again your station, callsign, and request"
+    "Calling aircraft, give the receiving station, your callsign, and the request.",
+    "Calling aircraft, identify the station you want, then give your own callsign and request."
   ],
   "radio_format_no_callsign_tower": [
-    "station calling tower, say again your callsign",
-    "station calling tower, identify"
+    "Aircraft calling Tower, state your callsign before your request.",
+    "Aircraft requesting Tower, identify yourself by callsign before continuing."
   ],
   "radio_format_no_callsign_awacs": [
-    "station calling {awacs}, say again your callsign",
-    "station calling {awacs}, identify"
+    "Aircraft calling {awacs}, state your callsign so I can address your request.",
+    "Aircraft requesting {awacs}, give your callsign before continuing."
   ],
   "ground_support_hail_desperate": [
     "{ground_callsign}! {situation} We're getting hammered. Need air, now!",

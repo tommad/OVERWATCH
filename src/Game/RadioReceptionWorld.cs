@@ -1,5 +1,5 @@
-using System;using System.Collections.Generic;using RadioChatter.Comms;
-namespace RadioChatter.Game {
+using System;using System.Collections.Generic;using Overwatch.Comms;
+namespace Overwatch.Game {
  public struct RadioRelayInfo{public uint Id;public int AirbaseId;public string Name;public GPos Position;public float HeightM;public bool Friendly,Operational,Airborne,Naval,Airfield,CommandPost;internal ulong Key=>Airfield&&AirbaseId!=0?(1UL<<32)|unchecked((uint)AirbaseId):Id;}
  internal static class ReceptionPolicy{
   internal static float Clamp(float x)=>float.IsNaN(x)||float.IsInfinity(x)?1:Math.Max(0,Math.Min(1,x));

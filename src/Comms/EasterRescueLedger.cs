@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-namespace RadioChatter.Comms {
+namespace Overwatch.Comms {
     internal enum EasterThreatKind { Unit, Launch, Missile }
     internal struct EasterRescueTicket { internal int Token; internal string Key,Rescuer; }
     internal sealed class EasterRescueLedger {

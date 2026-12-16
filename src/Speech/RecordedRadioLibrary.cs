@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 
-namespace RadioChatter.Speech
+namespace Overwatch.Speech
 {
     internal sealed class RecordedRadioLine
     {
@@ -44,12 +44,14 @@ namespace RadioChatter.Speech
                 {
                     if (++count>262144) break;
                     if (row.Length>8192) continue;
-                    string file=MiniJson.ExtractString(row,"file");
+                    var fields = MiniJson.ParseObject(row);
+                    if (fields == null) continue;
+                    string file=MiniJson.ExtractString(fields,"file");
                     if (string.IsNullOrEmpty(file) || file!=Path.GetFileName(file) || !VorbisAudio.SupportedName(file)) continue;
                     var line=new RecordedRadioLine {
-                        Voice=MiniJson.ExtractString(row,"voice"), Key=MiniJson.ExtractString(row,"key"), Text=MiniJson.ExtractString(row,"text"),
-                        File=Path.Combine(root,file), Sha256=MiniJson.ExtractString(row,"sha256"), Pilot=MiniJson.ExtractString(row,"pilot"),
-                        Station=MiniJson.ExtractString(row,"station"), Ground=MiniJson.ExtractString(row,"ground"), Aircraft=MiniJson.ExtractString(row,"aircraft"), Location=MiniJson.ExtractString(row,"location"), Delivery=MiniJson.ExtractString(row,"delivery"), Phase=MiniJson.ExtractString(row,"phase"), NeedsLoss=MiniJson.ExtractString(row,"needs_loss"), Status=MiniJson.ExtractString(row,"status"), Regroup=MiniJson.ExtractString(row,"regroup"), Survivors=MiniJson.ExtractString(row,"survivors"), Losses=MiniJson.ExtractString(row,"losses"), Runway=MiniJson.ExtractString(row,"runway"), TowerStation=MiniJson.ExtractString(row,"tower_station"), PlayerKill=MiniJson.ExtractString(row,"player_kill") };
+                        Voice=MiniJson.ExtractString(fields,"voice"), Key=MiniJson.ExtractString(fields,"key"), Text=MiniJson.ExtractString(fields,"text"),
+                        File=Path.Combine(root,file), Sha256=MiniJson.ExtractString(fields,"sha256"), Pilot=MiniJson.ExtractString(fields,"pilot"),
+                        Station=MiniJson.ExtractString(fields,"station"), Ground=MiniJson.ExtractString(fields,"ground"), Aircraft=MiniJson.ExtractString(fields,"aircraft"), Location=MiniJson.ExtractString(fields,"location"), Delivery=MiniJson.ExtractString(fields,"delivery"), Phase=MiniJson.ExtractString(fields,"phase"), NeedsLoss=MiniJson.ExtractString(fields,"needs_loss"), Status=MiniJson.ExtractString(fields,"status"), Regroup=MiniJson.ExtractString(fields,"regroup"), Survivors=MiniJson.ExtractString(fields,"survivors"), Losses=MiniJson.ExtractString(fields,"losses"), Runway=MiniJson.ExtractString(fields,"runway"), TowerStation=MiniJson.ExtractString(fields,"tower_station"), PlayerKill=MiniJson.ExtractString(fields,"player_kill") };
                     if (string.IsNullOrWhiteSpace(line.Voice)||string.IsNullOrWhiteSpace(line.Key)||string.IsNullOrWhiteSpace(line.Text)||!exists(line.File)) continue;
                     if(line.Voice.StartsWith("easter_",StringComparison.Ordinal)||line.Key=="tower_nuclear_panic"){
                         var duration=System.Text.RegularExpressions.Regex.Match(row,"\"seconds\"\\s*:\\s*([0-9]+(?:\\.[0-9]+)?)");
@@ -57,8 +59,8 @@ namespace RadioChatter.Speech
                     }
                     // Early local-synth recovery clips predate the approved recorded cast.
                     // Do not resurrect their robotic voices when a live service is offline.
-                    if(line.Key=="recovery_hold"&&!(MiniJson.ExtractString(row,"model")??"").StartsWith("eleven_",StringComparison.Ordinal))continue;
-                    if(!ModularRadioRecipe.TryLoad(root,row,out line.Recipe,exists))continue;
+                    if(line.Key=="recovery_hold"&&!(MiniJson.ExtractString(fields,"model")??"").StartsWith("eleven_",StringComparison.Ordinal))continue;
+                    if(!ModularRadioRecipe.TryLoad(root,row,fields,out line.Recipe,exists))continue;
                     if(line.Recipe!=null&&!System.Text.RegularExpressions.Regex.IsMatch(line.Sha256??"",@"^[a-fA-F0-9]{64}$"))continue;
                     if(line.Key=="support_kill_reaction"&&(string.IsNullOrWhiteSpace(line.Ground)||line.PlayerKill!="true"))continue;
                     if((line.Key=="tower_takeoff"||line.Key=="tower_final")&&
@@ -150,7 +152,7 @@ namespace RadioChatter.Speech
             return true;
         }
         private RecordedRadioLine Adapt(RecordedRadioLine line,IDictionary<string,string> slots){
-            int slot=RadioChatter.Comms.PlayerCallsignRoster.SlotFor(Slot(slots,"callsign"));return _addresses.Adapt(line,slot);
+            int slot=Overwatch.Comms.PlayerCallsignRoster.SlotFor(Slot(slots,"callsign"));return _addresses.Adapt(line,slot);
         }
         internal string BindSelected(RecordedRadioLine line,int lawnmowerMusicOffsetMs=-1) {
             if(lawnmowerMusicOffsetMs>=0&&line.Voice=="easter_lawnmower"){line=line.Copy();line.LawnmowerMusicOffsetMs=Math.Min(86400000,lawnmowerMusicOffsetMs);}

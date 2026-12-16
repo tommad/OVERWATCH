@@ -1,9 +1,9 @@
 using System;
 using System.Linq;
-using RadioChatter.Comms;
-using RadioChatter.Game;
+using Overwatch.Comms;
+using Overwatch.Game;
 
-namespace RadioChatter.Audio {
+namespace Overwatch.Audio {
  internal static class RadioCaptionIdentity {
   internal static string Station(string station){
    if(string.IsNullOrWhiteSpace(station))return null;
