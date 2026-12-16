@@ -107,6 +107,6 @@ The original OVERWATCH code is open source. The source download includes the cod
 
 OVERWATCH is an unofficial Nuclear Option mod.
 
-The project uses NVorbis by Andrew Ward and contributors, Python, and speech model dependencies. The audio bank includes generated performances, Battlefield and Ace Combat voice references, sound effects, and cameo music.
+The project uses NVorbis by Andrew Ward and contributors, Python, and speech model dependencies. 
 
 Local diagnostics can contain recognized radio speech; review logs before posting them publicly.
