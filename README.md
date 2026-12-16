@@ -36,12 +36,6 @@ Answer with your microphone, pick up a named assist, hear the handoff and work t
 
 The 1.10 bank contains **164,984 spoken dialogue entries**, including callsign, context and delivery variants, backed by **35,464 unique speech clips**. [1.10 build status and verification](docs/RELEASE-STATUS.md#110-verification)
 
-## Included in 1.10
-
-- **Separate radio for each team.** PALA and BDF can use the same radio channels at the same time. Players hear their own teammates, with radio filtering and chirps.
-- **Final calls for special pilots.** Dominican Papi Six-Niner, Lawnmower One, and Solo One each have a dedicated final transmission. A burning descent or ejection can trigger it, and the call can finish through an aircraft loss. With Papi's music enabled, the song carries into the impact before the radio drops out.
-- **One Full download.** These features are included alongside the existing recordings and CPU speech recognition. The optional NVIDIA model is still available in the in-game settings.
-
 ## What it adds
 
 | System | In the cockpit |
@@ -103,11 +97,11 @@ Everyone needs the same OVERWATCH build and matching recordings. Use 1.10 across
 
 **2.0** focuses on AI crews that can take and carry out real missions. The plan starts with tasking a single aircraft, then expands to wingmen and coordinated flights, autonomous assistance, pilot rescue, resupply, engineering support, and larger friendly and enemy operations. The map task board will show who is assigned and how the mission is progressing in co-op.
 
-Future work includes a voiced WSO or copilot, naval survivor recovery, more radio and ATC dialogue, improved co-op synchronization, NOVR testing, and performance and installation improvements. [See the detailed roadmap →](docs/ROADMAP.md)
+Future work includes a voiced WSO or copilot, search and rescue missions, more radio and ATC dialogue, improved co-op synchronization, and performance and installation improvements. [See the detailed roadmap →](docs/ROADMAP.md)
 
 ## Development & credits
 
-OVERWATCH by [tommad](https://github.com/tommad) is based on [RadioChatter](https://github.com/lnenad/radiochatter) by Nenad Lukic (lnenad). Substantial AI assistance has been used for code and voice production.
+OVERWATCH by [tommad](https://github.com/tommad) is inspired by [RadioChatter](https://github.com/lnenad/radiochatter) by Nenad Lukic (lnenad). Substantial AI assistance has been used for code and voice production.
 
 The original OVERWATCH code is open source. The source download includes the code and build instructions for this release. [Source code](https://github.com/tommad/OVERWATCH/releases/download/overwatch-v1.1.0/OVERWATCH-1.10-Source.zip) · [Contribution and bug-report guidance](CONTRIBUTING.md)
 
