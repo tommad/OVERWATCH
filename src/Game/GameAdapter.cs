@@ -26,9 +26,11 @@ namespace Overwatch.Game
         {
             // Inspect the actual fitted loadout, not the definition's available options,
             // the nose radar, or whether the pilot currently has radar switched on.
-            var mounts=aircraft==null?null:aircraft.loadout?.weapons;
+            var mounts=aircraft==null?null:aircraft.loadout?.mounts;
             if(mounts==null)return false;
-            foreach(var mount in mounts)if(mount!=null&&mount.radar)return true;
+            foreach(var mount in mounts)
+                if(mount.MountType == NuclearOption.SavedMission.MountType.Weapon &&
+                   mount.WeaponMount != null && mount.WeaponMount.radar) return true;
             return false;
         }
         private static int AircraftKind(global::Aircraft a)
@@ -234,6 +236,21 @@ namespace Overwatch.Game
             return airfield;
         }
 
+        // 0.35 removed the crossing-landing query. ClearForTakeoff checks departure queues.
+        private static readonly System.Reflection.FieldInfo CrossingStrips =
+            typeof(global::Airbase.Runway).GetField("crossingRunways",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic |
+                System.Reflection.BindingFlags.Public);
+
+        private static bool CrossingLandingActive(global::Airbase.Runway strip)
+        {
+            var crossings = CrossingStrips?.GetValue(strip) as System.Collections.Generic.List<global::Airbase.Runway>;
+            if (crossings == null) throw new InvalidOperationException("Crossing runway data unavailable");
+            foreach (var other in crossings)
+                if (other != null && other.LandingsInProgress()) return true;
+            return false;
+        }
+
         RunwayInfo DescribeRunway(global::Airbase.Runway strip,int index,bool reverse,bool assigned,bool landing,bool ready,global::Aircraft player)
         {
             var result=new RunwayInfo();var direction=strip.GetDirection(reverse);
@@ -247,7 +264,7 @@ namespace Overwatch.Game
             {
                 result.PlayerOnRunway=strip.AircraftOnRunway(player);
                 result.PlayerOnFinal=strip.AircraftOnApproach(player,5556,true)&&Vector3.Dot(player.transform.forward,direction)>.866f;
-                result.TrafficConflict=strip.OtherAircraftUsingRunway(player)||strip.CrossingRunwaysInUse()||_trafficAircraft.Any(traffic=>strip.AircraftOnRunway(traffic));
+                result.TrafficConflict=strip.OtherAircraftUsingRunway(player)||CrossingLandingActive(strip)||_trafficAircraft.Any(traffic=>strip.AircraftOnRunway(traffic));
                 result.TrafficKnown=global::UnitRegistry.allUnits!=null;
             }
             catch(Exception failure)

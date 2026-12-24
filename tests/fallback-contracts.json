@@ -1,0 +1,680 @@
+{
+  "baseline_source_archive_sha256": "8d4427d999674641aeb80b6c4b50bb7b926172e4e8f90e799c16cbc3f137335c",
+  "families": {
+    "tower_remote_departure": [],
+    "tower_proc_inbound": [
+      "callsign",
+      "tower"
+    ],
+    "tower_proc_continue": [
+      "callsign"
+    ],
+    "tower_proc_land": [
+      "callsign",
+      "runway_designator"
+    ],
+    "tower_proc_vacate": [
+      "callsign"
+    ],
+    "tower_proc_vacated": [
+      "callsign",
+      "tower"
+    ],
+    "tower_proc_takeoff": [
+      "callsign",
+      "runway_designator"
+    ],
+    "tower_proc_hold": [
+      "callsign",
+      "runway_designator"
+    ],
+    "tower_proc_hold_position": [
+      "callsign"
+    ],
+    "tower_proc_handoff": [
+      "callsign"
+    ],
+    "tower_proc_goaround": [
+      "callsign"
+    ],
+    "tower_takeoff": [
+      "callsign",
+      "runway"
+    ],
+    "tower_airborne": [
+      "awacs",
+      "callsign"
+    ],
+    "tower_approach": [
+      "callsign"
+    ],
+    "tower_final": [
+      "callsign",
+      "runway"
+    ],
+    "tower_landed": [
+      "callsign"
+    ],
+    "carrier_launch": [
+      "callsign"
+    ],
+    "carrier_airborne": [
+      "awacs",
+      "callsign"
+    ],
+    "carrier_approach": [
+      "callsign"
+    ],
+    "carrier_recovery": [
+      "callsign"
+    ],
+    "carrier_landed": [
+      "callsign"
+    ],
+    "awacs_new_contact": [
+      "altitude_clause",
+      "aspect",
+      "awacs",
+      "bearing_clause",
+      "callsign",
+      "range"
+    ],
+    "awacs_missile": [
+      "bearing",
+      "break",
+      "callsign"
+    ],
+    "awacs_splash_air": [
+      "awacs",
+      "callsign",
+      "type"
+    ],
+    "awacs_splash_ground": [
+      "awacs",
+      "callsign",
+      "type"
+    ],
+    "awacs_rtb_fuel": [
+      "awacs",
+      "callsign"
+    ],
+    "awacs_rtb_vector": [
+      "awacs",
+      "bearing",
+      "callsign",
+      "range"
+    ],
+    "awacs_vector": [
+      "altitude_clause",
+      "awacs",
+      "bearing_clause",
+      "callsign",
+      "range"
+    ],
+    "awacs_picture": [
+      "altitude_clause",
+      "aspect",
+      "awacs",
+      "bearing_clause",
+      "callsign",
+      "range"
+    ],
+    "tower_unable": [
+      "callsign"
+    ],
+    "tower_nothing_to_repeat": [
+      "callsign"
+    ],
+    "awacs_nothing_to_repeat": [
+      "awacs",
+      "callsign"
+    ],
+    "tower_continue_inbound": [
+      "callsign",
+      "range"
+    ],
+    "carrier_continue_inbound": [
+      "callsign",
+      "range"
+    ],
+    "tower_readback_incorrect": [
+      "callsign"
+    ],
+    "tower_readback_missing": [
+      "callsign",
+      "instruction"
+    ],
+    "tower_readback_failed": [
+      "callsign",
+      "outcome"
+    ],
+    "awacs_picture_clean": [
+      "awacs",
+      "callsign"
+    ],
+    "awacs_no_target": [
+      "awacs",
+      "callsign"
+    ],
+    "awacs_vector_objective": [
+      "awacs",
+      "bearing",
+      "callsign",
+      "objective",
+      "range"
+    ],
+    "awacs_no_objective": [
+      "awacs",
+      "callsign"
+    ],
+    "awacs_objective_list": [
+      "awacs",
+      "callsign",
+      "objectives"
+    ],
+    "awacs_objective_unknown": [
+      "awacs",
+      "callsign"
+    ],
+    "awacs_vector_home": [
+      "awacs",
+      "bearing",
+      "callsign",
+      "range"
+    ],
+    "awacs_unable": [
+      "awacs",
+      "callsign"
+    ],
+    "awacs_radio_quiet": [
+      "awacs",
+      "callsign"
+    ],
+    "awacs_winchester": [
+      "awacs",
+      "callsign"
+    ],
+    "awacs_radio_resumed": [
+      "awacs",
+      "callsign"
+    ],
+    "awacs_check_in": [
+      "awacs",
+      "callsign"
+    ],
+    "awacs_mission_check_in": [
+      "awacs",
+      "callsign",
+      "mission"
+    ],
+    "awacs_mission_sead": [
+      "awacs",
+      "bearing",
+      "callsign",
+      "range",
+      "type"
+    ],
+    "awacs_mission_sead_clean": [
+      "awacs",
+      "callsign"
+    ],
+    "awacs_mission_general": [
+      "awacs",
+      "callsign"
+    ],
+    "battlefield_weapon": [
+      "call",
+      "type"
+    ],
+    "battlefield_defensive": [
+      "type"
+    ],
+    "battlefield_airborne": [
+      "type"
+    ],
+    "battlefield_landed": [
+      "type"
+    ],
+    "battlefield_lost": [
+      "type"
+    ],
+    "ground_support_hail": [
+      "ground_callsign",
+      "situation"
+    ],
+    "ground_support_acknowledged": [
+      "callsign",
+      "ground_callsign",
+      "situation"
+    ],
+    "ground_support_followup_ack": [
+      "callsign",
+      "ground_callsign",
+      "situation"
+    ],
+    "ground_support_declined": [
+      "ground_callsign"
+    ],
+    "ground_support_completed_relief": [
+      "ground_callsign"
+    ],
+    "ground_support_completed": [
+      "callsign",
+      "ground_callsign"
+    ],
+    "awacs_ground_support_vector": [
+      "awacs",
+      "bearing",
+      "callsign",
+      "ground_callsign",
+      "range"
+    ],
+    "awacs_no_ground_support": [
+      "awacs",
+      "callsign"
+    ],
+    "awacs_ground_support_ambiguous": [
+      "awacs",
+      "callsign"
+    ],
+    "awacs_ground_support_reference_required": [
+      "awacs",
+      "callsign"
+    ],
+    "awacs_ground_support_lost": [
+      "awacs",
+      "callsign",
+      "ground_callsign"
+    ],
+    "radio_check_tower": [
+      "callsign"
+    ],
+    "radio_check_awacs": [
+      "awacs",
+      "callsign"
+    ],
+    "say_again_tower": [
+      "callsign"
+    ],
+    "say_again_awacs": [
+      "awacs",
+      "callsign"
+    ],
+    "radio_format_unaddressed": [],
+    "radio_format_no_callsign_tower": [],
+    "radio_format_no_callsign_awacs": [
+      "awacs"
+    ],
+    "ground_support_hail_desperate": [
+      "ground_callsign",
+      "situation"
+    ],
+    "ground_support_hail_confident": [
+      "ground_callsign",
+      "situation"
+    ],
+    "awacs_support_handoff": [
+      "awacs",
+      "callsign",
+      "flavor",
+      "ground_callsign"
+    ],
+    "recorded_helicopter_lead": [
+      "ground_callsign"
+    ],
+    "recorded_armor_lead": [
+      "ground_callsign"
+    ],
+    "recorded_location_hail": [
+      "ground_callsign",
+      "situation"
+    ],
+    "recorded_gordon_hail": [
+      "ground_callsign",
+      "situation"
+    ],
+    "awacs_ground_support_standdown": [
+      "awacs",
+      "callsign",
+      "ground_callsign"
+    ],
+    "awacs_ground_support_contact_lost": [
+      "awacs",
+      "callsign",
+      "ground_callsign"
+    ],
+    "awacs_ground_support_inactive": [
+      "awacs",
+      "callsign",
+      "ground_callsign"
+    ],
+    "recorded_support_pack": [
+      "ground_callsign",
+      "situation"
+    ],
+    "post_status_request": [
+      "ground_callsign"
+    ],
+    "post_status_report": [
+      "ground_callsign",
+      "losses",
+      "survivors"
+    ],
+    "post_status_ack": [
+      "ground_callsign"
+    ],
+    "lost_contact_status": [
+      "ground_callsign"
+    ],
+    "lost_contact_0": [
+      "ground_callsign"
+    ],
+    "lost_contact_1": [
+      "ground_callsign"
+    ],
+    "lost_contact_2": [
+      "ground_callsign"
+    ],
+    "lost_contact_3": [
+      "ground_callsign"
+    ],
+    "support_coordination_initial": [
+      "ground_callsign"
+    ],
+    "support_coordination_repeat": [
+      "ground_callsign"
+    ],
+    "cas_no_active_brief": [
+      "awacs",
+      "callsign"
+    ],
+    "cas_report": [
+      "awacs",
+      "callsign",
+      "cas_brief"
+    ],
+    "ground_support_kill_reaction": [
+      "ground_callsign"
+    ],
+    "task_cancelled": [
+      "awacs",
+      "callsign"
+    ],
+    "tac_moving": [
+      "ground_callsign"
+    ],
+    "tac_stationary": [
+      "ground_callsign"
+    ],
+    "tac_report_ground": [
+      "ground_callsign"
+    ],
+    "tac_report_helicopter": [
+      "ground_callsign"
+    ],
+    "tac_report_aircraft": [
+      "ground_callsign"
+    ],
+    "broken_arrow_call": [],
+    "broken_arrow_call_variant": [],
+    "broken_arrow_ack": [],
+    "broken_arrow_request": [],
+    "broken_arrow_accept": [],
+    "broken_arrow_ground_ack": [],
+    "broken_arrow_complete": [],
+    "broken_arrow_honor": [],
+    "tower_departure_report": [],
+    "tower_touchdown_report": [],
+    "tower_ground_emergency": [],
+    "tower_report_unconfirmed": [],
+    "tower_queue_lineup": [
+      "callsign",
+      "runway"
+    ]
+  },
+  "replaced_template_sha256s": [
+    "01f695e4458ecb007f07a28531681c8b61c4c8c997c515231dd63b5faa03c51a",
+    "048d0cba79ff908c2fbaf0ccb3b3378be3df579da38366db79bb5cd75b388f27",
+    "060ff2a2a0c934d2c4eb43d1ff3239ac40a0eda818fb2e73befc13d7be730ec2",
+    "0818e75623f9ea73d54a188d4bf8016da5e4e25e2a2bc79b29cb1a466f29a987",
+    "08ec1dc5b4ca7b2e7ec6c6879018afc3d9215078a0264a540aa2b0bf022a58a9",
+    "0ea035c61aced0a230ee0f3b52ad7ccf21531d28f8340431ef96e45619a22fdb",
+    "0ecbee430fccdbc51b4933d81c1b4069d4e3ac00263dcbf3bb7791f24ce64a2c",
+    "10d5c365d6dec77f5449a2b14bb8aa94c19c7a22a14b2bfb4b284ffea3232e06",
+    "1425d4d2c4e17cd8e94eb628a9945144a3a4ab108cdba4cb01fc8e910fef316e",
+    "18c2252b385b6541b4e581346e84023b3ffb5b0f12a58b1cb768b7df5dbe2511",
+    "190d7f0a9e4a76158fe549e563c996ebad262c50498dbb826f7d530b88611eaa",
+    "2140ab6c72f6db6d1d55440eeb3edba48a306882ddfa072594a4f0f8114f7324",
+    "217d73d91daac08468faa81b3cf5d357e51b4e091041e9b109e654fe6ccc2201",
+    "24aebb0ca2cdccf21a3b4f129e141152df1eb98855bc8141666645adfcf3febd",
+    "24e2d24cb73b70cedd851286e7edceb5e6d26b360c73be08be524bf641cbccad",
+    "25ff9e5bd429ba10dd3a84e04b2031b99115a40e53f5b6b1a9885884606faecd",
+    "280755743f42044c1037a0f0536c28df2835de4d09a33624c76eda53d766bf39",
+    "2a1f57a7c68002a41a91539a6ac94ce69f1738bc65fff2db9b1acb8eb6968a3e",
+    "2e500b9e01cd24f30f311d8664ea76224e78f19acfcc3415061e1d04c9048011",
+    "2e739a2d15403104f797345b0181fd7460a9840cbc9665c6b847f4b187011688",
+    "367cbad7783a196bbd00d989959009f0325cd1b5aa5f809b0923cdf563fc0ae9",
+    "39f785a911edbf95d3df79a00ebacf98421a0b34ad0965d400c64325f1a4c43c",
+    "3aca1e178f7aa01afdfe85e0abc858e663860d61bd6f1ffd498b83f8b551ca0d",
+    "3d7cea88f229670e7642ce47dfc3146120ebc9fa49b3f376447f72927ac9a193",
+    "413c25812a3eb7f485cc18ac166918fe8973af2462a33079ccc4cb5aaeaedcb9",
+    "416f7faf0479334ae92b63c298114622f59c3f7d3a76b3f1ccb30f83aa3d2618",
+    "42b50427e8601e41c11e7ad19ef605035c4b7e31bd1a7300344db0e76f4ff57d",
+    "42c31f0fb07a9e33f82540bbbb89a22040654c82c22f75d696f43ce665993668",
+    "43105827987c20dab18358737273d1a9f4a71920c6e52e76a97be33168bacb64",
+    "48d6935690a5f2d3dcc0f243aaf1bd5c47695c9023a52bb4fd9f8642903476a0",
+    "48fe71f621a42a91bbbf07026a35895eac20c967c9d8c0f4ed99d5a8f1b1cd93",
+    "4ba6bdae056b9d33cd414fa54e45b0d35d94c9f7fa1bfce64091bdfc24ec5c1f",
+    "4d70294da35b31a4c4e71163b3b31baa0a09dd3e5378610bcfe06f84e70817e0",
+    "4f73fd33d7992943d0d6126d4cbef510d66ba290fdbe836264f6aab78988c0e1",
+    "509a831649681530d1711b09b44d67b9a78a5e5692661531833e9b1e7c14df61",
+    "50ef7b7bccd2ab5c8847c11e22452fb951edaaebdfc1788560ca938961a3a9ee",
+    "5911f9c71aa310ae86a90c47fd07724ff60a5c90b036d2ace5eefffe4062c046",
+    "59c565401fb5d151854e691924687af323ff71b8a16e7d22501f678ee7f69365",
+    "5c81544088605edc7ac7e5de791fb05c16a92b69300d2409b6cd6b2dc4369685",
+    "5d13bbff6b770ffbcacdc711c493be722f44d7fd81e4bcbec806d4a2b6008080",
+    "5ea8e89db476de6f44ce7cd83986b63ad850ac11b00699e1b9f3a23736301127",
+    "5eb72d24c9dcff82ca821178a1e721cc532010059987be951dc6c1f98770e956",
+    "6068900c09f5e3b3db4b45253a9be52746c6e6f64348eadeadf7f2cf162f078f",
+    "60a8a0e4f8d32ca8f2f3d3123d2038a5a8bbf598023b5a56a06607a7fcf7f820",
+    "65b9096d42913b7ae49d6c530c5a49d7123fcaf75e073579a15073d89cfb2bc5",
+    "664c193d623a030b957847d0a8a1f9e54e777e2b397b68412f9d79d6b681a79a",
+    "6775991611df4c8b71e2c786193753436517e1333ce35f3dbfe2272adc63ad8d",
+    "6873075272e383e119dc60299a2c37a75ad6e3e20b0fd0cf8b668b38ceceb0e8",
+    "6abf7f7d97bcc45a407e1a8608ae751f2ef2d7a90e042fd53c260cd83e07d0e0",
+    "6bb1fda549998077275db2d4d126a4eb2f30444cea5e62a6c31cc8bf8fd39577",
+    "6bf9c3197b31f41ea995c4cbacd910625d2b58c2f8b989a5ca3bbc97ecdcbd5b",
+    "6f3d78773f168ba3add93d09f5ff8ef5a8a28469b7fee90ea826e69abf3ce269",
+    "70bd200bd67d93ea55e1e63554fde35e9dfea70a62f68df803d3dc00a327ed1a",
+    "70ee159d052ce6c04e7692a6e4c01900b5bc3cd9b1cfc9edf73f1ca6bf9a2cb5",
+    "73d77be656b8fa2f5a39afb9c57b6035244274b876f04dabd23cc4ce87b2d3bf",
+    "75ba696076858ebe5564491d2b96b0259180bf56594cd6349c64821464fa7252",
+    "76ed4723e67bc0b2b3c929b18867bf0215b7d8f3489ec28ceae26c2925d41fd8",
+    "7739abc116de36c23b7924da62ebdbdff2b3227002171721d49fa34990175a3d",
+    "7a46e27c2185e51b8e7c0ff11ff409dc3aa7b22b223f08c110ef8f876444e561",
+    "7d3929fbf5676d0a351328ad0023cd25c1126618ec16d6988d8f64e7ad7e016a",
+    "7dfddbbfc3797aafd28f090c7c0311aa2fa1288886cfcdb2bc6825869551f6ca",
+    "7e22ddb3c23b1a5b51c77307bb9d008da200384f70ad9f9fe100017dcba91783",
+    "7f0896082166bfa92115f30180327e73290bfd4eca17ce4a9f973a10c637742f",
+    "7f7abc954b256142644057ed1448cabe44f7e064668a01fa4fa2dacab1d1ebac",
+    "843a89b03f6026aa5064d82a90fc2706322077c6d15e408f34e8e5bd204976b5",
+    "8c234ffc61434953c2dbcbcd313241919484184475a136d97787d1b032d69381",
+    "8c871e8bcd00a21904ca4a517806dfbab16a1a2da4a5cdd9e02b176cd8933dd7",
+    "8d38c627030c44adc6c47b5fc2d36614f4a04b76c0086400d1875de7a7120cdc",
+    "8d664e36b686ee73ed269034e8741f2801f19f16aecbdeced4cc7b15542c4a22",
+    "911ef6724f74dd63dc9e3f8379d8dbc85b19fd1b1c571158a2f745b17a4d1234",
+    "9137edc1cc459f78bf23b73b75f9e21d4e08b70182b43d3715620b55afe9c03d",
+    "9176418a727c8439e8a2a0df4d7fdeb2a010103e3ee7aace7f91b6994b6bfaf3",
+    "9311690616eb0021270dbbebc345fb879affea9c82225f815fd2541c03d54850",
+    "9590f70b9cb3035d8e70a5188d3709e6ac3c4b02f9c24d4ed93951d3abc81015",
+    "97f72283ca1d483d308a0738bb316fefad87a241b6c8f9e2f14652cb3f0d1acc",
+    "9877ac2d3b9c82c26c8424c7d8b7d47956e78aecaecbb64d22cefca90d636ec1",
+    "9a063627af90eda9530922d96dac85fd1bff43d0d0742226cbff6464e911e222",
+    "9c2707736a4286b820c534b7a77888bfabc99bfb31cc092e48643a03b7411a2f",
+    "9f11af185b7177fefb2ef7bfb3c765afa4f776edf648d2edde999c52d105c387",
+    "9ffd76c6d5e3fd5bce9d1441292722441a5b7ab8f3969ea4f731e9940acbde48",
+    "a0d304bc95d844e04d7af2f89258cdf861d01d39a8f59e1c5c8058bfae1f13d9",
+    "a13231c6d84fa0701cba09fad79e0fb86165e58cc3e7d6fe3337eb69114215e2",
+    "a2ee99ad83640600d369192068f89a1b8b6dcbcac3dc3a237a9c8d129347caa3",
+    "a40ef6366b8622b97eb60b8fbb78bccf9d5cb5301a109be7a5e1e7f9263f0a13",
+    "a60d7a66aba5b45845269a63276881ba185359f8a0b4c49145fbd048e3675e98",
+    "a6b1d986fe3db61e48576c092e0ecd81e7c3afec2baa18d53011ff94e2f9bab8",
+    "a87cfa2eff42b8bde20d64989ab392e735e5125b96aef58af3c8fc8b86f6dee9",
+    "a8ba887916bc427e5d4b339398958286024455e7b90fbf25d8518ea52e6b7c37",
+    "ab6c33430e9a6caf328162f6cbf3dfbab7a4746b2e0c0387b113cbdd3318d2d4",
+    "ae5bf4d3b0199c5849640c281cb171b8fbb3a2f39d6824b59d0c495c0b14027d",
+    "af2a28864c2d5219a0effbff86f80cbf87611257efb0403bf918012b0fe8569f",
+    "b1d6bcca5242d03575f4f4fea35325199b303ba20cc531d38e7c9a55b1bfd9a2",
+    "b5cf13d8f611c579867bb63cd43f02201bb3e37b94d679b4472f23a68323c497",
+    "bc3bd6c84bb5636768128be578d7c34347bd494ab39ad4eb8b4a3b601d151d11",
+    "bdc20476e7c39c7c2d7a39a747c5388505d5474a40b257c5aab36d6b9e14a2d2",
+    "be83ad15c4708d2baa49ea596a2317bee0813ce98ac40e090fbc46327adc4cde",
+    "bf3fb0e03fca88b2da0a0921c81785f4e6f644ba87596493cec29f44add69d3a",
+    "c1ee295737e08428b58e10765d4ccf2a1c08ef312558f9c9da165ce00d8c90f5",
+    "c3f930d7e715e2785893198d70c26f50f8c40c4eb145b8f1e48ed638fd965634",
+    "c5c7df9aedb7bf8255cf1c1d00990a17eec56dd3bedf5eba8b665081ea578b9f",
+    "c68208a5445afa99cc970270db08143cfc57121d371a1498f0b465a8cdd65393",
+    "c8bad968cab7b3f1565d4eb0486553f45b0216a3f311db52142c5be5cc82a16d",
+    "ca423785d854dd79c0ef185be8877a3a6993dd506169f55c262cdc7ec70df8d8",
+    "cb0a24bc9d72b53c530c0eb2a3321f34969f75f17e12f8e9d18696f49f55ec3f",
+    "cb9ebaeadb6d5d41f47fe777d51ff7c223cadb70147fda2974b78b80d6b32b3c",
+    "ccbb18a35048993ce2df6783a67edd4f633c6eec6231cda35a0e59fcbbfbca4d",
+    "ce3bd4f33dcb28923d10fb31ddb7b4675eebe5b4bc538f7a3d5bea7cc0883745",
+    "cf4041e73a4a317bb5671ed2bfa2c35802f9ef33c900ba768d44102474618274",
+    "d1588cecf14c14a8655bedc44a8063c4471308b80cd949e25bb3be28e0166a41",
+    "d1fb62abb70e3b285f07c229762d8128fa223e33d9b44696d58443a3a07109a4",
+    "d318596b5c8c10593606561d8657a784b408f83f350e8c0fd9486360a0359611",
+    "d642e8bb1e0a32b8b2beea7e0f3e789d5a8dce596113795bb92a31affd48dc9f",
+    "d6f48b9887fbcc2faf92ad4684d8103b75836847b4ce76b02d1b804d56263f46",
+    "d770dbb90774a987f565cce40f900fe228a7236341f5a72159d1438de3c28737",
+    "d9e11202cc825f196ebbc3f6ea2907aa81a5201e947e5972ccc45d3fbcf8d602",
+    "e346a4a783ddf24ff6fc656ed8369028d93675218289aedf230038caff5a6830",
+    "e568e068c84aa26da45d03b44da83822903d31f00b1332a53a38e9eb7328d959",
+    "edb019aa6c3ef81d7ac358e323ff40a0f6ae4dea276c9c329cad0fd197034103",
+    "ef361ee7c7beb6e62cb5266844a022a3f8a06671130c6070fe67ede925f72a71",
+    "f083e17162cc9f2866c0d2d28c468de2f506da3467e267ed433c5b8093c492d1",
+    "fbc3cfbd2c755909c59888805e8864c93cd4d151982fcd16361dacac442fbaa7",
+    "ff472d38cba0aa641fe871bd6214b03c02ee18154e48837fd52c37164f129779"
+  ],
+  "minimum_variants": {
+    "tower_remote_departure": 1,
+    "tower_proc_inbound": 1,
+    "tower_proc_continue": 1,
+    "tower_proc_land": 1,
+    "tower_proc_vacate": 1,
+    "tower_proc_vacated": 1,
+    "tower_proc_takeoff": 1,
+    "tower_proc_hold": 1,
+    "tower_proc_hold_position": 1,
+    "tower_proc_handoff": 1,
+    "tower_proc_goaround": 1,
+    "tower_takeoff": 2,
+    "tower_airborne": 2,
+    "tower_approach": 2,
+    "tower_final": 2,
+    "tower_landed": 2,
+    "carrier_launch": 2,
+    "carrier_airborne": 2,
+    "carrier_approach": 2,
+    "carrier_recovery": 2,
+    "carrier_landed": 2,
+    "awacs_new_contact": 1,
+    "awacs_missile": 2,
+    "awacs_splash_air": 2,
+    "awacs_splash_ground": 2,
+    "awacs_rtb_fuel": 2,
+    "awacs_rtb_vector": 2,
+    "awacs_vector": 2,
+    "awacs_picture": 2,
+    "tower_unable": 2,
+    "tower_nothing_to_repeat": 1,
+    "awacs_nothing_to_repeat": 1,
+    "tower_continue_inbound": 2,
+    "carrier_continue_inbound": 2,
+    "tower_readback_incorrect": 2,
+    "tower_readback_missing": 2,
+    "tower_readback_failed": 2,
+    "awacs_picture_clean": 2,
+    "awacs_no_target": 2,
+    "awacs_vector_objective": 2,
+    "awacs_no_objective": 2,
+    "awacs_objective_list": 2,
+    "awacs_objective_unknown": 2,
+    "awacs_vector_home": 2,
+    "awacs_unable": 2,
+    "awacs_radio_quiet": 2,
+    "awacs_winchester": 2,
+    "awacs_radio_resumed": 2,
+    "awacs_check_in": 3,
+    "awacs_mission_check_in": 2,
+    "awacs_mission_sead": 2,
+    "awacs_mission_sead_clean": 2,
+    "awacs_mission_general": 2,
+    "battlefield_weapon": 2,
+    "battlefield_defensive": 2,
+    "battlefield_airborne": 2,
+    "battlefield_landed": 2,
+    "battlefield_lost": 2,
+    "ground_support_hail": 3,
+    "ground_support_acknowledged": 1,
+    "ground_support_followup_ack": 1,
+    "ground_support_declined": 3,
+    "ground_support_completed_relief": 1,
+    "ground_support_completed": 3,
+    "awacs_ground_support_vector": 2,
+    "awacs_no_ground_support": 2,
+    "awacs_ground_support_ambiguous": 2,
+    "awacs_ground_support_reference_required": 2,
+    "awacs_ground_support_lost": 2,
+    "radio_check_tower": 2,
+    "radio_check_awacs": 2,
+    "say_again_tower": 2,
+    "say_again_awacs": 2,
+    "radio_format_unaddressed": 2,
+    "radio_format_no_callsign_tower": 2,
+    "radio_format_no_callsign_awacs": 2,
+    "ground_support_hail_desperate": 2,
+    "ground_support_hail_confident": 2,
+    "awacs_support_handoff": 1,
+    "recorded_helicopter_lead": 1,
+    "recorded_armor_lead": 1,
+    "recorded_location_hail": 1,
+    "recorded_gordon_hail": 1,
+    "awacs_ground_support_standdown": 1,
+    "awacs_ground_support_contact_lost": 1,
+    "awacs_ground_support_inactive": 1,
+    "recorded_support_pack": 1,
+    "post_status_request": 1,
+    "post_status_report": 1,
+    "post_status_ack": 1,
+    "lost_contact_status": 1,
+    "lost_contact_0": 1,
+    "lost_contact_1": 1,
+    "lost_contact_2": 1,
+    "lost_contact_3": 1,
+    "support_coordination_initial": 1,
+    "support_coordination_repeat": 1,
+    "cas_no_active_brief": 1,
+    "cas_report": 1,
+    "ground_support_kill_reaction": 1,
+    "task_cancelled": 1,
+    "tac_moving": 1,
+    "tac_stationary": 1,
+    "tac_report_ground": 1,
+    "tac_report_helicopter": 1,
+    "tac_report_aircraft": 1,
+    "broken_arrow_call": 1,
+    "broken_arrow_call_variant": 1,
+    "broken_arrow_ack": 1,
+    "broken_arrow_request": 1,
+    "broken_arrow_accept": 1,
+    "broken_arrow_ground_ack": 1,
+    "broken_arrow_complete": 1,
+    "broken_arrow_honor": 1,
+    "tower_departure_report": 1,
+    "tower_touchdown_report": 1,
+    "tower_ground_emergency": 1,
+    "tower_report_unconfirmed": 1,
+    "tower_queue_lineup": 1
+  }
+}

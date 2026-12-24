@@ -1,0 +1,30 @@
+{
+  "dll_sha256": "f60e71dab216fe941e53f006dc77b975df3e5e9da7acb08d8bd40838825ec380",
+  "cases": [
+    {
+      "phrase": "Opal Tower Unassigned Aircraft, Requesting a Call Sign",
+      "action": "execute",
+      "family": "callsign_delivery"
+    },
+    {
+      "phrase": "Opal Tower, Unassigned Aircraft, Requesting callsign",
+      "action": "execute",
+      "family": "callsign_delivery"
+    },
+    {
+      "phrase": "Tower, requesting a callsign",
+      "action": "execute",
+      "family": "callsign_delivery"
+    },
+    {
+      "phrase": "Feldspar Tower, unassigned aircraft requesting a callsign",
+      "action": "clarify",
+      "family": null
+    },
+    {
+      "phrase": "Opal Tower, do not assign me a callsign",
+      "action": "ignore",
+      "family": null
+    }
+  ]
+}

@@ -38,9 +38,9 @@ namespace Overwatch
 
         public const string Name = "Overwatch | Dynamic Radio Network";
 
-        public const string Version = "1.1.1";
+        public const string Version = "1.1.1.35";
 
-        internal const string DisplayVersion = "1.11";
+        internal const string DisplayVersion = "1.11 T1";
 
 
 
@@ -210,7 +210,7 @@ namespace Overwatch
 
             _runtimeReady=true;
 
-            Log.LogInfo($"{Name} {Version} loaded");
+            Log.LogInfo($"{Name} {Version} loaded [Nuclear Option 0.35 | playtest T1]");
 
             Log.LogInfo($"Config: Enabled={Cfg.Enabled.Value}, SubtitlesEnabled={Cfg.SubtitlesEnabled.Value}");
 

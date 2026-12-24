@@ -1,110 +1,21 @@
-<p align="center">
-  <img src="docs/assets/overwatch-dynamic-radio-network.svg" alt="Overwatch | Dynamic Radio Network for Nuclear Option. Every callsign has a story." width="100%">
-</p>
+# OVERWATCH 1.11 T1 for Nuclear Option 0.35
 
-<p align="center"><strong>A battlefield you can hear. Crews you can answer. A reason to stay on the net.</strong></p>
+Full Windows prerelease based on the GitHub 1.11 release. Prerelease tag `overwatch-v1.1.1-no035-test1`. The plugin reports version `1.1.1.35`. Start with [the playtest guide](START-HERE.txt) for installation, the flight checklist and rollback.
 
-<p align="center">
-  <a href="https://github.com/tommad/OVERWATCH/releases/download/overwatch-v1.1.1/OVERWATCH-1.11-Manual.zip"><strong>Download OVERWATCH 1.11</strong></a> ·
-  <a href="https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.1.1">1.11 release notes</a> ·
-  <a href="https://github.com/tommad/OVERWATCH/releases/download/overwatch-v1.1.1/OVERWATCH-1.11-Source.zip">Matching source</a> ·
-  <a href="docs/INSTALLATION.md">Install guide</a> ·
-  <a href="docs/FIRST-FLIGHT.md">Your first flight</a> ·
-  <a href="docs/README.md">Player manual</a> ·
-  <a href="#multiplayer-radio">Multiplayer</a> ·
-  <a href="#whats-next">What's next</a> ·
-  <a href="docs/TROUBLESHOOTING.md">Get help</a>
-</p>
+The build targets Steam build 27525286. The adapter now reads fitted radar mounts, checks landing traffic across intersecting runways, listens for map theme changes through SafeEvent, and reads the units attached to naval rearmers. The kill report hook identifies the overload with a KillCause argument. The hook regression test rejects ambiguous matches.
 
----
+## Reproduce the DLL
 
-## Every callsign has a story
+Use PowerShell 7 with Roslyn, Python 3 and a local Nuclear Option 0.35 installation with BepInEx 5 x64. From this directory run
 
-**Overwatch | Dynamic Radio Network** brings a connected radio system to **Nuclear Option**. Ground crews report contacts and call for help. Aircraft call their weapons and announce their return. Ships sound alarms, report damage and request support. Tower manages your departure and arrival, while Overwatch turns what is happening in the battle into tasking you can act on.
+```powershell
+$game = 'C:\Program Files (x86)\Steam\steamapps\common\Nuclear Option'
+pwsh -NoProfile -File .\tests\Test-All.ps1 -GameDir $game
+Get-FileHash .\bin\Overwatch.dll -Algorithm SHA256
+```
 
-Answer with your microphone, pick up a named assist, hear the handoff and work the assigned threat. You can also use the digital radio menu and map task board for their supported requests.
+The test runner builds both DLLs. Compare the result with [the build record](verification/RELEASE-STATUS.json). The test build used the 0.35 staged game assemblies alongside the unchanged files from the existing installation. Assembly-CSharp.dll had SHA-256 `04af2c0aa7544d3f8502fb5a69d18abdcc4f261cc26978e0a2918d0fbafca915`. Other game or compiler versions may produce different output.
 
-> **Current download · OVERWATCH 1.11** includes the full recording bank, offline CPU recognition, team radio and the latest Tower and tasking updates. [Release notes](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.1.1)
+The Full ZIP includes the T1 DLL, Vorbis, the 1.11 recording bank, and local CPU speech recognition. No earlier install is required. See [NOTICE.md](NOTICE.md) for attribution. The source archive excludes game binaries and the recording bank.
 
-## What’s new in 1.11
-
-- **Choose a departure mode.** At a field with a usable runway and pad, Tower can offer supported aircraft a vertical or conventional departure. The question uses the assigned controller voice across 19 land stations. Reply “vertical takeoff,” “conventional,” or “standard,” then wait for the clearance.
-- **Recorded tasking choices.** Say “requesting tasking” on Command. Overwatch reads the six mission types and opens a 20-second reply window after playback.
-- **Tower and carrier fixes.** Callsign advisories no longer create a mandatory readback. Departure requests reach Tower even with a readback pending. Carrier and pad controllers report unavailable surfaces and recheck conditions before dispatching a clearance.
-
-[1.11 verification and playtest checklist](docs/RELEASE-STATUS.md#111-verification)
-
-## What it adds
-
-| System | In the cockpit |
-| --- | --- |
-| **Four radio nets** | Command, Tactical, Air-to-Air and Tower, with persistent channel monitoring and adjustable audio ducking. |
-| **Overwatch tasking** | Check-ins, pictures, vectors, named help requests, target briefings and mission progress. |
-| **Ground combat chatter** | Contacts, engagements, escalating distress, status reports, friendly-fire reactions and Broken Arrow emergencies. |
-| **Aircraft personalities** | Role-based callsigns, weapons and defensive calls, return-to-base reports, mask/turbine treatments and distinct voices. |
-| **Naval radio** | Warship control-room sound, small-boat backgrounds, alarm variants, brace calls, damage, sinking and resupply dialogue. |
-| **Tower & Approach** | Clearance delivery, traffic order, runway clearances, shared Approach sectors, handoffs, carrier/VTOL procedures and emergency arrivals. |
-| **Command announcements** | A separate dispatcher voice and tones for authorization changes, base ownership and supported mission messages. |
-| **Task board** | A TASK page beside the map with details, locate, accept, brief and cancel actions. |
-| **Radio HUD & captions** | Station/channel activity, reception percentage, speaker-labelled captions and separate yellow instructions/readback prompts. |
-| **Multiplayer radio** | Team-scoped player voice on both sides, with shared callsigns, AI radio and tasking for the host’s team. |
-| **Local speech recognition** | Offline CPU speech recognition and a rules-based command parser. Compatible NVIDIA PCs can download an optional speech model. |
-| **Rare special pilots** | Optional encounters, Overwatch exchanges and final calls, with separate character and music controls. |
-
-[Explore the features and their limits →](docs/FEATURES.md)
-
-## Start here
-
-1. **[Install OVERWATCH 1.11](docs/INSTALLATION.md).** With BepInEx 5 installed and Nuclear Option closed, extract the [manual ZIP](https://github.com/tommad/OVERWATCH/releases/download/overwatch-v1.1.1/OVERWATCH-1.11-Manual.zip) into the folder containing `NuclearOption.exe`. The ZIP already contains the plugin folder.
-2. **Open Settings → OVERWATCH.** Choose your microphone, check service readiness, set your bindings and select **Apply**. The **Tutorial** tab uses your saved controls.
-3. **[Get your callsign and fly](docs/FIRST-FLIGHT.md).** Start on Tower, request your callsign, obtain departure clearance, then check in with Overwatch on Command.
-4. **[Listen and respond](docs/RADIO-AND-COMMANDS.md).** Use the actual callsign of the crew requesting help. Listen for acknowledgement and briefing before working the task.
-
-A [NOMM package](https://github.com/tommad/OVERWATCH/releases/download/overwatch-v1.1.1/OVERWATCH-1.11-NOMM.zip) is available for catalog review. The [manual ZIP](https://github.com/tommad/OVERWATCH/releases/download/overwatch-v1.1.1/OVERWATCH-1.11-Manual.zip) is the direct install.
-
-## Know your callsign
-
-**Players on the host’s team** use Falcon identities: the host is **Falcon 1-1**, the next joining player is **Falcon 1-2**, and so on. The host reserves them in join order. Tower delivers your assignment; it stays with you across respawns in that session. Reconnecting to the same host session retains it when your identity is recognized.
-
-**AI units** use role-based families: Hunter for armor, Sentinel for air defense, Viper for fighters, Mako for corvettes, and many more. **Viper 3-1** uses a different numbering system from player **Falcon 1-3**. AI aircraft normally rotate through flights **1–11**, using higher numbers only when the normal pool is occupied.
-
-[Player rules, ground/air/naval tables and modded aircraft →](docs/CALLSIGNS.md)
-
-## Multiplayer radio
-
-Talk to your teammates in co-op using your microphone. The host relays audio over Nuclear Option’s existing multiplayer connection. Each player hears their own team on channels they select or monitor. For Tower voice, teammates also need to tune to the same station.
-
-**Air-to-Air PTT** goes straight to Air-to-Air and bypasses controller speech recognition. **Selected-channel PTT** transmits on your tuned channel. The host’s team also shares AI broadcasts, callsigns and task assignments.
-
-Everyone needs the same OVERWATCH build and matching recordings. Use 1.11 across the lobby when installing from the current release. For a quick test, select Air-to-Air and try a short transmission in both directions. For a 2v2, try speaking on both sides at once. [Multiplayer setup and troubleshooting →](docs/MULTIPLAYER.md)
-
-## Player manual
-
-| You want to… | Read |
-| --- | --- |
-| Install, update, uninstall or choose a hardware path | [Installation & hardware](docs/INSTALLATION.md) |
-| Fly from the apron to an assist and landing | [Your first flight](docs/FIRST-FLIGHT.md) |
-| Understand channels, controls and voice commands | [Radio & commands](docs/RADIO-AND-COMMANDS.md) |
-| Identify a unit or understand player assignments | [Callsign guide](docs/CALLSIGNS.md) |
-| Learn tasking, naval, reception, HUD and dialogue systems | [Feature guide](docs/FEATURES.md) |
-| Set up a matched-build co-op test | [Multiplayer](docs/MULTIPLAYER.md) |
-| Fix missing audio, recognition, HUD or setup | [Troubleshooting](docs/TROUBLESHOOTING.md) |
-| See what has been tested and what still needs a playtest | [Release status & checklist](docs/RELEASE-STATUS.md) |
-
-## What's next
-
-**2.0** focuses on AI crews that can take and carry out real missions. The plan starts with tasking a single aircraft, then expands to wingmen and coordinated flights, autonomous assistance, pilot rescue, resupply, engineering support, and larger friendly and enemy operations. The map task board will show who is assigned and how the mission is progressing in co-op.
-
-Future work includes a voiced WSO or copilot, search and rescue missions, more radio and ATC dialogue, improved co-op synchronization, and performance and installation improvements. [See the detailed roadmap →](docs/ROADMAP.md)
-
-## Development & credits
-
-OVERWATCH by [tommad](https://github.com/tommad) is inspired by [RadioChatter](https://github.com/lnenad/radiochatter) by Nenad Lukic (lnenad). Substantial AI assistance has been used for code and voice production.
-
-The original OVERWATCH code is open source. The source download includes the code and build instructions for this release. [Source code](https://github.com/tommad/OVERWATCH/releases/download/overwatch-v1.1.1/OVERWATCH-1.11-Source.zip) · [Contribution and bug-report guidance](CONTRIBUTING.md)
-
-OVERWATCH is an unofficial Nuclear Option mod.
-
-The project uses NVorbis by Andrew Ward and contributors, Python, and speech model dependencies. 
-
-Local diagnostics can contain recognized radio speech; review logs before posting them publicly.
+Automated checks cover the build, routing and radio regressions. Live flights, host verification and multiplayer remain open.

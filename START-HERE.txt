@@ -1,0 +1,52 @@
+OVERWATCH   /   NUCLEAR OPTION 0.35
+1.11 T1   |   Windows x64   |   Full prerelease   |   Runtime 1.1.1.35
+
+This ZIP includes the plugin, recording bank, and offline CPU speech
+recognition. No earlier version of OVERWATCH is needed.
+
+INSTALL
+
+1. Close Nuclear Option. Update the game to 0.35 and install BepInEx 5 x64
+   if needed. In Steam, choose Manage > Browse local files. The game
+   folder contains NuclearOption.exe.
+
+2. If upgrading, move the old OverwatchRadio folder outside BepInEx\plugins.
+   Disable the separate RadioChatter mod and any duplicate installations.
+   Keep your configuration and optional models.
+
+3. Extract this ZIP into the game folder, merging the BepInEx folders.
+   Check that this file exists next to the bank-overwatch-100-core folder
+   inside the plugin directory:
+   BepInEx\plugins\OverwatchRadio\Overwatch.dll
+
+4. Start the game. Check Settings > OVERWATCH for 1.11 T1. The BepInEx
+   log should show 1.1.1.35. If the menu disappears during startup,
+   close the game and check HideManagerGameObject = true under
+   [Chainloader] in BepInEx\config\BepInEx.cfg.
+
+FIRST FLIGHT
+
+Start solo. Request a callsign on Tower, then request takeoff by voice.
+Try a menu request as well. Once airborne, check in on Command and say
+"requesting tasking" with your assigned callsign. Listen for the six
+choices, select one, then open the map's TASK tab and check the marker.
+If possible, also try crossing-runway traffic, radar payloads, ship
+resupply, and kill reports. Watch for missing or repeated calls.
+
+For a private co-op test, everyone including the host needs T1 and the
+same 1.11 bank. Test the host and client separately. Live gameplay and
+multiplayer are still unverified. Do not mix versions.
+
+REPORT A PROBLEM
+
+Include the game build, T1, map, aircraft, solo/host/client, exact words
+or button used, expected result, actual result and approximate time.
+After quitting, copy BepInEx\LogOutput.log before starting another game.
+Review it for personal information and share it privately with the tester
+coordinator. A short clip of the radio exchange also helps.
+
+ROLL BACK
+
+Close the game. Move the T1 OverwatchRadio folder out of BepInEx/plugins.
+Restore your original folder if compatible with your game version, or
+leave the mod disabled. Keep your saved configuration and voice data.
