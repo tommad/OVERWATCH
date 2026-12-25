@@ -36,7 +36,7 @@ namespace Overwatch.Comms {
    case "The Farm":return "Agrapol Airbase";
    case "Dustbowl Highway Strip":return "Sandrift Airbase";
    case "Ashwood Auxiliary Airstrip":return "Ashwood Airbase";
-   default:return name;
+   default:return InvernoAtc.Find(name)?.Parent??name;
   }}
   internal static string ApproachKey(string name)=>Prefix+name;
   internal static string BaseName(string key)=>key!=null&&key.StartsWith(Prefix,StringComparison.Ordinal)?key.Substring(Prefix.Length):key;
@@ -80,7 +80,7 @@ namespace Overwatch.Comms {
    if(layout.Sites.Count==0){layout.Extent=new AirspacePoint[0];return layout;}
    double minX=layout.Sites.Min(x=>x.Position.x)-40000,maxX=layout.Sites.Max(x=>x.Position.x)+40000,minZ=layout.Sites.Min(x=>x.Position.z)-40000,maxZ=layout.Sites.Max(x=>x.Position.z)+40000;
    layout.Extent=new[]{new AirspacePoint(minX,minZ),new AirspacePoint(maxX,minZ),new AirspacePoint(maxX,maxZ),new AirspacePoint(minX,maxZ)};
-   foreach(var site in layout.Sites){string parent=TowerAirspacePolicy.Parent(site.Name);site.Parent=layout.Find(parent)!=null?parent:site.Name;}
+   foreach(var site in layout.Sites){string parent=TowerAirspacePolicy.Parent(site.Name);site.Parent=layout.Find(parent)?.Name??site.Name;}
    var main=layout.Sites.Where(x=>x.Name==x.Parent).ToArray();
    // Relocated/custom scenario fields keep their own sector if the named parent cannot encompass them.
    foreach(var site in layout.Sites.Where(x=>x.Name!=x.Parent))if(Nearest(main,site.Position)?.Name!=site.Parent)site.Parent=site.Name;

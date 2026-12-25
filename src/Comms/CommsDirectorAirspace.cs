@@ -39,9 +39,9 @@ namespace Overwatch.Comms {
   bool SuitableApproachField(Snapshot world,AirbaseInfo field)=>!field.IsCarrier&&TowerControlWorld.Layout.Find(field.Name)?.Friendly==true&&
    (world.Player.VerticalOperationsSupported?field.LandingPads!=null&&field.LandingPads.Length>0:field.Runways!=null&&field.Runways.Any(x=>x.Landing));
   bool ChooseApproachField(Snapshot world,string text,out AirbaseInfo home){
-   home=default;string words=SpeechText.Normalize(text);
+   home=default;
    // Prefer an explicitly named destination after the addressed controller, then preserve the active arrival.
-   string remainder=words;int leading=TowerRadioNames.LeadingWordCount(words.Split(' '));if(leading>0)remainder=string.Join(" ",words.Split(' ').Skip(leading));
+   string remainder=TowerRadioNames.DestinationWords(text);
    foreach(var field in world.FriendlyAirbases.OrderByDescending(x=>(x.Name??"").Length))if(SuitableApproachField(world,field)&&TowerRadioNames.Mentions(remainder,field.Name)){home=field;return true;}
    if(ApproachDestination(world,out home)&&SuitableApproachField(world,home))return true;
    if(_towerProcedure.Arrival)foreach(var field in world.FriendlyAirbases)if(field.InstanceId==_towerProcedure.AirbaseId&&SuitableApproachField(world,field)){home=field;return true;}

@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Overwatch.Comms
 {
-    // Addressed replies remain locally controlled, but their audio belongs on the shared net.
+    // Only host-authored replies are distributed over the shared net.
     internal sealed class MpStationReply
     {
         internal uint Origin, Sequence;
@@ -19,6 +19,8 @@ namespace Overwatch.Comms
         internal string[] Components = new string[0];
         internal float Seconds;
         internal int Priority;
+        internal static bool LocalOnly(RadioRole role, RadioEventType type) =>
+            Shared(role,type) && !TowerIncidentPlayback.IsIncident(type);
         internal static bool Shared(RadioRole role, RadioEventType type)
         {
             if (role == RadioRole.Awacs)
@@ -57,6 +59,7 @@ namespace Overwatch.Comms
         }
         internal static MpStationReply Read(BinaryReader r, bool origin,bool publicCalls=false)
         {
+            if (!origin) return null; // Unattributed client frames are never accepted.
             var reply = new MpStationReply { Origin = origin ? r.ReadUInt32() : 0,
                 Sequence = r.ReadUInt32(), Role = (RadioRole)r.ReadInt32(), Type = (RadioEventType)r.ReadInt32(),
                 Station = MpPacket.Text(r, 128), Text = MpPacket.Text(r, 2048), Voice = MpPacket.Text(r, 256),
@@ -86,57 +89,5 @@ namespace Overwatch.Comms
             int count = r.ReadByte(); if (count > 64) throw new InvalidDataException("Too many shared audio components");
             var keys = new string[count]; for (int i = 0; i < count; i++) keys[i] = MpPacket.Text(r, 96); return keys;
         }
-    }
-
-    internal sealed class MpReplyAdmission
-    {
-        sealed class Entry { internal uint Sequence; internal float At, Tokens; }
-        readonly Dictionary<uint, Entry> _owners = new Dictionary<uint, Entry>();
-        internal bool Admit(uint owner, uint sequence, float now)
-        {
-            if (owner == 0 || sequence == 0) return false;
-            if (!_owners.TryGetValue(owner, out var entry))
-            {
-                if (_owners.Count >= 64) return false;
-                _owners[owner] = new Entry { Sequence = sequence, At = now, Tokens = 5 }; return true;
-            }
-            if (sequence <= entry.Sequence) return false;
-            entry.Tokens = Math.Min(6, entry.Tokens + Math.Max(0, now - entry.At) * 4);
-            entry.At = now;
-            if (entry.Tokens < 1) return false;
-            entry.Tokens--; entry.Sequence = sequence; return true;
-        }
-        internal void Reset() => _owners.Clear();
-    }
-
-    internal static partial class MultiplayerRadio
-    {
-        static uint _stationReplySequence;
-        static readonly MpReplyAdmission StationReplyAdmission = new MpReplyAdmission();
-        static bool ShareStationReply(RadioRole role, RadioEventType type, string text, string voice, float seconds, int priority)
-        {
-            if (!MpStationReply.Shared(role, type)) return false;
-            var reply = new MpStationReply { Origin = LocalId, Sequence = ++_stationReplySequence, Role = role, Type = type,
-                Station = role == RadioRole.Tower ? ProductionCast.Current.TowerStation ?? RadioNetPanel.TowerStation : "Overwatch",
-                Text = text, Voice = voice, Seconds = seconds, Priority = priority,
-                Components = Speech.CasComponentLibrary.Current.ExportPlan(text) };
-            if (_host) RelayStationReply(null, reply.Origin, reply);
-            else SendHost(MpKind.StationReply, w => reply.Write(w, false));
-            return true;
-        }
-        static void RelayStationReply(INetworkPlayer sender, uint owner, MpStationReply reply)
-        {
-            if (reply == null || !StationReplyAdmission.Admit(owner, reply.Sequence, Time.unscaledTime)) return;
-            reply.Origin = owner;
-            foreach (var peer in Peers.Keys.ToArray()) if (peer != sender) Send(peer, MpKind.StationReply, w => reply.Write(w, true));
-            if (reply.ObserverFor(LocalId)) _output?.TransmitObservedReply(reply);
-            _log?.LogInfo("MP controller reply shared: player=" + owner + " role=" + reply.Role + " type=" + reply.Type + " station=" + reply.Station);
-        }
-        static void ReadStationReply(BinaryReader r)
-        {
-            var reply = MpStationReply.Read(r, true);
-            if (reply != null && reply.ObserverFor(LocalId)) _output?.TransmitObservedReply(reply);
-        }
-        static void ResetStationReplies() { _stationReplySequence = 0; StationReplyAdmission.Reset(); }
     }
 }

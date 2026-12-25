@@ -15,7 +15,7 @@ namespace Overwatch.Game{
   internal static string TowerDisplay=>_towerName=="Carrier Control"?"Carrier Control":TowerControlWorld.Available?TowerControlWorld.Display:_towerName==null?"No local tower":TowerRadioNames.Spoken(_towerName);
   private static GUIStyle _heading,_detail,_small,_badge,_hud,_hudSmall;
   internal static bool CanReceive(RadioRole role,RadioEventType type,int priority)=>RadioNetPolicy.Receive(Active,Selected,MonitorCommand,role,type,priority,MonitorTactical,MonitorAir,MonitorFullCommand,MonitorTower);
-  internal static void Reset(){Activity.Clear();Active=Transmitting=MonitorTactical=MonitorAir=MonitorFullCommand=MonitorTower=Editing=false;MonitorCommand=true;Selected=LastTransmit=RadioNet.Command;ReceiveNet=RadioNet.Auto;ReceiveSpeaker=null;Station="Overwatch";_towerId=0;_towerName=null;_receiveUntil=0;_receiveToken++;}
+  internal static void Reset(){LocalRadarBearing.Current.Clear();Activity.Clear();Active=Transmitting=MonitorTactical=MonitorAir=MonitorFullCommand=MonitorTower=Editing=false;MonitorCommand=true;Selected=LastTransmit=RadioNet.Command;ReceiveNet=RadioNet.Auto;ReceiveSpeaker=null;Station="Overwatch";_towerId=0;_towerName=null;_receiveUntil=0;_receiveToken++;}
   internal static void Cycle(int direction){if(!Transmitting){Selected=RadioNetPolicy.Step(Selected,direction);LogTuning();}}
   private static void LogTuning(){Plugin.Log?.LogInfo("Radio channel: "+RadioNetPolicy.Name(Selected)+"; monitors CMD="+MonitorFullCommand+" TAC="+MonitorTactical+" AIR="+MonitorAir+" TOWER="+MonitorTower+" PRI="+MonitorCommand);}
   internal static void SetMonitor(Config cfg,RadioNet net,bool value){
@@ -118,7 +118,8 @@ namespace Overwatch.Game{
     var priorityColor=!MonitorCommand?dim:Selected==RadioNet.Command?bright:Activity.ForNet(RadioNet.Command,Time.time)!=null?monitorRx:monitored;
     HudOutline(new Rect(388,7,70,17),priorityColor);HudText(new Rect(394,6,62,18),view.Priority,priorityColor,true);
     HudText(new Rect(12,26,274,18),view.Speech,view.Speech=="STANDBY"?dim:view.FocusMonitored?monitorRx:bright);
-    HudText(new Rect(290,26,168,18),view.Context,view.FocusMonitored?monitorRx:dim,true);
+    string warning=LocalRadarBearing.Display;
+    HudText(new Rect(290,26,168,18),warning??view.Context,warning!=null?new Color(1f,.74f,.31f):view.FocusMonitored?monitorRx:dim,true);
     Fill(new Rect(12,46,446,1),dim);
     for(int i=0;i<view.Chips.Length;i++){
      var chip=view.Chips[i];float left=12+i*112;
@@ -151,6 +152,8 @@ namespace Overwatch.Game{
     var pale=new Color(.83f,.92f,.87f);var dim=new Color(.51f,.65f,.61f);var green=new Color(.72f,.93f,.61f);var amber=new Color(1f,.74f,.31f);
     Fill(new Rect(0,0,356,panelHeight),new Color(.025f,.055f,.052f,.94f));Fill(new Rect(0,0,3,panelHeight),Transmitting?amber:rx?green:new Color(.25f,.4f,.34f));
     Text(new Rect(14,6,235,17),"OVERWATCH / RADIO",_small,dim);
+    string warning=LocalRadarBearing.Display;
+    if(warning!=null)Text(new Rect(243,6,105,17),warning,_small,amber);
     Text(new Rect(14,23,273,24),((int)Selected).ToString("00")+"  "+RadioNetPolicy.Name(Selected)+(IsMonitored(Selected)?"  [MON]":""),_heading,pale);
     Fill(new Rect(295,23,48,22),new Color(.12f,.2f,.16f));Text(new Rect(295,23,48,22),Transmitting?"TX":rx?"RX "+receivers:"STBY",_badge,Transmitting?amber:rx?green:dim);
     Text(new Rect(14,48,328,18),(RadioReceptionWorld.Enabled?RadioReceptionWorld.SignalLabel(Selected)+" · "+RadioHudView.Clean(RadioReceptionWorld.ConnectionLabel(Selected),30)+"  ":"")+Safe(Station),_detail,dim);

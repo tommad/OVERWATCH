@@ -304,17 +304,17 @@ namespace Overwatch.Comms
             if(RecordedRadioLibrary.Current.Has(profile,"support_pack_armor"))
                 return TryQueueSupportPack(snapshot,group,now,threat,profile);
             if(slots["recorded_location"]=="none")return false;
-            if(profile=="gordon"&&group.Callsign=="Hunter 3"&&
+            if(profile=="support03"&&group.Callsign=="Hunter 3"&&
                 (threat=="armor"||threat=="ground_armor"||threat=="ground_vehicles"))
             {
                 slots["recorded_threat"]=threat=="armor"?"ground_armor":threat;
                 int stage=group.Delivery.Stage(now);
                 slots["recorded_delivery"]=stage==2?"desperate":stage>0||group.Delivery.HasReported?"urgent":"composed";
-                string gordonKey=slots["recorded_threat"]+"_gordon_location";
-                if(RecordedRadioLibrary.Current.HasMatching(profile,gordonKey,slots))
+                string support03Key=slots["recorded_threat"]+"_support03_location";
+                if(RecordedRadioLibrary.Current.HasMatching(profile,support03Key,slots))
                 {
-                    _log.LogInfo($"Gordon support facts: at={now:0.0}; {group.Callsign}; threat={slots["recorded_threat"]}; recentLosses={group.Delivery.RecentLosses(now)}; delivery={slots["recorded_delivery"]}; location={slots["recorded_location"]}");
-                    bool queued=_sink.QueueCallout(RadioRole.Game,RadioEventType.GroundSupportHail,"recorded_gordon_hail",slots,now,HailPriority(group,now),10f,group.Id,0f,false);
+                    _log.LogInfo($"Support03 support facts: at={now:0.0}; {group.Callsign}; threat={slots["recorded_threat"]}; recentLosses={group.Delivery.RecentLosses(now)}; delivery={slots["recorded_delivery"]}; location={slots["recorded_location"]}");
+                    bool queued=_sink.QueueCallout(RadioRole.Game,RadioEventType.GroundSupportHail,"recorded_support03_hail",slots,now,HailPriority(group,now),10f,group.Id,0f,false);
                     if(queued)group.Delivery.ReportDelivery(slots["recorded_delivery"]);
                     return queued;
                 }

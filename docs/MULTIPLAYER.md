@@ -2,6 +2,12 @@
 
 [Manual](README.md) / Multiplayer · [Troubleshooting](TROUBLESHOOTING.md)
 
+## T5 playtest
+
+Use the T5 Full ZIP on every machine. Shared tower strike broadcasts originate on the host. A client can listen to its own controller replies but cannot relay their text or audio as a shared controller message. A pilot's RWR bearing stays on that pilot's radio display. Live co-op tests are still needed.
+
+The following sections describe the older 1.11 stable release.
+
 ## Before joining
 
 Use the [OVERWATCH 1.11 full package](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.1.1) and matching recordings on every PC. Choose your own microphone and PTT bindings. One player can use CPU recognition and another can use the optional NVIDIA model.

@@ -17,6 +17,7 @@ namespace Overwatch.Comms {
     slots["runway"]=designator;usable=true;
     if(!RecordedRadioLibrary.Current.HasMatching(voice,"tower_proc_hold",slots)||
        runway.Takeoff&&!RecordedRadioLibrary.Current.HasMatching(voice,"tower_proc_takeoff",slots)||
+       runway.Takeoff&&InvernoAtc.Find(home.Name)!=null&&!RecordedRadioLibrary.Current.HasMatching(voice,"tower_queue_lineup",slots)||
        runway.Landing&&!RecordedRadioLibrary.Current.HasMatching(voice,"tower_proc_land",slots))return false;
    }return usable;
   }

@@ -36,6 +36,11 @@ Get-ChildItem "$PSScriptRoot\src\Audio\Beds" -Filter *.wav | Sort-Object Name | 
     $bedProvider = [Func[IO.Stream]]({ [IO.File]::OpenRead($bedPath) }.GetNewClosure())
     $resources.Add([Microsoft.CodeAnalysis.ResourceDescription]::new(('Overwatch.Audio.Beds.' + $_.Name), $bedProvider, $true))
 }
+Get-ChildItem "$PSScriptRoot\src\Audio\Inverno" -File | Where-Object { $_.Extension -eq '.wav' -or $_.Name -eq 'lines.tsv' } | Sort-Object Name | ForEach-Object {
+    $componentPath = $_.FullName
+    $componentProvider = [Func[IO.Stream]]({ [IO.File]::OpenRead($componentPath) }.GetNewClosure())
+    $resources.Add([Microsoft.CodeAnalysis.ResourceDescription]::new(('Overwatch.Audio.Inverno.' + $_.Name), $componentProvider, $true))
+}
 $outputPath = Join-Path $PSScriptRoot 'bin/Overwatch.dll'
 $stream = [IO.File]::Create($outputPath)
 try { $result = $compilation.Emit($stream, $null, $null, $null, $resources) } finally { $stream.Dispose() }

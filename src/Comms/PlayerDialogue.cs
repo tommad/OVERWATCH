@@ -6,11 +6,11 @@ using Overwatch.Audio;
 namespace Overwatch.Comms {
  internal static class PlayerDialoguePolicy {
   internal static bool Courtesy(string text,string player){
-   string n=SpeechText.Normalize(text);
+   string n=TowerRadioNames.DestinationWords(text);
    bool other=false;
    n=Regex.Replace(n,@"\bfalcon\s+(?:(?:\d+|zero|oh|one|two|three|four|five|six|seven|eight|nine|niner|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty)\s*){1,5}",m=>{if(!VoiceIntentParser.ContainsSpokenCallsign(m.Value,player)){other=true;return m.Value;}return " ";});
    if(other)return false;
-   n=Regex.Replace(n,@"\b(?:south boscali|north boscali|maris|sandrift|agrapol|espo|dustbowl|vigil cay)?\s*(?:tower|overwatch|awacs)\b"," ");
+   n=Regex.Replace(n,@"\b(?:south boscali|north boscali|maris|sandrift|agrapol|dustbowl|vigil cay)?\s*(?:tower|overwatch|awacs)\b"," ");
    n=Regex.Replace(n,@"\s+"," ").Trim();
    return Regex.IsMatch(n,@"^(?:(?:copy|solid copy|roger|wilco|understood|thanks|thank you|affirm|affirmative)(?: (?:copy|roger|thanks|thank you))?(?: (?:over|out))?|over|out)$");
   }
@@ -44,7 +44,7 @@ namespace Overwatch.Comms {
    if(!exchange.AppliesTo(world))return;
    const string text=RecordedAudioProvider.TaskingChoicesText;
    if(!QueueText(RadioRole.Awacs,RadioEventType.VoiceCommandResponse,text,now,VoiceResponsePriority,
-    12,0,false,duplicateWindowSeconds:3,bypassStartupHold:true,recordedVoice:RecordedAudioProvider.OverlordVoiceId))return;
+    12,0,false,duplicateWindowSeconds:3,bypassStartupHold:true,recordedVoice:RecordedAudioProvider.CommandRadioVoiceId))return;
    _taskingChoices=exchange;
    GroundSpeechPlayback.Plan(0,text,new GroundSpeechReceipt{
     SilentOnDestroyed=true,

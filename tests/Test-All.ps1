@@ -33,6 +33,10 @@ if(!$SkipGame){
     $suites=@(@{Name='game-build';Program=$pwsh;Args=@('-NoProfile','-File',"$root/Build.ps1",'-GameDir',$GameDir)})+$suites
     $suites+=@(
         @{Name='runtime-grammar-wave-packet-hooks';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-Rewrite.ps1",'-GameDir',$GameDir)}
+        @{Name='inverno-atc';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-Inverno.ps1",'-GameDir',$GameDir)}
+        @{Name='controller-authority';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-ControllerAuthority.ps1",'-GameDir',$GameDir)}
+        @{Name='datalink';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-Datalink.ps1",'-GameDir',$GameDir)}
+        @{Name='tower-strikes';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-TowerStrikes.ps1",'-GameDir',$GameDir)}
         @{Name='command-routing';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-Routing.ps1",'-GameDir',$GameDir)}
         @{Name='reported-radio-requests';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-ReportedRadioRequests.ps1",'-GameDir',$GameDir)}
     )
@@ -49,7 +53,7 @@ $results=foreach($suite in $suites){
 $binary=Join-Path $root 'bin/Overwatch.dll'
 $inputsAfter=Get-VerificationInputs
 $inputsChanged=(@($inputsBefore|ForEach-Object {$_.path+' '+$_.sha256}) -join "`n") -ne (@($inputsAfter|ForEach-Object {$_.path+' '+$_.sha256}) -join "`n")
-$summary=@{development_build='1.1.1';game_tests_run=(!$SkipGame);suites=$results;live_gameplay_tested=$false;authorship_certified=$false;input_files=$inputsBefore;inputs_changed_during_run=$inputsChanged;toolchain=@{powershell=$PSVersionTable.PSVersion.ToString();python=(& $python --version | Out-String).Trim()}}
+$summary=@{development_build='1.1.5.35';game_tests_run=(!$SkipGame);suites=$results;live_gameplay_tested=$false;authorship_certified=$false;input_files=$inputsBefore;inputs_changed_during_run=$inputsChanged;toolchain=@{powershell=$PSVersionTable.PSVersion.ToString();python=(& $python --version | Out-String).Trim()}}
 if(Test-Path -LiteralPath $binary){$summary.binary_sha256=(Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash.ToLowerInvariant()}
 $summary|ConvertTo-Json -Depth 5|Set-Content -LiteralPath (Join-Path $destination 'results.json')
 if(@($results|Where-Object {!$_.passed}).Count){throw 'One or more verification suites failed; see verification/results.json.'}

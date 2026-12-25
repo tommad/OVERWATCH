@@ -36,13 +36,13 @@ namespace Overwatch.Audio
                 if (found != expected) throw new Exception($"Expected {expected}, got {found}");
             }
             Check(VoicePoolPolicy.Select(RadioRole.Game, RadioEventType.InGameComms, "Going defensive!", 0), p + "wingman-unassigned");
-            Check(VoicePoolPolicy.Select(RadioRole.Game, RadioEventType.FriendlyWeaponCall, "Rifle", 1), p + "bf3-actor-2");
-            Check(VoicePoolPolicy.Select(RadioRole.Tower, RadioEventType.VoiceCommandResponse, "Radio check", 0), p + "high-roller");
-            Check(VoicePoolPolicy.Select(RadioRole.Awacs, RadioEventType.PictureUpdate, "Request picture", 0), p + "overlord");
-            Check(VoicePoolPolicy.SelectRecorded(RadioRole.Game, RadioEventType.GroundSupportHail, "Hunter 3", 7), p + "gordon");
-            Check(VoicePoolPolicy.SelectRecorded(RadioRole.Game, RadioEventType.GroundSupportHail, "Hunter 7", 0), p + "bf3-actor-12");
-            Check(VoicePoolPolicy.SelectRecorded(RadioRole.Game, RadioEventType.GroundSupportHail, "Ghost 2", 1), p + "bf3-actor-11");
-            Check(VoicePoolPolicy.SelectRecorded(RadioRole.Game, RadioEventType.GroundSupportHail, "Unidentified", 1), p + "bf3-actor-12");
+            Check(VoicePoolPolicy.Select(RadioRole.Game, RadioEventType.FriendlyWeaponCall, "Rifle", 1), p + "unit-107");
+            Check(VoicePoolPolicy.Select(RadioRole.Tower, RadioEventType.VoiceCommandResponse, "Radio check", 0), p + "atc-04");
+            Check(VoicePoolPolicy.Select(RadioRole.Awacs, RadioEventType.PictureUpdate, "Request picture", 0), p + "control01");
+            Check(VoicePoolPolicy.SelectRecorded(RadioRole.Game, RadioEventType.GroundSupportHail, "Hunter 3", 7), p + "support03");
+            Check(VoicePoolPolicy.SelectRecorded(RadioRole.Game, RadioEventType.GroundSupportHail, "Hunter 7", 0), p + "unit-567");
+            Check(VoicePoolPolicy.SelectRecorded(RadioRole.Game, RadioEventType.GroundSupportHail, "Ghost 2", 1), p + "unit-474");
+            Check(VoicePoolPolicy.SelectRecorded(RadioRole.Game, RadioEventType.GroundSupportHail, "Unidentified", 1), p + "unit-567");
             ProductionCast.Current.VoiceForRecorded = p + "cast-ground";
             ProductionCast.Current.VoiceForPlayback = p + "cast-tower";
             Check(VoicePoolPolicy.SelectRecorded(RadioRole.Game, RadioEventType.GroundRoutineChatter, "Hunter 3", 0), p + "cast-ground");

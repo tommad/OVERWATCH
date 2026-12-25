@@ -40,7 +40,7 @@ namespace Overwatch.Comms {
     _log.LogWarning("RTB recovery composition unavailable for "+home.Name+"; using the recorded acknowledgement.");
    }else if(CasComponentLibrary.Current.Has(acknowledgement))return QueueExperienceParts(new[]{acknowledgement,"recovery/no-field"},s,VoiceResponsePriority);
    var slots=VoiceSlots(callsign);slots["recorded_delivery"]="composed";
-   if(!RecordedRadioLibrary.Current.TryPick("overlord",key,slots,out var line)) {
+   if(!RecordedRadioLibrary.Current.TryPick("control01",key,slots,out var line)) {
     _log.LogWarning("Player RTB acknowledgement recording unavailable: "+key);
     return QueueRecordedController("awacs_unable","say_again_awacs",now);
    }

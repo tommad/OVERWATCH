@@ -143,7 +143,7 @@ Assert-Result ((Get-Value $decision 'Family')-ne'task_role_confirm') 'Bare missi
 
 $providerType=$assembly.GetType('Overwatch.Speech.RecordedAudioProvider')
 $provider=$providerType.GetConstructors()[0].Invoke([object[]]@($null))
-$voice=$providerType.GetField('OverlordVoiceId',$static).GetRawConstantValue()
+$voice=$providerType.GetField('CommandRadioVoiceId',$static).GetRawConstantValue()
 $text='Copy your tasking request. State your mission type: close air support, combat air patrol, suppression of enemy air defenses, strike, maritime strike, or search and destroy.'
 Assert-Result (Invoke-Value $provider 'IsPrepared' @($voice,$text)) 'Normal recorded provider advertises the dedicated Overwatch audio'
 $decoded=Invoke-Value $provider 'Resolve' @($voice,$text,$false)
@@ -220,7 +220,7 @@ $otherField=Set-Value $mixed 'InstanceId' ([int]8)
 Assert-Result (!(Invoke-Value $exchange 'Matches' @($world,$otherField))) 'Departure choice is bound to its airport'
 $towerText=$providerType.GetField('DepartureChoiceText',$static).GetRawConstantValue()
 $towerVoiceFor=$providerType.GetMethod('DepartureChoiceVoiceFor',$static)
-foreach($actor in @('cast-ac7-avril','cast-ac7-awacs_bandog','cast-ac7-lrssg_commander','cast-agent-espo','ground-library-jedediah','high-roller')){
+foreach($actor in @('atc-01','atc-02','atc-03','atc-05','atc-06','atc-04')){
     $stationVoice=$towerVoiceFor.Invoke($null,@($actor))
     Assert-Result ($stationVoice -and (Invoke-Value $provider 'IsPrepared' @($stationVoice,$towerText))) "Departure prompt resolves to the assigned actor: $actor"
     $wave=Invoke-Value $provider 'Resolve' @($stationVoice,$towerText,$false)

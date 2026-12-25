@@ -68,6 +68,7 @@ namespace Overwatch.Game {
     var view=RadioHudCompactView.Build(RadioNetPanel.Activity,RadioNetPanel.Selected,RadioNetPanel.LastTransmit,RadioNetPanel.Transmitting,RadioNetPanel.MonitorCommand,RadioNetPanel.IsMonitored,Time.time);
     string text=view.Title+"   "+RadioReceptionWorld.SignalLabel(RadioNetPanel.Selected)+"   "+view.Badge+"\n"+RadioNetPanel.Station+"\n"+view.Speech+"   "+view.Context+"\n"+string.Join("   ",view.Chips.Select(x=>x.Text));
     if(cfg.SidecarStatusDisplay.Value)text+="\n"+RadioRuntime.ServiceStatusLine;
+    string rwr=LocalRadarBearing.Display;if(rwr!=null)text+="\n"+rwr;
     if(PlayerTaskFeedback.Text!=null)text+="\n"+PlayerTaskFeedback.Text;
     if(text!=_lastText){_status.text=text;_lastText=text;_panel.sizeDelta=new Vector2(620,Mathf.Max(132,_status.GetPreferredValues(text,592,0).y+20));}
    }catch(Exception error){if(Canvas!=null)Canvas.gameObject.SetActive(false);if(Time.unscaledTime>=_nextProbe){_nextProbe=Time.unscaledTime+5;Plugin.Log?.LogWarning("Headset radio adapter waiting: "+error.GetType().Name+"; "+error.Message);}}

@@ -27,7 +27,7 @@ namespace Overwatch.Game {
    State.BeginFrame();
    foreach(var pair in all){var field=pair.Value;if(field==null||field.AttachedAirbase)continue;
     var tower=NativeTowerIncidents.ResolveTower(field,out _);bool known=tower!=null;
-    string name=RadioLocation.Name(field.SavedAirbase==null?null:field.SavedAirbase.DisplayName,field.name)??"Airfield";
+    string name=InvernoAirfield.Name(field)??"Airfield";
     var center=field.center!=null?field.center:field.transform;
     State.Observe(field.GetInstanceID(),name,field.CurrentHQ==localHq,!field.disabled,known,known?GameAdapter.PersistentId(tower):0,GameAdapter.ToGPos(global::GlobalPositionExtensions.GlobalPosition(center)),known&&!tower.disabled&&tower.unitState!=global::Unit.UnitState.Destroyed,snapshot.RadioRelays);
    }

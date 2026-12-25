@@ -191,7 +191,7 @@ namespace Overwatch.Game
         {
             if(!__result||Plugin.Cfg==null||!Plugin.Cfg.FriendlyAircraftCallsigns.Value||!Plugin.Cfg.Enabled.Value||!FriendlyTacticalRegistry.Current.Active||___targetInfo==null||___targetList==null||___targetList.Count==0)return;
             var unit=___targetList[0];if(unit==null||unit.disabled||unit.definition==null||unit is Missile)return;
-            string name=FriendlyTacticalRegistry.Current.UnitCallsign(GameAdapter.PersistentId(unit));
+            string name=SelectedFriendly.Callsign(unit);
             string original=___targetInfo.text;
             string updated=AircraftCallsignText.Insert(original,unit.definition.unitName,name);
             if(updated==original)updated=AircraftCallsignText.Insert(original,unit.definition.code,name);

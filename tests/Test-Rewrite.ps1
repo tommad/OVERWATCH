@@ -99,4 +99,68 @@ $delivery.GetType().GetMethod('ObserveAlive',$fields).Invoke($delivery,@([uint32
 $delivery.GetType().GetMethod('ConfirmedLost',$fields).Invoke($delivery,@([uint32]31,[single]11))|Out-Null
 $transition.Invoke($null,@($support,[Enum]::Parse($stateType,'Accepted'),[single]12))|Out-Null
 Assert-Result ($supportType.GetField('LossesAtAcceptance',$fields).GetValue($support)-eq 1 -and $supportType.GetField('AcceptedAt',$fields).GetValue($support)-eq 12) 'Real support acceptance records the existing loss baseline and time'
+# 0.35 selected target fields and dynamic music integration.
+foreach($spec in @(
+    @{type='Game.PhysicalTargetCallsignPatch';fields=@('targetInfo','cachedTarget','cachedHeader')},
+    @{type='Audio.DynamicRadioMix';fields=@('playing','sources')}
+)){
+    $patch=$assembly.GetType('Overwatch.'+$spec.type)
+    $a=@($patch.GetCustomAttributesData() | Where-Object {$_.AttributeType.FullName -eq 'HarmonyLib.HarmonyPatch'})[0].ConstructorArguments
+    $target=$a[0].Value
+    $hook=$target.GetMethod($a[1].Value,$fields)
+    Assert-Result ($null -ne $hook -and $hook.GetParameters().Count -eq 0) "$target hook resolves on 0.35"
+    foreach($f in $spec.fields){
+        $arg=$patch.GetMethod('Postfix',$static).GetParameters() | Where-Object Name -eq ('___'+$f)
+        Assert-Result ($null -ne $arg -and $target.GetField($f,$fields).FieldType -eq $arg.ParameterType) "$target has matching $f field"
+    }
+}
+$labelType=$assembly.GetType('Overwatch.Game.SelectedLabel')
+$label=[Activator]::CreateInstance($labelType,$true)
+function Test-Label($raw,$head,$name){$labelType.GetMethod('Refresh',$fields).Invoke($label,@($raw,$head,$name))}
+$head="Player`nF-12`n`n`n"
+$raw=$head+'4.2 km'
+$text=Test-Label $raw $head 'Falcon 1-2'
+Assert-Result ($text -ceq "Player`nF-12`nFalcon 1-2`n`n4.2 km") 'HMD keeps pilot, code and range'
+Assert-Result ((Test-Label $text $head 'Falcon 1-2') -ceq $text) 'Steady range does not duplicate callsigns'
+$next=Test-Label $text $head 'Falcon 1-3'
+Assert-Result ($next -ceq "Player`nF-12`nFalcon 1-3`n`n4.2 km") 'Roster change applies without a range change'
+Assert-Result ((Test-Label $next $head $null) -ceq $raw) 'Missing or disabled callsign restores native label'
+foreach($pair in @(@('APC','Hunter 3-1'),@('DD','Mako 1'))){
+    $h=$pair[0]+"`n`n`n"
+    $first=Test-Label ($h+'950 m') $h $pair[1]
+    $second=Test-Label ($h+'900 m') $h $pair[1]
+    Assert-Result ($first.Contains($pair[1]) -and $second.EndsWith('900 m')) "Friendly $($pair[0]) range changes"
+}
+Assert-Result ((Test-Label 'External text' $head 'Viper') -ceq 'External text') 'Unrelated HUD content left alone'
+Assert-Result ((Test-Label $raw $head '<b>') -notmatch '<b>') 'Callsign cannot inject TMP tags'
+$duckType=$assembly.GetType('Overwatch.Audio.RadioMusicEnvelope')
+$duck=[Activator]::CreateInstance($duckType,$true)
+function Step-Music($db,$voice,$level,$dt){$duckType.GetMethod('Step',$fields).Invoke($duck,@([single]$db,[bool]$voice,[single]$level,[single]$dt))}
+function Restore-Music($db){$duckType.GetMethod('Restore',$fields).Invoke($duck,@([single]$db))}
+$db=Step-Music -6 $false .25 .05
+Assert-Result ($db -eq -6) 'Idle music unchanged'
+$mid=Step-Music $db $true .25 .045
+Assert-Result ($mid -lt -6 -and $mid -gt -18) 'Music fades down progressively'
+$db=Step-Music $mid $true .25 .1
+Assert-Result ([math]::Abs($db+18.0412) -lt .001) 'Quarter gain is relative to the game volume'
+$initial=$db
+for($j=0;$j -lt 100;$j++){$db=Step-Music $db $true .25 .02}
+Assert-Result ($initial -eq $db) 'Continuous radio never compounds the attenuation'
+$db=Step-Music $db $false .25 .18
+Assert-Result ($db -eq $initial) 'Short gaps between words hold the music down'
+$db=Step-Music $db $false .25 .11
+Assert-Result ($db -gt $initial -and $db -lt -6) 'Music recovers smoothly after speech'
+for($j=0;$j -lt 60;$j++){$db=Step-Music $db $false .25 .02}
+Assert-Result ($db -eq -6) 'Music returns to original game volume'
+$db=Step-Music -6 $true .25 .1
+$db=Step-Music -12 $true .25 .1
+Assert-Result ((Restore-Music $db) -eq -12) 'User music changes during a transmission persist'
+$db=Step-Music -6 $true .25 .1
+Assert-Result ((Restore-Music -22) -eq -22) 'Disable preserves external mixer changes'
+Assert-Result ((Step-Music -80 $true .25 .1) -eq -80) 'Muted music stays muted'
+Assert-Result ((Restore-Music -80) -eq -80) 'Restoring muted music keeps the mute'
+Assert-Result ((Step-Music -4 $true 1 .1) -eq -4) '100 percent leaves game music unchanged'
+Assert-Result ((Step-Music -4 $true 0 .1) -eq -80) 'Zero percent drops music to the mixer floor'
+Assert-Result ((Restore-Music -80) -eq -4) 'Stopping radio restores volume immediately'
+
 Write-Output "$script:checks rewrite checks passed"

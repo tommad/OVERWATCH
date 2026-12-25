@@ -7,13 +7,6 @@ namespace Overwatch.Comms
         private readonly CasBriefingSession _missionCas=new CasBriefingSession();
         private readonly List<uint> _missionCasIds=new List<uint>();
         private float _casNow;
-        private readonly HashSet<uint> _missionEmitterReports=new HashSet<uint>();
-        private HashSet<uint> MissionEmitterReports(Snapshot snapshot)
-        {
-            _missionEmitterReports.Clear();
-            if(_missionTask.Role==FlightMissionRole.Sead)foreach(var e in snapshot.RadarEmitters)if(e.Id==_missionTask.TargetId)_missionEmitterReports.Add(e.Id);
-            return _missionEmitterReports;
-        }
         private void UpdateTaskMapCaption(Snapshot snapshot)
         {
             string role=_missionTask.Role==FlightMissionRole.Cap?"CAP":_missionTask.Role==FlightMissionRole.MaritimeStrike?"Strike":MissionTaskCoordinator.Name(_missionTask.Role);
@@ -28,10 +21,10 @@ namespace Overwatch.Comms
         }
         private bool BeginMissionCas(Snapshot snapshot)
         {
-            if(!_config.CasBriefings.Value||!_missionTask.Active)return false;
+            if(!_config.CasBriefings.Value||!_missionTask.Active||!_missionTask.TracksCurrent(snapshot))return false;
             ClearMissionCas();_missionCas.Begin();_missionCasIds.Clear();_missionCasIds.AddRange(_missionTask.TargetIds);
             // Only an already assigned, observed mission target enters the brief.
-            _missionCas.Sync(snapshot,_missionCasIds,MissionEmitterReports(snapshot));
+            _missionCas.Sync(snapshot,_missionCasIds);
             if(_missionCas.Targets.Count==0){ClearMissionCas();return false;}
             UpdateTaskMapCaption(snapshot);
             float nearest=float.PositiveInfinity;UnitLifecycleInfo friendly=default(UnitLifecycleInfo);
@@ -42,6 +35,7 @@ namespace Overwatch.Comms
         }
         private bool QueueMissionCas(Snapshot snapshot,bool force)
         {
+            if(!_missionTask.TracksCurrent(snapshot))return false;
             _casNow=snapshot.Time;var report=_missionCas.Prepare(snapshot,force);if(report==null)return false;
             string text=_config.EffectivePlayerCallsign+", "+_config.AwacsCallsign.Value+". "+report.Body;
             if(_config.RecordedCasBriefings.Value&&_missionCas.TryRecorded(snapshot,report,_config.EffectivePlayerCallsign,_config.AwacsCallsign.Value,_config.CasTrackMarkers.Value,out string recordedBody))
@@ -61,7 +55,7 @@ namespace Overwatch.Comms
             _casNow=snapshot.Time;if(!_missionCas.HasSession)return;
             if(!_config.CasBriefings.Value){ClearMissionCas();return;}
             _missionCasIds.Clear();foreach(var t in _missionCas.Targets)_missionCasIds.Add(t.Id);
-            _missionCas.Sync(snapshot,_missionCasIds,MissionEmitterReports(snapshot));
+            _missionCas.Sync(snapshot,_missionCasIds);
             UpdateTaskMapCaption(snapshot);
             if(!_missionTask.Active&&!_missionCas.AllDestroyed){ClearMissionCas();return;}
             CasTrackVisuals.Set("mission",_missionCas);

@@ -1,0 +1,589 @@
+Olis Airbase	atc-04	tower_player_delivery		Olis Tower. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part112 part047 @ part133	
+Olis Airbase	atc-04	tower_player_delivery	runway two niner	Olis Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway two niner, hold short. Contact Tower when ready for departure.	part112 part047 @ part033	
+Olis Airbase	atc-04	tower_player_delivery	runway one one	Olis Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway one one, hold short. Contact Tower when ready for departure.	part112 part047 @ part178	
+Olis Airbase	atc-04	radio_check		Falcon one-one, tower. Loud and clear.		1779e1f5a0f0115cd5cfa822bc15608bcc8728636cded6f7f3287c6bda3a354c
+Olis Airbase	atc-04	say_again		Falcon one-one, tower. Say again your last.		1a25075f8fc402af68d46967cc3c517d576114949c4d9763efdcc337bd4031ae
+Olis Airbase	atc-04	tower_unable		Falcon one-one, tower. Unable at this time.		654af7dd0cfde5016379fb082cd0dba0fae9ef56a90612c45741ff36e3225aa6
+Olis Airbase	atc-04	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		2656ad78fa45027c10d30551ffe9e343973ca438fb5b1e5db44f97ac2c53bbd4
+Olis Airbase	atc-04	tower_proc_continue		Falcon one-one, continue approach. Stand by for landing clearance.		79f88467e9a013d4c1dea412fc7689ebcbb5ca2009ce7abde6e60e24a48a153b
+Olis Airbase	atc-04	tower_proc_hold_position		Falcon one-one, hold position. Stand by for departure.		59a0b216663d3b2c081a90ec77c0cfee46450adf07ac6c2ed2133934be28e83d
+Olis Airbase	atc-04	tower_proc_vacate		Falcon one-one, vacate the runway when able.		a4dc05dc3bcbca5b540e037d4125b497b0bb82632a6ca917d207303d48deebd8
+Olis Airbase	atc-04	tower_proc_handoff		Falcon one-one, contact Overwatch on Command.		cd5abf2f7a9e7bd635e9a97b262e4d5bf1f64d52eaf521316b5a4a692024c1d6
+Olis Airbase	atc-04	tower_proc_goaround		Falcon one-one, go around. I say again, go around.		52319a77b3d0f366b4a55ada60b0d6c9bd0a3faaef602b0cd4c0eb82609c1f4b
+Olis Airbase	atc-04	tower_proc_vacated		Falcon one-one, Olis Tower. Roger, runway vacated.	@ part112 part021	
+Olis Airbase	atc-04	tower_proc_inbound		Falcon one-one, Olis Tower. Continue inbound. Report field in sight.	@ part112 part057	
+Olis Airbase	atc-04	tower_proc_hold	runway two niner	Falcon one-one, hold short of runway two niner.		6563b857b7d73fb6e1e3181722ca945531c44512cf22991af9e77dc4dcd1f78e
+Olis Airbase	atc-04	tower_proc_takeoff	runway two niner	Falcon one-one, runway two niner, cleared for takeoff.		918290cc3553faa8eb9ffad27816a0b7547d79f4ca34b3fdf43381a5a3b91b21
+Olis Airbase	atc-04	tower_proc_land	runway two niner	Falcon one-one, runway two niner, cleared to land.		ed6813ecebf18e47b3ea7dc914c87b2606d7e4bfc3fe235df661c3a04289b576
+Olis Airbase	atc-04	tower_queue_lineup	runway two niner	Falcon one-one, runway two niner, line up and wait.		6d5b3b3d8d838a11ddd1fa4097cc734fefbaaeb66f7b3c0c3bf64175dfdfce58
+Olis Airbase	atc-04	tower_proc_hold	runway one one	Falcon one-one, hold short of runway one one.		dae7685caaa3cd2902a27fb832ba5d0089ae0c7dab48a86db2704eb73bbc41db
+Olis Airbase	atc-04	tower_proc_takeoff	runway one one	Falcon one-one, runway one one, cleared for takeoff.		13cd646ac9877aa30e2413e3b91df84139eb2252e95349bc5cd290eaa807f8c0
+Olis Airbase	atc-04	tower_proc_land	runway one one	Falcon one-one, runway one one, cleared to land.		0740d01f89c0c9639c78f6e146c91e74801f2e0df317036cd7ca1712e8f06cfc
+Olis Airbase	atc-04	tower_queue_lineup	runway one one	Falcon one-one, runway one one, line up and wait.		d677e8dbc6a9c171f0aa45b4cd53094640c282c6f13abbe91a5aae93a3507a69
+APPROACH|Olis Airbase	atc-04	approach_inbound		Falcon one-one, Olis Approach. Continue inbound. Report field in sight.	@ part196	
+Olis Airbase	atc-04	approach_tower_handoff		Falcon one-one, contact Olis Tower. Report field in sight.	@ part043	
+Larix Airbase	atc-03	tower_player_delivery		Larix Tower. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part131 part099 @ part208	
+Larix Airbase	atc-03	tower_player_delivery	runway one eight	Larix Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway one eight, hold short. Contact Tower when ready for departure.	part131 part099 @ part059	
+Larix Airbase	atc-03	tower_player_delivery	runway three six	Larix Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway three six, hold short. Contact Tower when ready for departure.	part131 part099 @ part189	
+Larix Airbase	atc-03	radio_check		Falcon one-one, tower. Loud and clear.		476b332f6f5b03018c7fe403fe3bf68b7c986e03cc28f6cbe9b9ca603f4a9e24
+Larix Airbase	atc-03	say_again		Falcon one-one, tower. Say again your last.		511f083732229077d39827b5a4652b8fd4aa45d9cd3773448e7a1235821958ab
+Larix Airbase	atc-03	tower_unable		Falcon one-one, tower. Unable at this time.		3dab15080eed1d10f9d7c2b6b40420c9bf33a794c4609df945e2c492313ea312
+Larix Airbase	atc-03	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		9930be145fa4a0375c0138c9bc76ec303e82dd81afdd96107654fef4ce1f3e87
+Larix Airbase	atc-03	tower_proc_continue		Falcon one-one, continue approach. Stand by for landing clearance.		65f4ca2cada75193028b69148ab4bba0ff36ab387ce497eb15838d634e8972bc
+Larix Airbase	atc-03	tower_proc_hold_position		Falcon one-one, hold position. Stand by for departure.		3baa21913c6767800f5fdcad1a42614ae354c9e909e9efdf8b9056100161c608
+Larix Airbase	atc-03	tower_proc_vacate		Falcon one-one, vacate the runway when able.		d7e5192bdc4d872bdee621bc48ff4ce6b1e7dcdcd4a1b12c2d7b7ec9199267c9
+Larix Airbase	atc-03	tower_proc_handoff		Falcon one-one, contact Overwatch on Command.		6b8cf0de4f9e2c4920bf06a86b88ba0006637c1fa23efce91828307ecf601af1
+Larix Airbase	atc-03	tower_proc_goaround		Falcon one-one, go around. I say again, go around.		68ff0f1980fb53834762f530d32f74f3a02ece5a9dad07e6b26ddf1767a3e942
+Larix Airbase	atc-03	tower_proc_vacated		Falcon one-one, Larix Tower. Roger, runway vacated.	@ part131 part171	
+Larix Airbase	atc-03	tower_proc_inbound		Falcon one-one, Larix Tower. Continue inbound. Report field in sight.	@ part131 part094	
+Larix Airbase	atc-03	tower_proc_hold	runway one eight	Falcon one-one, hold short of runway one eight.		3a9fc8db2eb40fdab58c0c369bfbe31c42ae2b13e533a03a94a6d12e0d280ab4
+Larix Airbase	atc-03	tower_proc_takeoff	runway one eight	Falcon one-one, runway one eight, cleared for takeoff.		7734810f897a73bc5cd717da6835b4bcda9ee772b250af7cc6a6c2b103d2d432
+Larix Airbase	atc-03	tower_proc_land	runway one eight	Falcon one-one, runway one eight, cleared to land.		be44d889bcb10f9d81fd4931be50f946f838e4eaa82252f296846d3c0ef70a76
+Larix Airbase	atc-03	tower_queue_lineup	runway one eight	Falcon one-one, runway one eight, line up and wait.		4fbed663c54a7583a4c17d3198668d86376bf333a3011429acafdacfe5329a6b
+Larix Airbase	atc-03	tower_proc_hold	runway three six	Falcon one-one, hold short of runway three six.		13c4dd6925eef03e065b2e6c51c353ac6bc545f6e819f4e94ea1dd5c01677770
+Larix Airbase	atc-03	tower_proc_takeoff	runway three six	Falcon one-one, runway three six, cleared for takeoff.		7e1fcbfefbc17437b0bf7c7b889d8695b1464418df706f1d97f29a8e666e708b
+Larix Airbase	atc-03	tower_proc_land	runway three six	Falcon one-one, runway three six, cleared to land.		b2827223c0a6c9bcc2f5900258cb39ca37b55e971c3fcc1c8f76ef9041e77f1c
+Larix Airbase	atc-03	tower_queue_lineup	runway three six	Falcon one-one, runway three six, line up and wait.		1da782857cbb9bd158ce1c57ed73483341a7cf4e8fde5d1b09249b94cf75392b
+APPROACH|Larix Airbase	atc-03	approach_inbound		Falcon one-one, Larix Approach. Continue inbound. Report field in sight.	@ part063	
+Larix Airbase	atc-03	approach_tower_handoff		Falcon one-one, contact Larix Tower. Report field in sight.	@ part100	
+Bayer Airbase	atc-02	tower_player_delivery		Bayer Tower. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part150 part212 @ part049	
+Bayer Airbase	atc-02	tower_player_delivery	runway two zero	Bayer Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway two zero, hold short. Contact Tower when ready for departure.	part150 part212 @ part064	
+Bayer Airbase	atc-02	tower_player_delivery	runway zero two	Bayer Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway zero two, hold short. Contact Tower when ready for departure.	part150 part212 @ part023	
+Bayer Airbase	atc-02	radio_check		Falcon one-one, tower. Loud and clear.		9f995faa42aedcd9a9e834292e6abd9172ab6a21fe8700b09eb34290f49df8bf
+Bayer Airbase	atc-02	say_again		Falcon one-one, tower. Say again your last.		85f49d6852dfc0624b678e198fcf08b904efe5122563e36ec7aa48f92af5e7ab
+Bayer Airbase	atc-02	tower_unable		Falcon one-one, tower. Unable at this time.		2b534c894c72dc23333c805336b366d90f499f2539ec858cba66a01842bb18f5
+Bayer Airbase	atc-02	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		875c96fcf9813314aa36e4d4db52a164c794db2ec832e4d76e6266ec3298f324
+Bayer Airbase	atc-02	tower_proc_continue		Falcon one-one, continue approach. Stand by for landing clearance.		a65bbd2b3639f56e20cba0ee1d24c2e8b16b7757f6b8b6223c681fef2b38f38a
+Bayer Airbase	atc-02	tower_proc_hold_position		Falcon one-one, hold position. Stand by for departure.		f3f4abf9d1e05d04e88ec6184536ad8950a62f2bc04a2c285a29fd6c2970e4fa
+Bayer Airbase	atc-02	tower_proc_vacate		Falcon one-one, vacate the runway when able.		1354c399b3f072c987e6d781a38390516b6e193d48cb9d4a1951353da8960060
+Bayer Airbase	atc-02	tower_proc_handoff		Falcon one-one, contact Overwatch on Command.		af514482baec7ddd16b2c623200b2e1c0b4729f7c294e86a9a413d19d4caf3e8
+Bayer Airbase	atc-02	tower_proc_goaround		Falcon one-one, go around. I say again, go around.		97760851b2749eb6b703089e175ecfda3f747b3316dff00d3fa3da64ada15f52
+Bayer Airbase	atc-02	tower_proc_vacated		Falcon one-one, Bayer Tower. Roger, runway vacated.	@ part150 part076	
+Bayer Airbase	atc-02	tower_proc_inbound		Falcon one-one, Bayer Tower. Continue inbound. Report field in sight.	@ part150 part165	
+Bayer Airbase	atc-02	tower_proc_hold	runway two zero	Falcon one-one, hold short of runway two zero.	@ part201	
+Bayer Airbase	atc-02	tower_proc_takeoff	runway two zero	Falcon one-one, runway two zero, cleared for takeoff.	@ part101	
+Bayer Airbase	atc-02	tower_proc_land	runway two zero	Falcon one-one, runway two zero, cleared to land.	@ part010	
+Bayer Airbase	atc-02	tower_queue_lineup	runway two zero	Falcon one-one, runway two zero, line up and wait.	@ part027	
+Bayer Airbase	atc-02	tower_proc_hold	runway zero two	Falcon one-one, hold short of runway zero two.	@ part146	
+Bayer Airbase	atc-02	tower_proc_takeoff	runway zero two	Falcon one-one, runway zero two, cleared for takeoff.	@ part122	
+Bayer Airbase	atc-02	tower_proc_land	runway zero two	Falcon one-one, runway zero two, cleared to land.	@ part127	
+Bayer Airbase	atc-02	tower_queue_lineup	runway zero two	Falcon one-one, runway zero two, line up and wait.	@ part160	
+APPROACH|Bayer Airbase	atc-02	approach_inbound		Falcon one-one, Bayer Approach. Continue inbound. Report field in sight.	@ part132	
+Bayer Airbase	atc-02	approach_tower_handoff		Falcon one-one, contact Bayer Tower. Report field in sight.	@ part046	
+Badlands Airbase	atc-05	tower_player_delivery		Badlands Tower. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part117 part056 @ part030	
+Badlands Airbase	atc-05	tower_player_delivery	runway three zero	Badlands Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway three zero, hold short. Contact Tower when ready for departure.	part117 part056 @ part024	
+Badlands Airbase	atc-05	tower_player_delivery	runway one two	Badlands Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway one two, hold short. Contact Tower when ready for departure.	part117 part056 @ part001	
+Badlands Airbase	atc-05	radio_check		Falcon one-one, tower. Loud and clear.		7530838b5f494a0494628cec874a06de9f3d9eb90195d8772d8defad2e11c5e5
+Badlands Airbase	atc-05	say_again		Falcon one-one, tower. Say again your last.		ed7771b2ef059d3d0ae5ed3cd4d65ecb3c23061c73f29be6cabd65dddd583b79
+Badlands Airbase	atc-05	tower_unable		Falcon one-one, tower. Unable at this time.		49628dfd7893a19a1fad170478b4ecad2520c78f4c49fc9c80f411ca4732b37e
+Badlands Airbase	atc-05	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		8599d714159d82b40a55c355f7d33dcdf976677086eefe1320dd655a0fe226c1
+Badlands Airbase	atc-05	tower_proc_continue		Falcon one-one, continue approach. Stand by for landing clearance.		4dc253ac61d059ffba5ecbab5be6c6bf142e491a6b69def098e268c75e34eca2
+Badlands Airbase	atc-05	tower_proc_hold_position		Falcon one-one, hold position. Stand by for departure.		467a20fc0a93392bafb6281aceeee364341c6ec1e31857c185c0bc84663e91e1
+Badlands Airbase	atc-05	tower_proc_vacate		Falcon one-one, vacate the runway when able.		6b465260639b1cf7e3a3d3a0dd4974e936ce88bb905b08906ca51511c56530a9
+Badlands Airbase	atc-05	tower_proc_handoff		Falcon one-one, contact Overwatch on Command.		a489217144df59145674d3d4a3af6e6fca8dd452d2f71c72162362c90a40e30e
+Badlands Airbase	atc-05	tower_proc_goaround		Falcon one-one, go around. I say again, go around.		d486478510089b382f81448cc5cd04499cb3a397c53cb5b2843bb78116c3e019
+Badlands Airbase	atc-05	tower_proc_vacated		Falcon one-one, Badlands Tower. Roger, runway vacated.	@ part117 part039	
+Badlands Airbase	atc-05	tower_proc_inbound		Falcon one-one, Badlands Tower. Continue inbound. Report field in sight.	@ part117 part216	
+Badlands Airbase	atc-05	tower_proc_hold	runway three zero	Falcon one-one, hold short of runway three zero.		322532d0fb4b1bc9d128c578186e1fdafbd8556952bb87f57e16e76103d8f369
+Badlands Airbase	atc-05	tower_proc_takeoff	runway three zero	Falcon one-one, runway three zero, cleared for takeoff.		27a086f219b77a5f4a5dcbd4c8da3229d9d0359c9a72a2ea4b2f1011da456528
+Badlands Airbase	atc-05	tower_proc_land	runway three zero	Falcon one-one, runway three zero, cleared to land.		177d3a03bba8280ee7ba3464b03c9a969a854a83a4900c1c1a00b62386029556
+Badlands Airbase	atc-05	tower_queue_lineup	runway three zero	Falcon one-one, runway three zero, line up and wait.		9dea0ba725bf8b1882c6d7f08232ead91926a316dbb474dcb2623e5d315102b9
+Badlands Airbase	atc-05	tower_proc_hold	runway one two	Falcon one-one, hold short of runway one two.		309d32587f4ebbab3c5bbf3b5e3baab191f1fa1c3eb6a1534d110705b124eb63
+Badlands Airbase	atc-05	tower_proc_takeoff	runway one two	Falcon one-one, runway one two, cleared for takeoff.		e41863be12bd58080fe0cc798c1bdaad7295a1aed16823f504180c15431bcbb4
+Badlands Airbase	atc-05	tower_proc_land	runway one two	Falcon one-one, runway one two, cleared to land.		63b7b9aa1bc2c0dadb8a32aab0422a90e3d03c5679e0bbecc512954695597fc4
+Badlands Airbase	atc-05	tower_queue_lineup	runway one two	Falcon one-one, runway one two, line up and wait.		fe5c141de9e36726e3e8fc0d58e99e44b8529b928730329086963200037d673b
+APPROACH|Badlands Airbase	atc-05	approach_inbound		Falcon one-one, Badlands Approach. Continue inbound. Report field in sight.	@ part061	
+Badlands Airbase	atc-05	approach_tower_handoff		Falcon one-one, contact Badlands Tower. Report field in sight.	@ part002	
+Kuria Airbase	atc-03	tower_player_delivery		Kuria Tower. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part034 part099 @ part208	
+Kuria Airbase	atc-03	tower_player_delivery	runway two seven	Kuria Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway two seven, hold short. Contact Tower when ready for departure.	part034 part099 @ part120	
+Kuria Airbase	atc-03	tower_player_delivery	runway zero niner	Kuria Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway zero niner, hold short. Contact Tower when ready for departure.	part034 part099 @ part006	
+Kuria Airbase	atc-03	radio_check		Falcon one-one, tower. Loud and clear.		476b332f6f5b03018c7fe403fe3bf68b7c986e03cc28f6cbe9b9ca603f4a9e24
+Kuria Airbase	atc-03	say_again		Falcon one-one, tower. Say again your last.		511f083732229077d39827b5a4652b8fd4aa45d9cd3773448e7a1235821958ab
+Kuria Airbase	atc-03	tower_unable		Falcon one-one, tower. Unable at this time.		3dab15080eed1d10f9d7c2b6b40420c9bf33a794c4609df945e2c492313ea312
+Kuria Airbase	atc-03	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		9930be145fa4a0375c0138c9bc76ec303e82dd81afdd96107654fef4ce1f3e87
+Kuria Airbase	atc-03	tower_proc_continue		Falcon one-one, continue approach. Stand by for landing clearance.		65f4ca2cada75193028b69148ab4bba0ff36ab387ce497eb15838d634e8972bc
+Kuria Airbase	atc-03	tower_proc_hold_position		Falcon one-one, hold position. Stand by for departure.		3baa21913c6767800f5fdcad1a42614ae354c9e909e9efdf8b9056100161c608
+Kuria Airbase	atc-03	tower_proc_vacate		Falcon one-one, vacate the runway when able.		d7e5192bdc4d872bdee621bc48ff4ce6b1e7dcdcd4a1b12c2d7b7ec9199267c9
+Kuria Airbase	atc-03	tower_proc_handoff		Falcon one-one, contact Overwatch on Command.		6b8cf0de4f9e2c4920bf06a86b88ba0006637c1fa23efce91828307ecf601af1
+Kuria Airbase	atc-03	tower_proc_goaround		Falcon one-one, go around. I say again, go around.		68ff0f1980fb53834762f530d32f74f3a02ece5a9dad07e6b26ddf1767a3e942
+Kuria Airbase	atc-03	tower_proc_vacated		Falcon one-one, Kuria Tower. Roger, runway vacated.	@ part034 part171	
+Kuria Airbase	atc-03	tower_proc_inbound		Falcon one-one, Kuria Tower. Continue inbound. Report field in sight.	@ part034 part094	
+Kuria Airbase	atc-03	tower_proc_hold	runway two seven	Falcon one-one, hold short of runway two seven.	@ part205	
+Kuria Airbase	atc-03	tower_proc_takeoff	runway two seven	Falcon one-one, runway two seven, cleared for takeoff.	@ part204	
+Kuria Airbase	atc-03	tower_proc_land	runway two seven	Falcon one-one, runway two seven, cleared to land.	@ part217	
+Kuria Airbase	atc-03	tower_queue_lineup	runway two seven	Falcon one-one, runway two seven, line up and wait.	@ part200	
+Kuria Airbase	atc-03	tower_proc_hold	runway zero niner	Falcon one-one, hold short of runway zero niner.	@ part124	
+Kuria Airbase	atc-03	tower_proc_takeoff	runway zero niner	Falcon one-one, runway zero niner, cleared for takeoff.	@ part044	
+Kuria Airbase	atc-03	tower_proc_land	runway zero niner	Falcon one-one, runway zero niner, cleared to land.	@ part071	
+Kuria Airbase	atc-03	tower_queue_lineup	runway zero niner	Falcon one-one, runway zero niner, line up and wait.	@ part013	
+APPROACH|Kuria Airbase	atc-03	approach_inbound		Falcon one-one, Kuria Approach. Continue inbound. Report field in sight.	@ part148	
+Kuria Airbase	atc-03	approach_tower_handoff		Falcon one-one, contact Kuria Tower. Report field in sight.	@ part019	
+Baftan Airbase	atc-06	tower_player_delivery		Baftan Tower. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part015 part038 @ part072	
+Baftan Airbase	atc-06	tower_player_delivery	runway three two	Baftan Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway three two, hold short. Contact Tower when ready for departure.	part015 part038 @ part173	
+Baftan Airbase	atc-06	tower_player_delivery	runway one four	Baftan Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway one four, hold short. Contact Tower when ready for departure.	part015 part038 @ part107	
+Baftan Airbase	atc-06	radio_check		Falcon one-one, tower. Loud and clear.		0660d90593d4e16db9b1933c1f377cbdfdb71b482edf0cb7496807ca33052af3
+Baftan Airbase	atc-06	say_again		Falcon one-one, tower. Say again your last.		943b4bde81da0f5e5578d6ab9e666eca0540fc6041ced972da41b1f54b92d457
+Baftan Airbase	atc-06	tower_unable		Falcon one-one, tower. Unable at this time.		497df630f8a60fe5b1678aba6fe273034a3b1292be4086ae223586db151e9175
+Baftan Airbase	atc-06	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		ad471a7d5079d49810c9bce77229825aca37a828c3bbc4401667ba5717953b6e
+Baftan Airbase	atc-06	tower_proc_continue		Falcon one-one, continue approach. Stand by for landing clearance.		7b58653b493ae88347d92de49ec6eb91ae955b1ffe919e1bf0aa1539db1f8513
+Baftan Airbase	atc-06	tower_proc_hold_position		Falcon one-one, hold position. Stand by for departure.		ea9f032afbfe7a9a5a21d46946b1bad64844fa47133b786b4f7d23688d89a787
+Baftan Airbase	atc-06	tower_proc_vacate		Falcon one-one, vacate the runway when able.		e4f42bbf8dd6fd3f403ab2541938fffd0cb4f78da481db6ba04a56332b16dde3
+Baftan Airbase	atc-06	tower_proc_handoff		Falcon one-one, contact Overwatch on Command.		a59bfb493f18013f90c9b8a7a5fa30a0a23a7ceab21845adae735f0eeb451205
+Baftan Airbase	atc-06	tower_proc_goaround		Falcon one-one, go around. I say again, go around.		cca06ac4e233ceb6b174d420dffa9623aa7ad9ecccc67c716e8a221fa26b4f8e
+Baftan Airbase	atc-06	tower_proc_vacated		Falcon one-one, Baftan Tower. Roger, runway vacated.	@ part015 part198	
+Baftan Airbase	atc-06	tower_proc_inbound		Falcon one-one, Baftan Tower. Continue inbound. Report field in sight.	@ part015 part065	
+Baftan Airbase	atc-06	tower_proc_hold	runway three two	Falcon one-one, hold short of runway three two.		cc202516fb1b05e4f2fe033e5b1e487e8b9bbd00b73c8a8dc971e35f1613f430
+Baftan Airbase	atc-06	tower_proc_takeoff	runway three two	Falcon one-one, runway three two, cleared for takeoff.		2b70cf69411876071fc849efd5118df145d5873a894ebfa41aed45f07e119d9e
+Baftan Airbase	atc-06	tower_proc_land	runway three two	Falcon one-one, runway three two, cleared to land.		c45088cd485a40b5532817ee8201ee1fe970d66d2df37e02585ab1c5851414a2
+Baftan Airbase	atc-06	tower_queue_lineup	runway three two	Falcon one-one, runway three two, line up and wait.		4310d2d97472aa3515b870b58b595a689fea40d1595d7716b1d43fedadee7f06
+Baftan Airbase	atc-06	tower_proc_hold	runway one four	Falcon one-one, hold short of runway one four.		0a83cd66bb629af57acfdf2f977e1db870a64cdfe07504cc7b12f3d4b73574f4
+Baftan Airbase	atc-06	tower_proc_takeoff	runway one four	Falcon one-one, runway one four, cleared for takeoff.		b28051fd8138415ebe715bd976b351544e7c7ad69309b684b0cb4ae1ba32507d
+Baftan Airbase	atc-06	tower_proc_land	runway one four	Falcon one-one, runway one four, cleared to land.		0452ec429a05bcce2832def1e1d0b214ba89ff4bf2566807b26de2afa0ed2d70
+Baftan Airbase	atc-06	tower_queue_lineup	runway one four	Falcon one-one, runway one four, line up and wait.		75f302c91cb395a1ac45026b7ad9b1931d2093fe735ea4940eb40439a07221be
+APPROACH|Baftan Airbase	atc-06	approach_inbound		Falcon one-one, Baftan Approach. Continue inbound. Report field in sight.	@ part159	
+Baftan Airbase	atc-06	approach_tower_handoff		Falcon one-one, contact Baftan Tower. Report field in sight.	@ part215	
+Borealis International Airport	atc-05	tower_player_delivery		Borealis Tower. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part113 part056 @ part030	
+Borealis International Airport	atc-05	tower_player_delivery	runway two three left	Borealis Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway two three left, hold short. Contact Tower when ready for departure.	part113 part056 @ part086	
+Borealis International Airport	atc-05	tower_player_delivery	runway zero five right	Borealis Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway zero five right, hold short. Contact Tower when ready for departure.	part113 part056 @ part141	
+Borealis International Airport	atc-05	tower_player_delivery	runway two three right	Borealis Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway two three right, hold short. Contact Tower when ready for departure.	part113 part056 @ part004	
+Borealis International Airport	atc-05	tower_player_delivery	runway zero five left	Borealis Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway zero five left, hold short. Contact Tower when ready for departure.	part113 part056 @ part136	
+Borealis International Airport	atc-05	radio_check		Falcon one-one, tower. Loud and clear.		7530838b5f494a0494628cec874a06de9f3d9eb90195d8772d8defad2e11c5e5
+Borealis International Airport	atc-05	say_again		Falcon one-one, tower. Say again your last.		ed7771b2ef059d3d0ae5ed3cd4d65ecb3c23061c73f29be6cabd65dddd583b79
+Borealis International Airport	atc-05	tower_unable		Falcon one-one, tower. Unable at this time.		49628dfd7893a19a1fad170478b4ecad2520c78f4c49fc9c80f411ca4732b37e
+Borealis International Airport	atc-05	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		8599d714159d82b40a55c355f7d33dcdf976677086eefe1320dd655a0fe226c1
+Borealis International Airport	atc-05	tower_proc_continue		Falcon one-one, continue approach. Stand by for landing clearance.		4dc253ac61d059ffba5ecbab5be6c6bf142e491a6b69def098e268c75e34eca2
+Borealis International Airport	atc-05	tower_proc_hold_position		Falcon one-one, hold position. Stand by for departure.		467a20fc0a93392bafb6281aceeee364341c6ec1e31857c185c0bc84663e91e1
+Borealis International Airport	atc-05	tower_proc_vacate		Falcon one-one, vacate the runway when able.		6b465260639b1cf7e3a3d3a0dd4974e936ce88bb905b08906ca51511c56530a9
+Borealis International Airport	atc-05	tower_proc_handoff		Falcon one-one, contact Overwatch on Command.		a489217144df59145674d3d4a3af6e6fca8dd452d2f71c72162362c90a40e30e
+Borealis International Airport	atc-05	tower_proc_goaround		Falcon one-one, go around. I say again, go around.		d486478510089b382f81448cc5cd04499cb3a397c53cb5b2843bb78116c3e019
+Borealis International Airport	atc-05	tower_proc_vacated		Falcon one-one, Borealis Tower. Roger, runway vacated.	@ part113 part039	
+Borealis International Airport	atc-05	tower_proc_inbound		Falcon one-one, Borealis Tower. Continue inbound. Report field in sight.	@ part113 part216	
+Borealis International Airport	atc-05	tower_proc_hold	runway two three left	Falcon one-one, hold short of runway two three left.	@ part087	
+Borealis International Airport	atc-05	tower_proc_takeoff	runway two three left	Falcon one-one, runway two three left, cleared for takeoff.	@ part031	
+Borealis International Airport	atc-05	tower_proc_land	runway two three left	Falcon one-one, runway two three left, cleared to land.	@ part018	
+Borealis International Airport	atc-05	tower_queue_lineup	runway two three left	Falcon one-one, runway two three left, line up and wait.	@ part183	
+Borealis International Airport	atc-05	tower_proc_hold	runway zero five right	Falcon one-one, hold short of runway zero five right.	@ part145	
+Borealis International Airport	atc-05	tower_proc_takeoff	runway zero five right	Falcon one-one, runway zero five right, cleared for takeoff.	@ part188	
+Borealis International Airport	atc-05	tower_proc_land	runway zero five right	Falcon one-one, runway zero five right, cleared to land.	@ part028	
+Borealis International Airport	atc-05	tower_queue_lineup	runway zero five right	Falcon one-one, runway zero five right, line up and wait.	@ part199	
+Borealis International Airport	atc-05	tower_proc_hold	runway two three right	Falcon one-one, hold short of runway two three right.	@ part055	
+Borealis International Airport	atc-05	tower_proc_takeoff	runway two three right	Falcon one-one, runway two three right, cleared for takeoff.	@ part176	
+Borealis International Airport	atc-05	tower_proc_land	runway two three right	Falcon one-one, runway two three right, cleared to land.	@ part009	
+Borealis International Airport	atc-05	tower_queue_lineup	runway two three right	Falcon one-one, runway two three right, line up and wait.	@ part142	
+Borealis International Airport	atc-05	tower_proc_hold	runway zero five left	Falcon one-one, hold short of runway zero five left.	@ part164	
+Borealis International Airport	atc-05	tower_proc_takeoff	runway zero five left	Falcon one-one, runway zero five left, cleared for takeoff.	@ part080	
+Borealis International Airport	atc-05	tower_proc_land	runway zero five left	Falcon one-one, runway zero five left, cleared to land.	@ part180	
+Borealis International Airport	atc-05	tower_queue_lineup	runway zero five left	Falcon one-one, runway zero five left, line up and wait.	@ part051	
+APPROACH|Borealis International Airport	atc-05	approach_inbound		Falcon one-one, Borealis Approach. Continue inbound. Report field in sight.	@ part098	
+Borealis International Airport	atc-05	approach_tower_handoff		Falcon one-one, contact Borealis Tower. Report field in sight.	@ part185	
+Pathara Airport	atc-01	tower_player_delivery		Pathara Tower. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part186 part210 @ part109	
+Pathara Airport	atc-01	tower_player_delivery	runway three four	Pathara Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway three four, hold short. Contact Tower when ready for departure.	part186 part210 @ part032	
+Pathara Airport	atc-01	tower_player_delivery	runway one six	Pathara Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway one six, hold short. Contact Tower when ready for departure.	part186 part210 @ part091	
+Pathara Airport	atc-01	tower_player_delivery	runway three three	Pathara Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway three three, hold short. Contact Tower when ready for departure.	part186 part210 @ part138	
+Pathara Airport	atc-01	tower_player_delivery	runway one five	Pathara Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway one five, hold short. Contact Tower when ready for departure.	part186 part210 @ part016	
+Pathara Airport	atc-01	radio_check		Falcon one-one, tower. Loud and clear.		7155ff612e95b0166b5a701c6ddf95296fa6880ef00c5f4e192062487db56073
+Pathara Airport	atc-01	say_again		Falcon one-one, tower. Say again your last.		12507257bcc83b57c44c0a79a36ced094d1c0e6ab2c42122b5e56f1cb373542f
+Pathara Airport	atc-01	tower_unable		Falcon one-one, tower. Unable at this time.		e88d2eecfb0c791c267134d2f73c0bdc87c2de78e68d70f14a41cce00dfcda8a
+Pathara Airport	atc-01	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		9fb23f0336c2cc2250927c713e183694539498209899e138e76f7ce6e872f2a0
+Pathara Airport	atc-01	tower_proc_continue		Falcon one-one, continue approach. Stand by for landing clearance.		0dddf7c9a68b26da1a182cf6eb34d9224028e60f1985c68eb6f406cda8be8296
+Pathara Airport	atc-01	tower_proc_hold_position		Falcon one-one, hold position. Stand by for departure.		cc372899b06cb14a9f8590f2d3ebb6eff730aca1b8c3d309db4d01037e2209dd
+Pathara Airport	atc-01	tower_proc_vacate		Falcon one-one, vacate the runway when able.		d14b2e3b4523422f927f3f586adc8d64a07978e84ba1bcff45e59fe61764ae2c
+Pathara Airport	atc-01	tower_proc_handoff		Falcon one-one, contact Overwatch on Command.		53f3721f998fa629ff34eb0a987aa134e4cace072f8830787ef25ea42f111406
+Pathara Airport	atc-01	tower_proc_goaround		Falcon one-one, go around. I say again, go around.		84a4c10d1b249f293d3de2c3ad55fc3712396994a189c754338b2ae6e0fc7fed
+Pathara Airport	atc-01	tower_proc_vacated		Falcon one-one, Pathara Tower. Roger, runway vacated.	@ part186 part073	
+Pathara Airport	atc-01	tower_proc_inbound		Falcon one-one, Pathara Tower. Continue inbound. Report field in sight.	@ part186 part035	
+Pathara Airport	atc-01	tower_proc_hold	runway three four	Falcon one-one, hold short of runway three four.		b60ba1feca8835d5660bc24a865fb2e2fe7af2bf144763ecb39398dd8b553599
+Pathara Airport	atc-01	tower_proc_takeoff	runway three four	Falcon one-one, runway three four, cleared for takeoff.		b26c17d9f8ca8cbccb205568540e97ee06521df14c93c702ce02db67f85fd2bd
+Pathara Airport	atc-01	tower_proc_land	runway three four	Falcon one-one, runway three four, cleared to land.		907e8268037231c5f6d82d5f06d49eb415e7172251b24c4e7b5a973b3a59ee38
+Pathara Airport	atc-01	tower_queue_lineup	runway three four	Falcon one-one, runway three four, line up and wait.		a1d00ea4731ab7f31f5a454c0d551963cefa299fd3776e5cff4a432d14dc4cdf
+Pathara Airport	atc-01	tower_proc_hold	runway one six	Falcon one-one, hold short of runway one six.		f2673f0950648480027c271f64dc543b5a6e50cec4b6b5f3e8216dae7b5de7c1
+Pathara Airport	atc-01	tower_proc_takeoff	runway one six	Falcon one-one, runway one six, cleared for takeoff.		d156634eac520be0900593232ffb4a33a5880e5c998ec2ba3261a1f16cca3dff
+Pathara Airport	atc-01	tower_proc_land	runway one six	Falcon one-one, runway one six, cleared to land.		ed407491c11c47dd0d110d4762021546024b637e7f1f41123482b85ea65ce81e
+Pathara Airport	atc-01	tower_queue_lineup	runway one six	Falcon one-one, runway one six, line up and wait.		cbef4fdfebb0eae863884cb5c1696b13988bc7ff6cfcb06d26dba9b9689beea2
+Pathara Airport	atc-01	tower_proc_hold	runway three three	Falcon one-one, hold short of runway three three.	@ part191	
+Pathara Airport	atc-01	tower_proc_takeoff	runway three three	Falcon one-one, runway three three, cleared for takeoff.	@ part097	
+Pathara Airport	atc-01	tower_proc_land	runway three three	Falcon one-one, runway three three, cleared to land.	@ part219	
+Pathara Airport	atc-01	tower_queue_lineup	runway three three	Falcon one-one, runway three three, line up and wait.	@ part147	
+Pathara Airport	atc-01	tower_proc_hold	runway one five	Falcon one-one, hold short of runway one five.	@ part119	
+Pathara Airport	atc-01	tower_proc_takeoff	runway one five	Falcon one-one, runway one five, cleared for takeoff.	@ part008	
+Pathara Airport	atc-01	tower_proc_land	runway one five	Falcon one-one, runway one five, cleared to land.	@ part068	
+Pathara Airport	atc-01	tower_queue_lineup	runway one five	Falcon one-one, runway one five, line up and wait.	@ part108	
+APPROACH|Pathara Airport	atc-01	approach_inbound		Falcon one-one, Pathara Approach. Continue inbound. Report field in sight.	@ part040	
+Pathara Airport	atc-01	approach_tower_handoff		Falcon one-one, contact Pathara Tower. Report field in sight.	@ part118	
+Red Belt Airstrip	atc-01	tower_player_delivery		Red Belt Tower. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part213 part210 @ part109	
+Red Belt Airstrip	atc-01	tower_player_delivery	runway zero three	Red Belt Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway zero three, hold short. Contact Tower when ready for departure.	part213 part210 @ part123	
+Red Belt Airstrip	atc-01	tower_player_delivery	runway two one	Red Belt Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway two one, hold short. Contact Tower when ready for departure.	part213 part210 @ part172	
+Red Belt Airstrip	atc-01	radio_check		Falcon one-one, tower. Loud and clear.		7155ff612e95b0166b5a701c6ddf95296fa6880ef00c5f4e192062487db56073
+Red Belt Airstrip	atc-01	say_again		Falcon one-one, tower. Say again your last.		12507257bcc83b57c44c0a79a36ced094d1c0e6ab2c42122b5e56f1cb373542f
+Red Belt Airstrip	atc-01	tower_unable		Falcon one-one, tower. Unable at this time.		e88d2eecfb0c791c267134d2f73c0bdc87c2de78e68d70f14a41cce00dfcda8a
+Red Belt Airstrip	atc-01	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		9fb23f0336c2cc2250927c713e183694539498209899e138e76f7ce6e872f2a0
+Red Belt Airstrip	atc-01	tower_proc_continue		Falcon one-one, continue approach. Stand by for landing clearance.		0dddf7c9a68b26da1a182cf6eb34d9224028e60f1985c68eb6f406cda8be8296
+Red Belt Airstrip	atc-01	tower_proc_hold_position		Falcon one-one, hold position. Stand by for departure.		cc372899b06cb14a9f8590f2d3ebb6eff730aca1b8c3d309db4d01037e2209dd
+Red Belt Airstrip	atc-01	tower_proc_vacate		Falcon one-one, vacate the runway when able.		d14b2e3b4523422f927f3f586adc8d64a07978e84ba1bcff45e59fe61764ae2c
+Red Belt Airstrip	atc-01	tower_proc_handoff		Falcon one-one, contact Overwatch on Command.		53f3721f998fa629ff34eb0a987aa134e4cace072f8830787ef25ea42f111406
+Red Belt Airstrip	atc-01	tower_proc_goaround		Falcon one-one, go around. I say again, go around.		84a4c10d1b249f293d3de2c3ad55fc3712396994a189c754338b2ae6e0fc7fed
+Red Belt Airstrip	atc-01	tower_proc_vacated		Falcon one-one, Red Belt Tower. Roger, runway vacated.	@ part213 part073	
+Red Belt Airstrip	atc-01	tower_proc_inbound		Falcon one-one, Red Belt Tower. Continue inbound. Report field in sight.	@ part213 part035	
+Red Belt Airstrip	atc-01	tower_proc_hold	runway zero three	Falcon one-one, hold short of runway zero three.	@ part075	
+Red Belt Airstrip	atc-01	tower_proc_takeoff	runway zero three	Falcon one-one, runway zero three, cleared for takeoff.	@ part143	
+Red Belt Airstrip	atc-01	tower_proc_land	runway zero three	Falcon one-one, runway zero three, cleared to land.	@ part179	
+Red Belt Airstrip	atc-01	tower_queue_lineup	runway zero three	Falcon one-one, runway zero three, line up and wait.	@ part192	
+Red Belt Airstrip	atc-01	tower_proc_hold	runway two one	Falcon one-one, hold short of runway two one.	@ part083	
+Red Belt Airstrip	atc-01	tower_proc_takeoff	runway two one	Falcon one-one, runway two one, cleared for takeoff.	@ part135	
+Red Belt Airstrip	atc-01	tower_proc_land	runway two one	Falcon one-one, runway two one, cleared to land.	@ part105	
+Red Belt Airstrip	atc-01	tower_queue_lineup	runway two one	Falcon one-one, runway two one, line up and wait.	@ part190	
+APPROACH|Red Belt Airstrip	atc-01	approach_inbound		Falcon one-one, Red Belt Approach. Continue inbound. Report field in sight.	@ part067	
+Red Belt Airstrip	atc-01	approach_tower_handoff		Falcon one-one, contact Red Belt Tower. Report field in sight.	@ part037	
+Karst Airbase	atc-02	tower_player_delivery		Karst Tower. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part158 part212 @ part049	
+Karst Airbase	atc-02	tower_player_delivery	runway two one	Karst Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway two one, hold short. Contact Tower when ready for departure.	part158 part212 @ part036	
+Karst Airbase	atc-02	tower_player_delivery	runway zero three	Karst Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway zero three, hold short. Contact Tower when ready for departure.	part158 part212 @ part052	
+Karst Airbase	atc-02	radio_check		Falcon one-one, tower. Loud and clear.		9f995faa42aedcd9a9e834292e6abd9172ab6a21fe8700b09eb34290f49df8bf
+Karst Airbase	atc-02	say_again		Falcon one-one, tower. Say again your last.		85f49d6852dfc0624b678e198fcf08b904efe5122563e36ec7aa48f92af5e7ab
+Karst Airbase	atc-02	tower_unable		Falcon one-one, tower. Unable at this time.		2b534c894c72dc23333c805336b366d90f499f2539ec858cba66a01842bb18f5
+Karst Airbase	atc-02	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		875c96fcf9813314aa36e4d4db52a164c794db2ec832e4d76e6266ec3298f324
+Karst Airbase	atc-02	tower_proc_continue		Falcon one-one, continue approach. Stand by for landing clearance.		a65bbd2b3639f56e20cba0ee1d24c2e8b16b7757f6b8b6223c681fef2b38f38a
+Karst Airbase	atc-02	tower_proc_hold_position		Falcon one-one, hold position. Stand by for departure.		f3f4abf9d1e05d04e88ec6184536ad8950a62f2bc04a2c285a29fd6c2970e4fa
+Karst Airbase	atc-02	tower_proc_vacate		Falcon one-one, vacate the runway when able.		1354c399b3f072c987e6d781a38390516b6e193d48cb9d4a1951353da8960060
+Karst Airbase	atc-02	tower_proc_handoff		Falcon one-one, contact Overwatch on Command.		af514482baec7ddd16b2c623200b2e1c0b4729f7c294e86a9a413d19d4caf3e8
+Karst Airbase	atc-02	tower_proc_goaround		Falcon one-one, go around. I say again, go around.		97760851b2749eb6b703089e175ecfda3f747b3316dff00d3fa3da64ada15f52
+Karst Airbase	atc-02	tower_proc_vacated		Falcon one-one, Karst Tower. Roger, runway vacated.	@ part158 part076	
+Karst Airbase	atc-02	tower_proc_inbound		Falcon one-one, Karst Tower. Continue inbound. Report field in sight.	@ part158 part165	
+Karst Airbase	atc-02	tower_proc_hold	runway two one	Falcon one-one, hold short of runway two one.	@ part106	
+Karst Airbase	atc-02	tower_proc_takeoff	runway two one	Falcon one-one, runway two one, cleared for takeoff.	@ part202	
+Karst Airbase	atc-02	tower_proc_land	runway two one	Falcon one-one, runway two one, cleared to land.	@ part041	
+Karst Airbase	atc-02	tower_queue_lineup	runway two one	Falcon one-one, runway two one, line up and wait.	@ part012	
+Karst Airbase	atc-02	tower_proc_hold	runway zero three	Falcon one-one, hold short of runway zero three.	@ part194	
+Karst Airbase	atc-02	tower_proc_takeoff	runway zero three	Falcon one-one, runway zero three, cleared for takeoff.	@ part144	
+Karst Airbase	atc-02	tower_proc_land	runway zero three	Falcon one-one, runway zero three, cleared to land.	@ part111	
+Karst Airbase	atc-02	tower_queue_lineup	runway zero three	Falcon one-one, runway zero three, line up and wait.	@ part163	
+APPROACH|Karst Airbase	atc-02	approach_inbound		Falcon one-one, Karst Approach. Continue inbound. Report field in sight.	@ part110	
+Karst Airbase	atc-02	approach_tower_handoff		Falcon one-one, contact Karst Tower. Report field in sight.	@ part116	
+Murani Airbase	atc-03	tower_player_delivery		Murani Tower. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part128 part099 @ part208	
+Murani Airbase	atc-03	tower_player_delivery	runway one eight	Murani Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway one eight, hold short. Contact Tower when ready for departure.	part128 part099 @ part059	
+Murani Airbase	atc-03	tower_player_delivery	runway three six	Murani Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway three six, hold short. Contact Tower when ready for departure.	part128 part099 @ part189	
+Murani Airbase	atc-03	radio_check		Falcon one-one, tower. Loud and clear.		476b332f6f5b03018c7fe403fe3bf68b7c986e03cc28f6cbe9b9ca603f4a9e24
+Murani Airbase	atc-03	say_again		Falcon one-one, tower. Say again your last.		511f083732229077d39827b5a4652b8fd4aa45d9cd3773448e7a1235821958ab
+Murani Airbase	atc-03	tower_unable		Falcon one-one, tower. Unable at this time.		3dab15080eed1d10f9d7c2b6b40420c9bf33a794c4609df945e2c492313ea312
+Murani Airbase	atc-03	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		9930be145fa4a0375c0138c9bc76ec303e82dd81afdd96107654fef4ce1f3e87
+Murani Airbase	atc-03	tower_proc_continue		Falcon one-one, continue approach. Stand by for landing clearance.		65f4ca2cada75193028b69148ab4bba0ff36ab387ce497eb15838d634e8972bc
+Murani Airbase	atc-03	tower_proc_hold_position		Falcon one-one, hold position. Stand by for departure.		3baa21913c6767800f5fdcad1a42614ae354c9e909e9efdf8b9056100161c608
+Murani Airbase	atc-03	tower_proc_vacate		Falcon one-one, vacate the runway when able.		d7e5192bdc4d872bdee621bc48ff4ce6b1e7dcdcd4a1b12c2d7b7ec9199267c9
+Murani Airbase	atc-03	tower_proc_handoff		Falcon one-one, contact Overwatch on Command.		6b8cf0de4f9e2c4920bf06a86b88ba0006637c1fa23efce91828307ecf601af1
+Murani Airbase	atc-03	tower_proc_goaround		Falcon one-one, go around. I say again, go around.		68ff0f1980fb53834762f530d32f74f3a02ece5a9dad07e6b26ddf1767a3e942
+Murani Airbase	atc-03	tower_proc_vacated		Falcon one-one, Murani Tower. Roger, runway vacated.	@ part128 part171	
+Murani Airbase	atc-03	tower_proc_inbound		Falcon one-one, Murani Tower. Continue inbound. Report field in sight.	@ part128 part094	
+Murani Airbase	atc-03	tower_proc_hold	runway one eight	Falcon one-one, hold short of runway one eight.		3a9fc8db2eb40fdab58c0c369bfbe31c42ae2b13e533a03a94a6d12e0d280ab4
+Murani Airbase	atc-03	tower_proc_takeoff	runway one eight	Falcon one-one, runway one eight, cleared for takeoff.		7734810f897a73bc5cd717da6835b4bcda9ee772b250af7cc6a6c2b103d2d432
+Murani Airbase	atc-03	tower_proc_land	runway one eight	Falcon one-one, runway one eight, cleared to land.		be44d889bcb10f9d81fd4931be50f946f838e4eaa82252f296846d3c0ef70a76
+Murani Airbase	atc-03	tower_queue_lineup	runway one eight	Falcon one-one, runway one eight, line up and wait.		4fbed663c54a7583a4c17d3198668d86376bf333a3011429acafdacfe5329a6b
+Murani Airbase	atc-03	tower_proc_hold	runway three six	Falcon one-one, hold short of runway three six.		13c4dd6925eef03e065b2e6c51c353ac6bc545f6e819f4e94ea1dd5c01677770
+Murani Airbase	atc-03	tower_proc_takeoff	runway three six	Falcon one-one, runway three six, cleared for takeoff.		7e1fcbfefbc17437b0bf7c7b889d8695b1464418df706f1d97f29a8e666e708b
+Murani Airbase	atc-03	tower_proc_land	runway three six	Falcon one-one, runway three six, cleared to land.		b2827223c0a6c9bcc2f5900258cb39ca37b55e971c3fcc1c8f76ef9041e77f1c
+Murani Airbase	atc-03	tower_queue_lineup	runway three six	Falcon one-one, runway three six, line up and wait.		1da782857cbb9bd158ce1c57ed73483341a7cf4e8fde5d1b09249b94cf75392b
+APPROACH|Murani Airbase	atc-03	approach_inbound		Falcon one-one, Murani Approach. Continue inbound. Report field in sight.	@ part115	
+Murani Airbase	atc-03	approach_tower_handoff		Falcon one-one, contact Murani Tower. Report field in sight.	@ part174	
+Durgha Mountain Complex	atc-01	tower_player_delivery		Durgha Tower. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part130 part210 @ part109	
+Durgha Mountain Complex	atc-01	tower_player_delivery	runway three three	Durgha Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway three three, hold short. Contact Tower when ready for departure.	part130 part210 @ part138	
+Durgha Mountain Complex	atc-01	tower_player_delivery	runway one five	Durgha Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway one five, hold short. Contact Tower when ready for departure.	part130 part210 @ part016	
+Durgha Mountain Complex	atc-01	radio_check		Falcon one-one, tower. Loud and clear.		7155ff612e95b0166b5a701c6ddf95296fa6880ef00c5f4e192062487db56073
+Durgha Mountain Complex	atc-01	say_again		Falcon one-one, tower. Say again your last.		12507257bcc83b57c44c0a79a36ced094d1c0e6ab2c42122b5e56f1cb373542f
+Durgha Mountain Complex	atc-01	tower_unable		Falcon one-one, tower. Unable at this time.		e88d2eecfb0c791c267134d2f73c0bdc87c2de78e68d70f14a41cce00dfcda8a
+Durgha Mountain Complex	atc-01	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		9fb23f0336c2cc2250927c713e183694539498209899e138e76f7ce6e872f2a0
+Durgha Mountain Complex	atc-01	tower_proc_continue		Falcon one-one, continue approach. Stand by for landing clearance.		0dddf7c9a68b26da1a182cf6eb34d9224028e60f1985c68eb6f406cda8be8296
+Durgha Mountain Complex	atc-01	tower_proc_hold_position		Falcon one-one, hold position. Stand by for departure.		cc372899b06cb14a9f8590f2d3ebb6eff730aca1b8c3d309db4d01037e2209dd
+Durgha Mountain Complex	atc-01	tower_proc_vacate		Falcon one-one, vacate the runway when able.		d14b2e3b4523422f927f3f586adc8d64a07978e84ba1bcff45e59fe61764ae2c
+Durgha Mountain Complex	atc-01	tower_proc_handoff		Falcon one-one, contact Overwatch on Command.		53f3721f998fa629ff34eb0a987aa134e4cace072f8830787ef25ea42f111406
+Durgha Mountain Complex	atc-01	tower_proc_goaround		Falcon one-one, go around. I say again, go around.		84a4c10d1b249f293d3de2c3ad55fc3712396994a189c754338b2ae6e0fc7fed
+Durgha Mountain Complex	atc-01	tower_proc_vacated		Falcon one-one, Durgha Tower. Roger, runway vacated.	@ part130 part073	
+Durgha Mountain Complex	atc-01	tower_proc_inbound		Falcon one-one, Durgha Tower. Continue inbound. Report field in sight.	@ part130 part035	
+Durgha Mountain Complex	atc-01	tower_proc_hold	runway three three	Falcon one-one, hold short of runway three three.	@ part191	
+Durgha Mountain Complex	atc-01	tower_proc_takeoff	runway three three	Falcon one-one, runway three three, cleared for takeoff.	@ part097	
+Durgha Mountain Complex	atc-01	tower_proc_land	runway three three	Falcon one-one, runway three three, cleared to land.	@ part219	
+Durgha Mountain Complex	atc-01	tower_queue_lineup	runway three three	Falcon one-one, runway three three, line up and wait.	@ part147	
+Durgha Mountain Complex	atc-01	tower_proc_hold	runway one five	Falcon one-one, hold short of runway one five.	@ part119	
+Durgha Mountain Complex	atc-01	tower_proc_takeoff	runway one five	Falcon one-one, runway one five, cleared for takeoff.	@ part008	
+Durgha Mountain Complex	atc-01	tower_proc_land	runway one five	Falcon one-one, runway one five, cleared to land.	@ part068	
+Durgha Mountain Complex	atc-01	tower_queue_lineup	runway one five	Falcon one-one, runway one five, line up and wait.	@ part108	
+APPROACH|Durgha Mountain Complex	atc-01	approach_inbound		Falcon one-one, Durgha Approach. Continue inbound. Report field in sight.	@ part011	
+Durgha Mountain Complex	atc-01	approach_tower_handoff		Falcon one-one, contact Durgha Tower. Report field in sight.	@ part166	
+Tyrzo Airbase	atc-04	tower_player_delivery		Tyrzo Tower. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part154 part047 @ part133	
+Tyrzo Airbase	atc-04	tower_player_delivery	runway one three	Tyrzo Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway one three, hold short. Contact Tower when ready for departure.	part154 part047 @ part152	
+Tyrzo Airbase	atc-04	tower_player_delivery	runway three one	Tyrzo Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway three one, hold short. Contact Tower when ready for departure.	part154 part047 @ part211	
+Tyrzo Airbase	atc-04	radio_check		Falcon one-one, tower. Loud and clear.		1779e1f5a0f0115cd5cfa822bc15608bcc8728636cded6f7f3287c6bda3a354c
+Tyrzo Airbase	atc-04	say_again		Falcon one-one, tower. Say again your last.		1a25075f8fc402af68d46967cc3c517d576114949c4d9763efdcc337bd4031ae
+Tyrzo Airbase	atc-04	tower_unable		Falcon one-one, tower. Unable at this time.		654af7dd0cfde5016379fb082cd0dba0fae9ef56a90612c45741ff36e3225aa6
+Tyrzo Airbase	atc-04	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		2656ad78fa45027c10d30551ffe9e343973ca438fb5b1e5db44f97ac2c53bbd4
+Tyrzo Airbase	atc-04	tower_proc_continue		Falcon one-one, continue approach. Stand by for landing clearance.		79f88467e9a013d4c1dea412fc7689ebcbb5ca2009ce7abde6e60e24a48a153b
+Tyrzo Airbase	atc-04	tower_proc_hold_position		Falcon one-one, hold position. Stand by for departure.		59a0b216663d3b2c081a90ec77c0cfee46450adf07ac6c2ed2133934be28e83d
+Tyrzo Airbase	atc-04	tower_proc_vacate		Falcon one-one, vacate the runway when able.		a4dc05dc3bcbca5b540e037d4125b497b0bb82632a6ca917d207303d48deebd8
+Tyrzo Airbase	atc-04	tower_proc_handoff		Falcon one-one, contact Overwatch on Command.		cd5abf2f7a9e7bd635e9a97b262e4d5bf1f64d52eaf521316b5a4a692024c1d6
+Tyrzo Airbase	atc-04	tower_proc_goaround		Falcon one-one, go around. I say again, go around.		52319a77b3d0f366b4a55ada60b0d6c9bd0a3faaef602b0cd4c0eb82609c1f4b
+Tyrzo Airbase	atc-04	tower_proc_vacated		Falcon one-one, Tyrzo Tower. Roger, runway vacated.	@ part154 part021	
+Tyrzo Airbase	atc-04	tower_proc_inbound		Falcon one-one, Tyrzo Tower. Continue inbound. Report field in sight.	@ part154 part057	
+Tyrzo Airbase	atc-04	tower_proc_hold	runway one three	Falcon one-one, hold short of runway one three.		c0ade779ab99ea1c7a7b768114fa900d0a155e67a6dcb8906eb4da4ad1211171
+Tyrzo Airbase	atc-04	tower_proc_takeoff	runway one three	Falcon one-one, runway one three, cleared for takeoff.		b79162bdcd4d4a1d0a228a209497b3f0d96c0816aa74eaf9f0419d71a032df30
+Tyrzo Airbase	atc-04	tower_proc_land	runway one three	Falcon one-one, runway one three, cleared to land.		bb2b031e4fa3f05f39f6a31c3f1c4100a051c9dd83267424c4652841a0a08f85
+Tyrzo Airbase	atc-04	tower_queue_lineup	runway one three	Falcon one-one, runway one three, line up and wait.		6c45d085e0c120f649c885cddeeff2e56b845c21c4c3e6f0a88b594b27c72505
+Tyrzo Airbase	atc-04	tower_proc_hold	runway three one	Falcon one-one, hold short of runway three one.		1f6655751984c040cd94da912f8019682f750265453e23d0819d5e6019f3d0a2
+Tyrzo Airbase	atc-04	tower_proc_takeoff	runway three one	Falcon one-one, runway three one, cleared for takeoff.		f0a896a0f433351d0ac07de27db146765c74afeee2b49015acd4db3c0773f76f
+Tyrzo Airbase	atc-04	tower_proc_land	runway three one	Falcon one-one, runway three one, cleared to land.		c59601bed0e3499f4ca1b77724968164f34f3987e1af99d0677e4c0b2c800757
+Tyrzo Airbase	atc-04	tower_queue_lineup	runway three one	Falcon one-one, runway three one, line up and wait.		12176e43e35f6888a5c549adfff182b1ef35c58d193a902345a52376db491b56
+APPROACH|Tyrzo Airbase	atc-04	approach_inbound		Falcon one-one, Tyrzo Approach. Continue inbound. Report field in sight.	@ part089	
+Tyrzo Airbase	atc-04	approach_tower_handoff		Falcon one-one, contact Tyrzo Tower. Report field in sight.	@ part092	
+Turowicz Spaceport	atc-02	tower_player_delivery		Turowicz Tower. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part181 part212 @ part049	
+Turowicz Spaceport	atc-02	tower_player_delivery	runway zero three	Turowicz Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway zero three, hold short. Contact Tower when ready for departure.	part181 part212 @ part052	
+Turowicz Spaceport	atc-02	tower_player_delivery	runway two one	Turowicz Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway two one, hold short. Contact Tower when ready for departure.	part181 part212 @ part036	
+Turowicz Spaceport	atc-02	radio_check		Falcon one-one, tower. Loud and clear.		9f995faa42aedcd9a9e834292e6abd9172ab6a21fe8700b09eb34290f49df8bf
+Turowicz Spaceport	atc-02	say_again		Falcon one-one, tower. Say again your last.		85f49d6852dfc0624b678e198fcf08b904efe5122563e36ec7aa48f92af5e7ab
+Turowicz Spaceport	atc-02	tower_unable		Falcon one-one, tower. Unable at this time.		2b534c894c72dc23333c805336b366d90f499f2539ec858cba66a01842bb18f5
+Turowicz Spaceport	atc-02	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		875c96fcf9813314aa36e4d4db52a164c794db2ec832e4d76e6266ec3298f324
+Turowicz Spaceport	atc-02	tower_proc_continue		Falcon one-one, continue approach. Stand by for landing clearance.		a65bbd2b3639f56e20cba0ee1d24c2e8b16b7757f6b8b6223c681fef2b38f38a
+Turowicz Spaceport	atc-02	tower_proc_hold_position		Falcon one-one, hold position. Stand by for departure.		f3f4abf9d1e05d04e88ec6184536ad8950a62f2bc04a2c285a29fd6c2970e4fa
+Turowicz Spaceport	atc-02	tower_proc_vacate		Falcon one-one, vacate the runway when able.		1354c399b3f072c987e6d781a38390516b6e193d48cb9d4a1951353da8960060
+Turowicz Spaceport	atc-02	tower_proc_handoff		Falcon one-one, contact Overwatch on Command.		af514482baec7ddd16b2c623200b2e1c0b4729f7c294e86a9a413d19d4caf3e8
+Turowicz Spaceport	atc-02	tower_proc_goaround		Falcon one-one, go around. I say again, go around.		97760851b2749eb6b703089e175ecfda3f747b3316dff00d3fa3da64ada15f52
+Turowicz Spaceport	atc-02	tower_proc_vacated		Falcon one-one, Turowicz Tower. Roger, runway vacated.	@ part181 part076	
+Turowicz Spaceport	atc-02	tower_proc_inbound		Falcon one-one, Turowicz Tower. Continue inbound. Report field in sight.	@ part181 part165	
+Turowicz Spaceport	atc-02	tower_proc_hold	runway zero three	Falcon one-one, hold short of runway zero three.	@ part194	
+Turowicz Spaceport	atc-02	tower_proc_takeoff	runway zero three	Falcon one-one, runway zero three, cleared for takeoff.	@ part144	
+Turowicz Spaceport	atc-02	tower_proc_land	runway zero three	Falcon one-one, runway zero three, cleared to land.	@ part111	
+Turowicz Spaceport	atc-02	tower_queue_lineup	runway zero three	Falcon one-one, runway zero three, line up and wait.	@ part163	
+Turowicz Spaceport	atc-02	tower_proc_hold	runway two one	Falcon one-one, hold short of runway two one.	@ part106	
+Turowicz Spaceport	atc-02	tower_proc_takeoff	runway two one	Falcon one-one, runway two one, cleared for takeoff.	@ part202	
+Turowicz Spaceport	atc-02	tower_proc_land	runway two one	Falcon one-one, runway two one, cleared to land.	@ part041	
+Turowicz Spaceport	atc-02	tower_queue_lineup	runway two one	Falcon one-one, runway two one, line up and wait.	@ part012	
+APPROACH|Turowicz Spaceport	atc-02	approach_inbound		Falcon one-one, Turowicz Approach. Continue inbound. Report field in sight.	@ part153	
+Turowicz Spaceport	atc-02	approach_tower_handoff		Falcon one-one, contact Turowicz Tower. Report field in sight.	@ part206	
+Kramenka Airport	atc-03	tower_player_delivery		Kramenka Tower. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part045 part099 @ part208	
+Kramenka Airport	atc-03	tower_player_delivery	runway zero eight	Kramenka Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway zero eight, hold short. Contact Tower when ready for departure.	part045 part099 @ part095	
+Kramenka Airport	atc-03	tower_player_delivery	runway two six	Kramenka Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway two six, hold short. Contact Tower when ready for departure.	part045 part099 @ part169	
+Kramenka Airport	atc-03	tower_player_delivery	runway zero one	Kramenka Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway zero one, hold short. Contact Tower when ready for departure.	part045 part099 @ part197	
+Kramenka Airport	atc-03	tower_player_delivery	runway one niner	Kramenka Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway one niner, hold short. Contact Tower when ready for departure.	part045 part099 @ part066	
+Kramenka Airport	atc-03	radio_check		Falcon one-one, tower. Loud and clear.		476b332f6f5b03018c7fe403fe3bf68b7c986e03cc28f6cbe9b9ca603f4a9e24
+Kramenka Airport	atc-03	say_again		Falcon one-one, tower. Say again your last.		511f083732229077d39827b5a4652b8fd4aa45d9cd3773448e7a1235821958ab
+Kramenka Airport	atc-03	tower_unable		Falcon one-one, tower. Unable at this time.		3dab15080eed1d10f9d7c2b6b40420c9bf33a794c4609df945e2c492313ea312
+Kramenka Airport	atc-03	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		9930be145fa4a0375c0138c9bc76ec303e82dd81afdd96107654fef4ce1f3e87
+Kramenka Airport	atc-03	tower_proc_continue		Falcon one-one, continue approach. Stand by for landing clearance.		65f4ca2cada75193028b69148ab4bba0ff36ab387ce497eb15838d634e8972bc
+Kramenka Airport	atc-03	tower_proc_hold_position		Falcon one-one, hold position. Stand by for departure.		3baa21913c6767800f5fdcad1a42614ae354c9e909e9efdf8b9056100161c608
+Kramenka Airport	atc-03	tower_proc_vacate		Falcon one-one, vacate the runway when able.		d7e5192bdc4d872bdee621bc48ff4ce6b1e7dcdcd4a1b12c2d7b7ec9199267c9
+Kramenka Airport	atc-03	tower_proc_handoff		Falcon one-one, contact Overwatch on Command.		6b8cf0de4f9e2c4920bf06a86b88ba0006637c1fa23efce91828307ecf601af1
+Kramenka Airport	atc-03	tower_proc_goaround		Falcon one-one, go around. I say again, go around.		68ff0f1980fb53834762f530d32f74f3a02ece5a9dad07e6b26ddf1767a3e942
+Kramenka Airport	atc-03	tower_proc_vacated		Falcon one-one, Kramenka Tower. Roger, runway vacated.	@ part045 part171	
+Kramenka Airport	atc-03	tower_proc_inbound		Falcon one-one, Kramenka Tower. Continue inbound. Report field in sight.	@ part045 part094	
+Kramenka Airport	atc-03	tower_proc_hold	runway zero eight	Falcon one-one, hold short of runway zero eight.		72de897fff6c75b09d7d16d4d60522dfb1e02337828a5486f21f2b82408abeeb
+Kramenka Airport	atc-03	tower_proc_takeoff	runway zero eight	Falcon one-one, runway zero eight, cleared for takeoff.		9b9cb1fa07af8f0aa906d2a2645f01282e067f7f5e41cc31a59d3c74942197c6
+Kramenka Airport	atc-03	tower_proc_land	runway zero eight	Falcon one-one, runway zero eight, cleared to land.		e83654c834b7a4658dcd1034b065e11568cfe8fb7b3766b99845f4be38fb4af1
+Kramenka Airport	atc-03	tower_queue_lineup	runway zero eight	Falcon one-one, runway zero eight, line up and wait.		cd2ed0aa9219113c2dac73f63144a1fafd811405734edc48544d8b604243da29
+Kramenka Airport	atc-03	tower_proc_hold	runway two six	Falcon one-one, hold short of runway two six.		ebeb770584459f5da3cae8c4e053ac1aedccbe7e13970f0e7da872785c612f6f
+Kramenka Airport	atc-03	tower_proc_takeoff	runway two six	Falcon one-one, runway two six, cleared for takeoff.		a00d334e6725e7017e8c637e996c42c161aa762eee4bb09249be5bea03364b57
+Kramenka Airport	atc-03	tower_proc_land	runway two six	Falcon one-one, runway two six, cleared to land.		1d9438e155a98646fa95ef4dfa0ad4604b94e06a0e207e025e3728ce430f2d74
+Kramenka Airport	atc-03	tower_queue_lineup	runway two six	Falcon one-one, runway two six, line up and wait.		87cb892c047e0d8b55aaa18f0d1c0be989de9f3104a30f5ae921db6dabc80666
+Kramenka Airport	atc-03	tower_proc_hold	runway zero one	Falcon one-one, hold short of runway zero one.		06bb5c4677cdd2a43b312c1dd4a008eeb4dd6ee41f7b21841ee04287d774637d
+Kramenka Airport	atc-03	tower_proc_takeoff	runway zero one	Falcon one-one, runway zero one, cleared for takeoff.		2de960f0e4a0a14bda82b893f402b07506c02cee16a32bd4532666a603e72d80
+Kramenka Airport	atc-03	tower_proc_land	runway zero one	Falcon one-one, runway zero one, cleared to land.		f719f0e9642b1c4a1bb47eb0978105cf276568b871e494575599549a8a6fd0e3
+Kramenka Airport	atc-03	tower_queue_lineup	runway zero one	Falcon one-one, runway zero one, line up and wait.		ada105407c0e70864f4f7523c80952b67e28ac137c001976a5036f136d4dc79c
+Kramenka Airport	atc-03	tower_proc_hold	runway one niner	Falcon one-one, hold short of runway one niner.		26bd8ef83c651c707f0f5f62ce38530f0dd465644985233cbb16e3200df39d81
+Kramenka Airport	atc-03	tower_proc_takeoff	runway one niner	Falcon one-one, runway one niner, cleared for takeoff.		cd0bed21bbcc489f74a7ec457edb1a3f66dabe2700a39f18e30a888600fe6a90
+Kramenka Airport	atc-03	tower_proc_land	runway one niner	Falcon one-one, runway one niner, cleared to land.		525db2a5c9664767d6d901315952c6b0ec0482d319f735c3c7379c2f56fc0e22
+Kramenka Airport	atc-03	tower_queue_lineup	runway one niner	Falcon one-one, runway one niner, line up and wait.		09dd3c5397c6aabbcbfc41fc54f252d5281f50fe048564441a9177b754bfdc46
+APPROACH|Kramenka Airport	atc-03	approach_inbound		Falcon one-one, Kramenka Approach. Continue inbound. Report field in sight.	@ part209	
+Kramenka Airport	atc-03	approach_tower_handoff		Falcon one-one, contact Kramenka Tower. Report field in sight.	@ part003	
+Lahar Airbase	atc-05	tower_player_delivery		Lahar Tower. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part126 part056 @ part030	
+Lahar Airbase	atc-05	tower_player_delivery	runway two one	Lahar Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway two one, hold short. Contact Tower when ready for departure.	part126 part056 @ part096	
+Lahar Airbase	atc-05	tower_player_delivery	runway zero three	Lahar Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway zero three, hold short. Contact Tower when ready for departure.	part126 part056 @ part207	
+Lahar Airbase	atc-05	tower_player_delivery	runway two five	Lahar Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway two five, hold short. Contact Tower when ready for departure.	part126 part056 @ part162	
+Lahar Airbase	atc-05	tower_player_delivery	runway zero seven	Lahar Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway zero seven, hold short. Contact Tower when ready for departure.	part126 part056 @ part168	
+Lahar Airbase	atc-05	radio_check		Falcon one-one, tower. Loud and clear.		7530838b5f494a0494628cec874a06de9f3d9eb90195d8772d8defad2e11c5e5
+Lahar Airbase	atc-05	say_again		Falcon one-one, tower. Say again your last.		ed7771b2ef059d3d0ae5ed3cd4d65ecb3c23061c73f29be6cabd65dddd583b79
+Lahar Airbase	atc-05	tower_unable		Falcon one-one, tower. Unable at this time.		49628dfd7893a19a1fad170478b4ecad2520c78f4c49fc9c80f411ca4732b37e
+Lahar Airbase	atc-05	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		8599d714159d82b40a55c355f7d33dcdf976677086eefe1320dd655a0fe226c1
+Lahar Airbase	atc-05	tower_proc_continue		Falcon one-one, continue approach. Stand by for landing clearance.		4dc253ac61d059ffba5ecbab5be6c6bf142e491a6b69def098e268c75e34eca2
+Lahar Airbase	atc-05	tower_proc_hold_position		Falcon one-one, hold position. Stand by for departure.		467a20fc0a93392bafb6281aceeee364341c6ec1e31857c185c0bc84663e91e1
+Lahar Airbase	atc-05	tower_proc_vacate		Falcon one-one, vacate the runway when able.		6b465260639b1cf7e3a3d3a0dd4974e936ce88bb905b08906ca51511c56530a9
+Lahar Airbase	atc-05	tower_proc_handoff		Falcon one-one, contact Overwatch on Command.		a489217144df59145674d3d4a3af6e6fca8dd452d2f71c72162362c90a40e30e
+Lahar Airbase	atc-05	tower_proc_goaround		Falcon one-one, go around. I say again, go around.		d486478510089b382f81448cc5cd04499cb3a397c53cb5b2843bb78116c3e019
+Lahar Airbase	atc-05	tower_proc_vacated		Falcon one-one, Lahar Tower. Roger, runway vacated.	@ part126 part039	
+Lahar Airbase	atc-05	tower_proc_inbound		Falcon one-one, Lahar Tower. Continue inbound. Report field in sight.	@ part126 part216	
+Lahar Airbase	atc-05	tower_proc_hold	runway two one	Falcon one-one, hold short of runway two one.		4159b4b36b550536ded87335e195038f51f3aba539d105efa23434a5ce772390
+Lahar Airbase	atc-05	tower_proc_takeoff	runway two one	Falcon one-one, runway two one, cleared for takeoff.		7457266a46b20bec68cc05f19672ed431d091c8a0715fb50ea2d2c893a947d27
+Lahar Airbase	atc-05	tower_proc_land	runway two one	Falcon one-one, runway two one, cleared to land.		61ecbbec418802496337d905eadd690e0e71a62a9be4b48156961e67d34edc5f
+Lahar Airbase	atc-05	tower_queue_lineup	runway two one	Falcon one-one, runway two one, line up and wait.		d697bb1f860ded2f840904c1385f86ed44214a5d1733907b99ca02ebf791a918
+Lahar Airbase	atc-05	tower_proc_hold	runway zero three	Falcon one-one, hold short of runway zero three.		c5b1c64afd75abaa05f73f1ab7e59c72a9c8877fdab19cb53a154fecb21207ce
+Lahar Airbase	atc-05	tower_proc_takeoff	runway zero three	Falcon one-one, runway zero three, cleared for takeoff.		1103d1a078198f01df978d06060cc4b4a38e206c61db4d85f48e59baf5088fb6
+Lahar Airbase	atc-05	tower_proc_land	runway zero three	Falcon one-one, runway zero three, cleared to land.		bd0dbae63e3abb1ae6ac5d075b8b3587472613e0f1779ba4e671fb5deaf5a372
+Lahar Airbase	atc-05	tower_queue_lineup	runway zero three	Falcon one-one, runway zero three, line up and wait.		0cef868bbbb99bc70d5e65cead4fd10e47261642bf63cf20c2ff838837a9c3cc
+Lahar Airbase	atc-05	tower_proc_hold	runway two five	Falcon one-one, hold short of runway two five.	@ part195	
+Lahar Airbase	atc-05	tower_proc_takeoff	runway two five	Falcon one-one, runway two five, cleared for takeoff.	@ part081	
+Lahar Airbase	atc-05	tower_proc_land	runway two five	Falcon one-one, runway two five, cleared to land.	@ part078	
+Lahar Airbase	atc-05	tower_queue_lineup	runway two five	Falcon one-one, runway two five, line up and wait.	@ part025	
+Lahar Airbase	atc-05	tower_proc_hold	runway zero seven	Falcon one-one, hold short of runway zero seven.	@ part054	
+Lahar Airbase	atc-05	tower_proc_takeoff	runway zero seven	Falcon one-one, runway zero seven, cleared for takeoff.	@ part129	
+Lahar Airbase	atc-05	tower_proc_land	runway zero seven	Falcon one-one, runway zero seven, cleared to land.	@ part077	
+Lahar Airbase	atc-05	tower_queue_lineup	runway zero seven	Falcon one-one, runway zero seven, line up and wait.	@ part157	
+APPROACH|Lahar Airbase	atc-05	approach_inbound		Falcon one-one, Lahar Approach. Continue inbound. Report field in sight.	@ part184	
+Lahar Airbase	atc-05	approach_tower_handoff		Falcon one-one, contact Lahar Tower. Report field in sight.	@ part137	
+Wyvern airstrip, E4	atc-06	tower_player_delivery		Wyvern Control. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part000 part038 @ part072	
+Wyvern airstrip, E4	atc-06	tower_player_delivery	runway two one	Wyvern Control. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway two one, hold short. Contact Tower when ready for departure.	part000 part038 @ part017	
+Wyvern airstrip, E4	atc-06	tower_player_delivery	runway zero three	Wyvern Control. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway zero three, hold short. Contact Tower when ready for departure.	part000 part038 @ part048	
+Wyvern airstrip, E4	atc-06	radio_check		Falcon one-one, tower. Loud and clear.		0660d90593d4e16db9b1933c1f377cbdfdb71b482edf0cb7496807ca33052af3
+Wyvern airstrip, E4	atc-06	say_again		Falcon one-one, tower. Say again your last.		943b4bde81da0f5e5578d6ab9e666eca0540fc6041ced972da41b1f54b92d457
+Wyvern airstrip, E4	atc-06	tower_unable		Falcon one-one, tower. Unable at this time.		497df630f8a60fe5b1678aba6fe273034a3b1292be4086ae223586db151e9175
+Wyvern airstrip, E4	atc-06	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		ad471a7d5079d49810c9bce77229825aca37a828c3bbc4401667ba5717953b6e
+Wyvern airstrip, E4	atc-06	tower_proc_continue		Falcon one-one, continue approach. Stand by for landing clearance.		7b58653b493ae88347d92de49ec6eb91ae955b1ffe919e1bf0aa1539db1f8513
+Wyvern airstrip, E4	atc-06	tower_proc_hold_position		Falcon one-one, hold position. Stand by for departure.		ea9f032afbfe7a9a5a21d46946b1bad64844fa47133b786b4f7d23688d89a787
+Wyvern airstrip, E4	atc-06	tower_proc_vacate		Falcon one-one, vacate the runway when able.		e4f42bbf8dd6fd3f403ab2541938fffd0cb4f78da481db6ba04a56332b16dde3
+Wyvern airstrip, E4	atc-06	tower_proc_handoff		Falcon one-one, contact Overwatch on Command.		a59bfb493f18013f90c9b8a7a5fa30a0a23a7ceab21845adae735f0eeb451205
+Wyvern airstrip, E4	atc-06	tower_proc_goaround		Falcon one-one, go around. I say again, go around.		cca06ac4e233ceb6b174d420dffa9623aa7ad9ecccc67c716e8a221fa26b4f8e
+Wyvern airstrip, E4	atc-06	tower_proc_vacated		Falcon one-one, Wyvern Control. Roger, runway vacated.	@ part000 part198	
+Wyvern airstrip, E4	atc-06	tower_proc_inbound		Falcon one-one, Wyvern Control. Continue inbound. Report field in sight.	@ part000 part065	
+Wyvern airstrip, E4	atc-06	tower_proc_hold	runway two one	Falcon one-one, hold short of runway two one.	@ part140	
+Wyvern airstrip, E4	atc-06	tower_proc_takeoff	runway two one	Falcon one-one, runway two one, cleared for takeoff.	@ part167	
+Wyvern airstrip, E4	atc-06	tower_proc_land	runway two one	Falcon one-one, runway two one, cleared to land.	@ part050	
+Wyvern airstrip, E4	atc-06	tower_queue_lineup	runway two one	Falcon one-one, runway two one, line up and wait.	@ part203	
+Wyvern airstrip, E4	atc-06	tower_proc_hold	runway zero three	Falcon one-one, hold short of runway zero three.	@ part074	
+Wyvern airstrip, E4	atc-06	tower_proc_takeoff	runway zero three	Falcon one-one, runway zero three, cleared for takeoff.	@ part151	
+Wyvern airstrip, E4	atc-06	tower_proc_land	runway zero three	Falcon one-one, runway zero three, cleared to land.	@ part062	
+Wyvern airstrip, E4	atc-06	tower_queue_lineup	runway zero three	Falcon one-one, runway zero three, line up and wait.	@ part026	
+Wyvern airstrip, E4	atc-02	approach_tower_handoff		Falcon one-one, contact Wyvern Control. Report field in sight.	@ part103	
+Helibase J3	atc-01	tower_player_delivery		Juliet Three Control. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part005 part210 @ part109	
+Helibase J3	atc-01	radio_check		Falcon one-one, tower. Loud and clear.		7155ff612e95b0166b5a701c6ddf95296fa6880ef00c5f4e192062487db56073
+Helibase J3	atc-01	say_again		Falcon one-one, tower. Say again your last.		12507257bcc83b57c44c0a79a36ced094d1c0e6ab2c42122b5e56f1cb373542f
+Helibase J3	atc-01	tower_unable		Falcon one-one, tower. Unable at this time.		e88d2eecfb0c791c267134d2f73c0bdc87c2de78e68d70f14a41cce00dfcda8a
+Helibase J3	atc-01	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		9fb23f0336c2cc2250927c713e183694539498209899e138e76f7ce6e872f2a0
+Helibase J3	atc-03	approach_tower_handoff		Falcon one-one, contact Juliet Three Control. Report field in sight.	@ part053	
+Fissure station, I4	atc-06	tower_player_delivery		Fissure Control. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part069 part038 @ part072	
+Fissure station, I4	atc-06	radio_check		Falcon one-one, tower. Loud and clear.		0660d90593d4e16db9b1933c1f377cbdfdb71b482edf0cb7496807ca33052af3
+Fissure station, I4	atc-06	say_again		Falcon one-one, tower. Say again your last.		943b4bde81da0f5e5578d6ab9e666eca0540fc6041ced972da41b1f54b92d457
+Fissure station, I4	atc-06	tower_unable		Falcon one-one, tower. Unable at this time.		497df630f8a60fe5b1678aba6fe273034a3b1292be4086ae223586db151e9175
+Fissure station, I4	atc-06	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		ad471a7d5079d49810c9bce77229825aca37a828c3bbc4401667ba5717953b6e
+Fissure station, I4	atc-03	approach_tower_handoff		Falcon one-one, contact Fissure Control. Report field in sight.	@ part014	
+Midnight station, F7	atc-01	tower_player_delivery		Midnight Control. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part060 part210 @ part109	
+Midnight station, F7	atc-01	radio_check		Falcon one-one, tower. Loud and clear.		7155ff612e95b0166b5a701c6ddf95296fa6880ef00c5f4e192062487db56073
+Midnight station, F7	atc-01	say_again		Falcon one-one, tower. Say again your last.		12507257bcc83b57c44c0a79a36ced094d1c0e6ab2c42122b5e56f1cb373542f
+Midnight station, F7	atc-01	tower_unable		Falcon one-one, tower. Unable at this time.		e88d2eecfb0c791c267134d2f73c0bdc87c2de78e68d70f14a41cce00dfcda8a
+Midnight station, F7	atc-01	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		9fb23f0336c2cc2250927c713e183694539498209899e138e76f7ce6e872f2a0
+Midnight station, F7	atc-04	approach_tower_handoff		Falcon one-one, contact Midnight Control. Report field in sight.	@ part156	
+Achernar fields, N5	atc-04	tower_player_delivery		Achernar Control. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part218 part047 @ part133	
+Achernar fields, N5	atc-04	radio_check		Falcon one-one, tower. Loud and clear.		1779e1f5a0f0115cd5cfa822bc15608bcc8728636cded6f7f3287c6bda3a354c
+Achernar fields, N5	atc-04	say_again		Falcon one-one, tower. Say again your last.		1a25075f8fc402af68d46967cc3c517d576114949c4d9763efdcc337bd4031ae
+Achernar fields, N5	atc-04	tower_unable		Falcon one-one, tower. Unable at this time.		654af7dd0cfde5016379fb082cd0dba0fae9ef56a90612c45741ff36e3225aa6
+Achernar fields, N5	atc-04	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		2656ad78fa45027c10d30551ffe9e343973ca438fb5b1e5db44f97ac2c53bbd4
+Achernar fields, N5	atc-01	approach_tower_handoff		Falcon one-one, contact Achernar Control. Report field in sight.	@ part187	
+Helibase J8	atc-04	tower_player_delivery		Juliet Eight Control. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part093 part047 @ part133	
+Helibase J8	atc-04	radio_check		Falcon one-one, tower. Loud and clear.		1779e1f5a0f0115cd5cfa822bc15608bcc8728636cded6f7f3287c6bda3a354c
+Helibase J8	atc-04	say_again		Falcon one-one, tower. Say again your last.		1a25075f8fc402af68d46967cc3c517d576114949c4d9763efdcc337bd4031ae
+Helibase J8	atc-04	tower_unable		Falcon one-one, tower. Unable at this time.		654af7dd0cfde5016379fb082cd0dba0fae9ef56a90612c45741ff36e3225aa6
+Helibase J8	atc-04	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		2656ad78fa45027c10d30551ffe9e343973ca438fb5b1e5db44f97ac2c53bbd4
+Helibase J8	atc-05	approach_tower_handoff		Falcon one-one, contact Juliet Eight Control. Report field in sight.	@ part042	
+Helibase I6	atc-06	tower_player_delivery		India Six Control. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part085 part038 @ part072	
+Helibase I6	atc-06	radio_check		Falcon one-one, tower. Loud and clear.		0660d90593d4e16db9b1933c1f377cbdfdb71b482edf0cb7496807ca33052af3
+Helibase I6	atc-06	say_again		Falcon one-one, tower. Say again your last.		943b4bde81da0f5e5578d6ab9e666eca0540fc6041ced972da41b1f54b92d457
+Helibase I6	atc-06	tower_unable		Falcon one-one, tower. Unable at this time.		497df630f8a60fe5b1678aba6fe273034a3b1292be4086ae223586db151e9175
+Helibase I6	atc-06	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		ad471a7d5079d49810c9bce77229825aca37a828c3bbc4401667ba5717953b6e
+Helibase I6	atc-04	approach_tower_handoff		Falcon one-one, contact India Six Control. Report field in sight.	@ part182	
+N18 Highway strip, I7	atc-02	tower_player_delivery		November One Eight Control. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part134 part212 @ part049	
+N18 Highway strip, I7	atc-02	radio_check		Falcon one-one, tower. Loud and clear.		9f995faa42aedcd9a9e834292e6abd9172ab6a21fe8700b09eb34290f49df8bf
+N18 Highway strip, I7	atc-02	say_again		Falcon one-one, tower. Say again your last.		85f49d6852dfc0624b678e198fcf08b904efe5122563e36ec7aa48f92af5e7ab
+N18 Highway strip, I7	atc-02	tower_unable		Falcon one-one, tower. Unable at this time.		2b534c894c72dc23333c805336b366d90f499f2539ec858cba66a01842bb18f5
+N18 Highway strip, I7	atc-02	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		875c96fcf9813314aa36e4d4db52a164c794db2ec832e4d76e6266ec3298f324
+N18 Highway strip, I7	atc-04	approach_tower_handoff		Falcon one-one, contact November One Eight Control. Report field in sight.	@ part029	
+Helibase J11	atc-02	tower_player_delivery		Juliet One One Control. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part170 part212 @ part049	
+Helibase J11	atc-02	radio_check		Falcon one-one, tower. Loud and clear.		9f995faa42aedcd9a9e834292e6abd9172ab6a21fe8700b09eb34290f49df8bf
+Helibase J11	atc-02	say_again		Falcon one-one, tower. Say again your last.		85f49d6852dfc0624b678e198fcf08b904efe5122563e36ec7aa48f92af5e7ab
+Helibase J11	atc-02	tower_unable		Falcon one-one, tower. Unable at this time.		2b534c894c72dc23333c805336b366d90f499f2539ec858cba66a01842bb18f5
+Helibase J11	atc-02	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		875c96fcf9813314aa36e4d4db52a164c794db2ec832e4d76e6266ec3298f324
+Helibase J11	atc-05	approach_tower_handoff		Falcon one-one, contact Juliet One One Control. Report field in sight.	@ part084	
+Helibase J5	atc-04	tower_player_delivery		Juliet Five Control. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part161 part047 @ part133	
+Helibase J5	atc-04	radio_check		Falcon one-one, tower. Loud and clear.		1779e1f5a0f0115cd5cfa822bc15608bcc8728636cded6f7f3287c6bda3a354c
+Helibase J5	atc-04	say_again		Falcon one-one, tower. Say again your last.		1a25075f8fc402af68d46967cc3c517d576114949c4d9763efdcc337bd4031ae
+Helibase J5	atc-04	tower_unable		Falcon one-one, tower. Unable at this time.		654af7dd0cfde5016379fb082cd0dba0fae9ef56a90612c45741ff36e3225aa6
+Helibase J5	atc-04	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		2656ad78fa45027c10d30551ffe9e343973ca438fb5b1e5db44f97ac2c53bbd4
+Helibase J5	atc-02	approach_tower_handoff		Falcon one-one, contact Juliet Five Control. Report field in sight.	@ part079	
+N14 Highway strip, F8	atc-06	tower_player_delivery		November One Four Control. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part022 part038 @ part072	
+N14 Highway strip, F8	atc-06	tower_player_delivery	runway one four	November One Four Control. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway one four, hold short. Contact Tower when ready for departure.	part022 part038 @ part107	
+N14 Highway strip, F8	atc-06	tower_player_delivery	runway three two	November One Four Control. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway three two, hold short. Contact Tower when ready for departure.	part022 part038 @ part173	
+N14 Highway strip, F8	atc-06	radio_check		Falcon one-one, tower. Loud and clear.		0660d90593d4e16db9b1933c1f377cbdfdb71b482edf0cb7496807ca33052af3
+N14 Highway strip, F8	atc-06	say_again		Falcon one-one, tower. Say again your last.		943b4bde81da0f5e5578d6ab9e666eca0540fc6041ced972da41b1f54b92d457
+N14 Highway strip, F8	atc-06	tower_unable		Falcon one-one, tower. Unable at this time.		497df630f8a60fe5b1678aba6fe273034a3b1292be4086ae223586db151e9175
+N14 Highway strip, F8	atc-06	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		ad471a7d5079d49810c9bce77229825aca37a828c3bbc4401667ba5717953b6e
+N14 Highway strip, F8	atc-06	tower_proc_continue		Falcon one-one, continue approach. Stand by for landing clearance.		7b58653b493ae88347d92de49ec6eb91ae955b1ffe919e1bf0aa1539db1f8513
+N14 Highway strip, F8	atc-06	tower_proc_hold_position		Falcon one-one, hold position. Stand by for departure.		ea9f032afbfe7a9a5a21d46946b1bad64844fa47133b786b4f7d23688d89a787
+N14 Highway strip, F8	atc-06	tower_proc_vacate		Falcon one-one, vacate the runway when able.		e4f42bbf8dd6fd3f403ab2541938fffd0cb4f78da481db6ba04a56332b16dde3
+N14 Highway strip, F8	atc-06	tower_proc_handoff		Falcon one-one, contact Overwatch on Command.		a59bfb493f18013f90c9b8a7a5fa30a0a23a7ceab21845adae735f0eeb451205
+N14 Highway strip, F8	atc-06	tower_proc_goaround		Falcon one-one, go around. I say again, go around.		cca06ac4e233ceb6b174d420dffa9623aa7ad9ecccc67c716e8a221fa26b4f8e
+N14 Highway strip, F8	atc-06	tower_proc_vacated		Falcon one-one, November One Four Control. Roger, runway vacated.	@ part022 part198	
+N14 Highway strip, F8	atc-06	tower_proc_inbound		Falcon one-one, November One Four Control. Continue inbound. Report field in sight.	@ part022 part065	
+N14 Highway strip, F8	atc-06	tower_proc_hold	runway one four	Falcon one-one, hold short of runway one four.		0a83cd66bb629af57acfdf2f977e1db870a64cdfe07504cc7b12f3d4b73574f4
+N14 Highway strip, F8	atc-06	tower_proc_takeoff	runway one four	Falcon one-one, runway one four, cleared for takeoff.		b28051fd8138415ebe715bd976b351544e7c7ad69309b684b0cb4ae1ba32507d
+N14 Highway strip, F8	atc-06	tower_proc_land	runway one four	Falcon one-one, runway one four, cleared to land.		0452ec429a05bcce2832def1e1d0b214ba89ff4bf2566807b26de2afa0ed2d70
+N14 Highway strip, F8	atc-06	tower_queue_lineup	runway one four	Falcon one-one, runway one four, line up and wait.		75f302c91cb395a1ac45026b7ad9b1931d2093fe735ea4940eb40439a07221be
+N14 Highway strip, F8	atc-06	tower_proc_hold	runway three two	Falcon one-one, hold short of runway three two.		cc202516fb1b05e4f2fe033e5b1e487e8b9bbd00b73c8a8dc971e35f1613f430
+N14 Highway strip, F8	atc-06	tower_proc_takeoff	runway three two	Falcon one-one, runway three two, cleared for takeoff.		2b70cf69411876071fc849efd5118df145d5873a894ebfa41aed45f07e119d9e
+N14 Highway strip, F8	atc-06	tower_proc_land	runway three two	Falcon one-one, runway three two, cleared to land.		c45088cd485a40b5532817ee8201ee1fe970d66d2df37e02585ab1c5851414a2
+N14 Highway strip, F8	atc-06	tower_queue_lineup	runway three two	Falcon one-one, runway three two, line up and wait.		4310d2d97472aa3515b870b58b595a689fea40d1595d7716b1d43fedadee7f06
+N14 Highway strip, F8	atc-02	approach_tower_handoff		Falcon one-one, contact November One Four Control. Report field in sight.	@ part149	
+Helibase I9	atc-01	tower_player_delivery		India Niner Control. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part114 part210 @ part109	
+Helibase I9	atc-01	radio_check		Falcon one-one, tower. Loud and clear.		7155ff612e95b0166b5a701c6ddf95296fa6880ef00c5f4e192062487db56073
+Helibase I9	atc-01	say_again		Falcon one-one, tower. Say again your last.		12507257bcc83b57c44c0a79a36ced094d1c0e6ab2c42122b5e56f1cb373542f
+Helibase I9	atc-01	tower_unable		Falcon one-one, tower. Unable at this time.		e88d2eecfb0c791c267134d2f73c0bdc87c2de78e68d70f14a41cce00dfcda8a
+Helibase I9	atc-01	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		9fb23f0336c2cc2250927c713e183694539498209899e138e76f7ce6e872f2a0
+Helibase I9	atc-05	approach_tower_handoff		Falcon one-one, contact India Niner Control. Report field in sight.	@ part070	
+Helibase G5	atc-05	tower_player_delivery		Golf Five Control. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part102 part056 @ part030	
+Helibase G5	atc-05	radio_check		Falcon one-one, tower. Loud and clear.		7530838b5f494a0494628cec874a06de9f3d9eb90195d8772d8defad2e11c5e5
+Helibase G5	atc-05	say_again		Falcon one-one, tower. Say again your last.		ed7771b2ef059d3d0ae5ed3cd4d65ecb3c23061c73f29be6cabd65dddd583b79
+Helibase G5	atc-05	tower_unable		Falcon one-one, tower. Unable at this time.		49628dfd7893a19a1fad170478b4ecad2520c78f4c49fc9c80f411ca4732b37e
+Helibase G5	atc-05	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		8599d714159d82b40a55c355f7d33dcdf976677086eefe1320dd655a0fe226c1
+Helibase G5	atc-02	approach_tower_handoff		Falcon one-one, contact Golf Five Control. Report field in sight.	@ part193	
+Helibase J4	atc-02	tower_player_delivery		Juliet Four Control. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part058 part212 @ part049	
+Helibase J4	atc-02	radio_check		Falcon one-one, tower. Loud and clear.		9f995faa42aedcd9a9e834292e6abd9172ab6a21fe8700b09eb34290f49df8bf
+Helibase J4	atc-02	say_again		Falcon one-one, tower. Say again your last.		85f49d6852dfc0624b678e198fcf08b904efe5122563e36ec7aa48f92af5e7ab
+Helibase J4	atc-02	tower_unable		Falcon one-one, tower. Unable at this time.		2b534c894c72dc23333c805336b366d90f499f2539ec858cba66a01842bb18f5
+Helibase J4	atc-02	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		875c96fcf9813314aa36e4d4db52a164c794db2ec832e4d76e6266ec3298f324
+Helibase J4	atc-01	approach_tower_handoff		Falcon one-one, contact Juliet Four Control. Report field in sight.	@ part090	
+Helibase F11	atc-03	tower_player_delivery		Foxtrot One One Control. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part088 part099 @ part208	
+Helibase F11	atc-03	radio_check		Falcon one-one, tower. Loud and clear.		476b332f6f5b03018c7fe403fe3bf68b7c986e03cc28f6cbe9b9ca603f4a9e24
+Helibase F11	atc-03	say_again		Falcon one-one, tower. Say again your last.		511f083732229077d39827b5a4652b8fd4aa45d9cd3773448e7a1235821958ab
+Helibase F11	atc-03	tower_unable		Falcon one-one, tower. Unable at this time.		3dab15080eed1d10f9d7c2b6b40420c9bf33a794c4609df945e2c492313ea312
+Helibase F11	atc-03	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		9930be145fa4a0375c0138c9bc76ec303e82dd81afdd96107654fef4ce1f3e87
+Helibase F11	atc-02	approach_tower_handoff		Falcon one-one, contact Foxtrot One One Control. Report field in sight.	@ part177	
+The Ice Shelf, I3	atc-05	tower_player_delivery		Ice Shelf Control. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part104 part056 @ part030	
+The Ice Shelf, I3	atc-05	radio_check		Falcon one-one, tower. Loud and clear.		7530838b5f494a0494628cec874a06de9f3d9eb90195d8772d8defad2e11c5e5
+The Ice Shelf, I3	atc-05	say_again		Falcon one-one, tower. Say again your last.		ed7771b2ef059d3d0ae5ed3cd4d65ecb3c23061c73f29be6cabd65dddd583b79
+The Ice Shelf, I3	atc-05	tower_unable		Falcon one-one, tower. Unable at this time.		49628dfd7893a19a1fad170478b4ecad2520c78f4c49fc9c80f411ca4732b37e
+The Ice Shelf, I3	atc-05	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		8599d714159d82b40a55c355f7d33dcdf976677086eefe1320dd655a0fe226c1
+The Ice Shelf, I3	atc-03	approach_tower_handoff		Falcon one-one, contact Ice Shelf Control. Report field in sight.	@ part125	
+Red Belt Opencut, K4	atc-05	tower_player_delivery		Opencut Control. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part020 part056 @ part030	
+Red Belt Opencut, K4	atc-05	radio_check		Falcon one-one, tower. Loud and clear.		7530838b5f494a0494628cec874a06de9f3d9eb90195d8772d8defad2e11c5e5
+Red Belt Opencut, K4	atc-05	say_again		Falcon one-one, tower. Say again your last.		ed7771b2ef059d3d0ae5ed3cd4d65ecb3c23061c73f29be6cabd65dddd583b79
+Red Belt Opencut, K4	atc-05	tower_unable		Falcon one-one, tower. Unable at this time.		49628dfd7893a19a1fad170478b4ecad2520c78f4c49fc9c80f411ca4732b37e
+Red Belt Opencut, K4	atc-05	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		8599d714159d82b40a55c355f7d33dcdf976677086eefe1320dd655a0fe226c1
+Red Belt Opencut, K4	atc-01	approach_tower_handoff		Falcon one-one, contact Opencut Control. Report field in sight.	@ part139	
+Crown Vantage	atc-06	tower_player_delivery		Crown Vantage Control. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part175 part038 @ part072	
+Crown Vantage	atc-06	radio_check		Falcon one-one, tower. Loud and clear.		0660d90593d4e16db9b1933c1f377cbdfdb71b482edf0cb7496807ca33052af3
+Crown Vantage	atc-06	say_again		Falcon one-one, tower. Say again your last.		943b4bde81da0f5e5578d6ab9e666eca0540fc6041ced972da41b1f54b92d457
+Crown Vantage	atc-06	tower_unable		Falcon one-one, tower. Unable at this time.		497df630f8a60fe5b1678aba6fe273034a3b1292be4086ae223586db151e9175
+Crown Vantage	atc-06	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		ad471a7d5079d49810c9bce77229825aca37a828c3bbc4401667ba5717953b6e
+Crown Vantage	atc-01	approach_tower_handoff		Falcon one-one, contact Crown Vantage Control. Report field in sight.	@ part082	
+Royalist controlled airbase	atc-04	tower_player_delivery		Royalist Tower. Unassigned aircraft, your callsign is Falcon one-one. Contact Tower when ready for departure.	part155 part047 @ part133	
+Royalist controlled airbase	atc-04	tower_player_delivery	runway three three	Royalist Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway three three, hold short. Contact Tower when ready for departure.	part155 part047 @ part121	
+Royalist controlled airbase	atc-04	tower_player_delivery	runway one five	Royalist Tower. Unassigned aircraft, your callsign is Falcon one-one. Taxi to runway one five, hold short. Contact Tower when ready for departure.	part155 part047 @ part214	
+Royalist controlled airbase	atc-04	radio_check		Falcon one-one, tower. Loud and clear.		1779e1f5a0f0115cd5cfa822bc15608bcc8728636cded6f7f3287c6bda3a354c
+Royalist controlled airbase	atc-04	say_again		Falcon one-one, tower. Say again your last.		1a25075f8fc402af68d46967cc3c517d576114949c4d9763efdcc337bd4031ae
+Royalist controlled airbase	atc-04	tower_unable		Falcon one-one, tower. Unable at this time.		654af7dd0cfde5016379fb082cd0dba0fae9ef56a90612c45741ff36e3225aa6
+Royalist controlled airbase	atc-04	tower_nothing_to_repeat		Falcon one-one, tower. No previous transmission to repeat.		2656ad78fa45027c10d30551ffe9e343973ca438fb5b1e5db44f97ac2c53bbd4
+Royalist controlled airbase	atc-04	tower_proc_continue		Falcon one-one, continue approach. Stand by for landing clearance.		79f88467e9a013d4c1dea412fc7689ebcbb5ca2009ce7abde6e60e24a48a153b
+Royalist controlled airbase	atc-04	tower_proc_hold_position		Falcon one-one, hold position. Stand by for departure.		59a0b216663d3b2c081a90ec77c0cfee46450adf07ac6c2ed2133934be28e83d
+Royalist controlled airbase	atc-04	tower_proc_vacate		Falcon one-one, vacate the runway when able.		a4dc05dc3bcbca5b540e037d4125b497b0bb82632a6ca917d207303d48deebd8
+Royalist controlled airbase	atc-04	tower_proc_handoff		Falcon one-one, contact Overwatch on Command.		cd5abf2f7a9e7bd635e9a97b262e4d5bf1f64d52eaf521316b5a4a692024c1d6
+Royalist controlled airbase	atc-04	tower_proc_goaround		Falcon one-one, go around. I say again, go around.		52319a77b3d0f366b4a55ada60b0d6c9bd0a3faaef602b0cd4c0eb82609c1f4b
+Royalist controlled airbase	atc-04	tower_proc_vacated		Falcon one-one, Royalist Tower. Roger, runway vacated.	@ part155 part021	
+Royalist controlled airbase	atc-04	tower_proc_inbound		Falcon one-one, Royalist Tower. Continue inbound. Report field in sight.	@ part155 part057	
+Royalist controlled airbase	atc-04	tower_proc_hold	runway three three	Falcon one-one, hold short of runway three three.		9572856ed132d080ed8cf4c73caeed7f828073c64754569ca7f99aeee063ddac
+Royalist controlled airbase	atc-04	tower_proc_takeoff	runway three three	Falcon one-one, runway three three, cleared for takeoff.		e0e6c1bb42edbf484373d0ccd782467b1f9c497b590a859408147b4d78b7b408
+Royalist controlled airbase	atc-04	tower_proc_land	runway three three	Falcon one-one, runway three three, cleared to land.		dfa0529fbfe32c2368817fba473862383e919ff05fb743b64d962aa00c554d25
+Royalist controlled airbase	atc-04	tower_queue_lineup	runway three three	Falcon one-one, runway three three, line up and wait.		7447959edafaf786bea566c3f274416362fe7e35baabc3a209e71cb5b8e5659a
+Royalist controlled airbase	atc-04	tower_proc_hold	runway one five	Falcon one-one, hold short of runway one five.		f2b5c2c904a5b0ff1ba6b3d06e7e8fbee44cc40493a184f86287a4346d4584f2
+Royalist controlled airbase	atc-04	tower_proc_takeoff	runway one five	Falcon one-one, runway one five, cleared for takeoff.		a8bd11339f73b816ea066dbba16021ad139241d77476519d8522e0df77db699b
+Royalist controlled airbase	atc-04	tower_proc_land	runway one five	Falcon one-one, runway one five, cleared to land.		c55ea7c01f41c4984b58d5095dbe72bc96d4301f76b8c73d1f387f8ffca42890
+Royalist controlled airbase	atc-04	tower_queue_lineup	runway one five	Falcon one-one, runway one five, line up and wait.		47e872424c7e3f23dc7241ed1e4ca078b0e0efa456a23948f3ac58589c8fc060
+Royalist controlled airbase	atc-01	approach_tower_handoff		Falcon one-one, contact Royalist Tower. Report field in sight.	@ part007	

@@ -329,7 +329,7 @@
       "ground_callsign",
       "situation"
     ],
-    "recorded_gordon_hail": [
+    "recorded_support03_hail": [
       "ground_callsign",
       "situation"
     ],
@@ -639,7 +639,7 @@
     "recorded_helicopter_lead": 1,
     "recorded_armor_lead": 1,
     "recorded_location_hail": 1,
-    "recorded_gordon_hail": 1,
+    "recorded_support03_hail": 1,
     "awacs_ground_support_standdown": 1,
     "awacs_ground_support_contact_lost": 1,
     "awacs_ground_support_inactive": 1,

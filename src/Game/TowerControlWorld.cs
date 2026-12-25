@@ -24,10 +24,11 @@ namespace Overwatch.Game {
     // A cast-free development fixture must supply an actual landing site, not a factory/deployment beach.
     if(ProductionCast.Current.Count==0&&field.Runways==null&&field.LandingPads==null&&!NativeTowerIncidents.Stations.ContainsKey(field.InstanceId))continue;
     bool friendly=world.FriendlyAirbases.Any(x=>x.InstanceId==field.InstanceId);
-    foreach(var control in world.BaseControls)if(control.Id==field.InstanceId)friendly=control.Friendly;
+    bool disabled=false;
+    foreach(var control in world.BaseControls)if(control.Id==field.InstanceId){friendly=control.Friendly;disabled=control.Disabled;}
     NativeTowerIncidents.Stations.TryGetValue(field.InstanceId,out var fact);
     if(fact!=null)friendly=fact.Friendly;
-    bool operational=fact==null||!fact.Known||!fact.Offline;
+    bool operational=!disabled&&(fact==null||!fact.Known||!fact.Offline);
     sites.Add(new TowerAirspaceSite{Id=field.InstanceId,Name=field.Name,Position=field.Position,Radius=field.RadiusM,Friendly=friendly,Operational=operational});
    }
    string signature=world.MissionInstanceId+"/"+world.LocalFactionInstanceId+"/"+string.Join(";",sites.OrderBy(x=>x.Name,StringComparer.Ordinal).Select(x=>x.Id+":"+x.Name+":"+x.Position.x.ToString("R",System.Globalization.CultureInfo.InvariantCulture)+":"+x.Position.z.ToString("R",System.Globalization.CultureInfo.InvariantCulture)+":"+x.Radius.ToString("R",System.Globalization.CultureInfo.InvariantCulture)+":"+x.Friendly+":"+x.Operational));

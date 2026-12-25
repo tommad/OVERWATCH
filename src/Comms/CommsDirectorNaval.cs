@@ -2,7 +2,7 @@ using System;using System.Collections.Generic;using Overwatch.Audio;using Overwa
 namespace Overwatch.Comms {
  internal sealed partial class CommsDirector : INavalCalloutSink,INavalConditionSink,INavalAmmoSink,INavalHitSink {
   bool INavalHitSink.NavalHitAudible=>MultiplayerRadio.Host||RadioNetPanel.CanReceive(RadioRole.Game,RadioEventType.NavalDamage,85);
-  bool INavalHitSink.NavalHitAckFor(string caller)=>RecordedRadioLibrary.Current.TryPick("overlord","naval87_ow_hit",Slots("type",caller,"callsign",_config.EffectivePlayerCallsign,"awacs",_config.AwacsCallsign.Value),out var line);
+  bool INavalHitSink.NavalHitAckFor(string caller)=>RecordedRadioLibrary.Current.TryPick("control01","naval87_ow_hit",Slots("type",caller,"callsign",_config.EffectivePlayerCallsign,"awacs",_config.AwacsCallsign.Value),out var line);
   bool INavalAmmoSink.NavalAmmoAudible(bool command)=>MultiplayerRadio.Host||RadioNetPanel.CanReceive(RadioRole.Game,command?RadioEventType.NavalCoordination:RadioEventType.NavalIntercom,40);
   bool INavalConditionSink.NavalConditionAudible=>MultiplayerRadio.Host||RadioNetPanel.CanReceive(RadioRole.Game,RadioEventType.NavalDamage,60);
   private RecordedRadioLibrary _navalPackBank;private readonly Dictionary<string,bool> _navalPackMemo=new Dictionary<string,bool>();
@@ -15,18 +15,18 @@ namespace Overwatch.Comms {
    var slots=Slots("type",caller,"callsign",_config.EffectivePlayerCallsign,"awacs",_config.AwacsCallsign.Value);
    string[] keys=ammo?new[]{"gun_low","resupply_request","sam_expended","surface_expended","all_expended","replenished"}:new[]{"fire","flood","combined","control","urgent","critical","desperate"};ready=true;
    foreach(string key in keys){slots["recorded_location"]=NavalRoster.Small(caller)?"boat-idle":ammo||key=="control"?"none":"damage";if(!bank.TryPick(voice,(ammo?"naval84_ammo_":"naval83_condition_")+key,slots,out var crew)){ready=false;break;}}
-   slots.Remove("recorded_location");if(ready)foreach(string key in ammo?new[]{"ow_resupply_ack"}:new[]{"fire","flood","combined","control","urgent","critical","desperate","expedite"})if(!bank.TryPick("overlord",ammo?"naval84_ammo_"+key:"naval83_ow_condition_"+key,slots,out var controller)){ready=false;break;}
+   slots.Remove("recorded_location");if(ready)foreach(string key in ammo?new[]{"ow_resupply_ack"}:new[]{"fire","flood","combined","control","urgent","critical","desperate","expedite"})if(!bank.TryPick("control01",ammo?"naval84_ammo_"+key:"naval83_ow_condition_"+key,slots,out var controller)){ready=false;break;}
    if(_navalPackMemo.Count>=256)_navalPackMemo.Clear();_navalPackMemo[cache]=ready;return ready;
   }
   private NavalTestCoordinator _naval;private Snapshot _navalWorld;
-  bool INavalCalloutSink.NavalEnabled=>_config.RecordedRadioEnabled.Value&&_config.VoicePoolEnabled.Value&&_config.BattlefieldChatter.Value&&PlayerCallsignRoster.SlotFor(_config.EffectivePlayerCallsign)>0&&_config.AwacsCallsign.Value=="Overwatch"&&RecordedRadioLibrary.Current.Has("cast-ac7-wiseman","naval75_help_air")&&RecordedRadioLibrary.Current.Has("cast-ac7-golem1_knocker","naval75_help_air");
+  bool INavalCalloutSink.NavalEnabled=>_config.RecordedRadioEnabled.Value&&_config.VoicePoolEnabled.Value&&_config.BattlefieldChatter.Value&&PlayerCallsignRoster.SlotFor(_config.EffectivePlayerCallsign)>0&&_config.AwacsCallsign.Value=="Overwatch"&&RecordedRadioLibrary.Current.Has("unit-292","naval75_help_air")&&RecordedRadioLibrary.Current.Has("unit-501","naval75_help_air");
   bool INavalCalloutSink.NavalIdle=>_queue.Count==0&&!_output.HasAudioWork(RadioRole.Awacs)&&!_output.HasAudioWork(RadioRole.Game)&&!_output.HasAudioWork(RadioRole.Tower)&&!_startupGate.ShouldHoldAwacs(_pilotNow,false);
   bool INavalCalloutSink.OtherTaskActive=>_resupplyTask.Active||_groundSupport.HasActiveTask||_missionTask.Active;
   private void UpdateNaval(Snapshot s){_navalWorld=s;if(_naval==null)_naval=new NavalTestCoordinator(this);_naval.Update(s);}
   bool INavalCalloutSink.NavalSend(NavalSession ship,string key,RadioEventType type,int priority,Func<bool> valid,Action finished,bool controller){
    if(!controller&&key.StartsWith("sinking"))type=RadioEventType.NavalSinking;
    if(!controller&&!key.StartsWith("sinking")&&_pilotNow<ship.CrewSpeechUntil&&(ship.CrewSpeechValid==null||ship.CrewSpeechValid()))return false;
-   string voice=controller?"overlord":ProductionCast.Current.NavalVoice(ship.Callsign);if(voice==null)return false;
+   string voice=controller?"control01":ProductionCast.Current.NavalVoice(ship.Callsign);if(voice==null)return false;
    var slots=Slots("type",ship.Callsign,"callsign",_config.EffectivePlayerCallsign,"awacs",_config.AwacsCallsign.Value);
    bool gq=false,gun=false;
    if(!controller){string location=ship.Small?"boat-idle":"none";bool moving=false;if(_navalWorld!=null)foreach(var u in _navalWorld.UnitLifecycles)if(u.Id==ship.Id&&u.Velocity.x*u.Velocity.x+u.Velocity.z*u.Velocity.z>4){moving=true;break;}
@@ -50,11 +50,11 @@ namespace Overwatch.Comms {
   bool INavalCalloutSink.NavalBrief(NavalSession ship,CasReport report,Func<bool> valid,Action finished){
    if(_navalWorld==null||!ship.Cas.TryRecorded(_navalWorld,report,_config.EffectivePlayerCallsign,_config.AwacsCallsign.Value,true,out var body))return false;string text=_config.EffectivePlayerCallsign+", "+_config.AwacsCallsign.Value+". "+body;
    GroundSpeechPlayback.Plan(ship.Id,text,new GroundSpeechReceipt{Valid=valid,OnFinished=finished});
-   return QueueText(RadioRole.Awacs,RadioEventType.CasBriefing,text,_pilotNow,70,10f,0,false,duplicateWindowSeconds:0,subjectId:ship.Id,bypassStartupHold:true,recordedVoice:RecordedAudioProvider.OverlordVoiceId);
+   return QueueText(RadioRole.Awacs,RadioEventType.CasBriefing,text,_pilotNow,70,10f,0,false,duplicateWindowSeconds:0,subjectId:ship.Id,bypassStartupHold:true,recordedVoice:RecordedAudioProvider.CommandRadioVoiceId);
   }
   void INavalCalloutSink.NavalCancelSpeech(uint id){if(_naval!=null)foreach(var ship in _naval.Ships)if(ship.Id==id){ship.CrewSpeechUntil=0;ship.CrewSpeechToken++;}_queue.RemoveAll(x=>x.SubjectId==id&&(NavalType(x.Type)||x.Type==RadioEventType.CasBriefing));CasTrackVisuals.Clear("naval:"+id);}
   private static bool NavalType(RadioEventType t)=>t==RadioEventType.NavalSupportAcknowledged||t==RadioEventType.NavalContact||t==RadioEventType.NavalRequest||t==RadioEventType.NavalReply||t==RadioEventType.NavalWarning||t==RadioEventType.NavalBrace||t==RadioEventType.NavalDamage||t==RadioEventType.NavalSinking||t==RadioEventType.NavalCoordination||t==RadioEventType.NavalIntercom;
   void INavalCalloutSink.NavalSwitchTask(){_groundSupport.ReleaseForTaskSwitch(_pilotNow);ResetMissionRoleToGeneral("naval assist accepted",_pilotNow,true);_log.LogInfo("Switching to explicitly named naval assist.");}
-  void INavalCalloutSink.NavalUnable(string reason){_log.LogInfo("Naval request not accepted: "+(reason??"unspecified")+"; groundTask="+_groundSupport.HasActiveTask+"; missionTask="+_missionTask.Active);var slots=Slots("callsign",_config.EffectivePlayerCallsign,"awacs",_config.AwacsCallsign.Value);if(!RecordedRadioLibrary.Current.TryPick("overlord",reason==null?"awacs_unable":"awacs_no_target",slots,out var line))return;QueueText(RadioRole.Awacs,RadioEventType.NavalReply,line.Text,_pilotNow,75,6,0,false,duplicateWindowSeconds:0,bypassStartupHold:true,recordedVoice:VoicePoolPolicy.Prefix+RecordedRadioLibrary.Current.BindSelected(line));}
+  void INavalCalloutSink.NavalUnable(string reason){_log.LogInfo("Naval request not accepted: "+(reason??"unspecified")+"; groundTask="+_groundSupport.HasActiveTask+"; missionTask="+_missionTask.Active);var slots=Slots("callsign",_config.EffectivePlayerCallsign,"awacs",_config.AwacsCallsign.Value);if(!RecordedRadioLibrary.Current.TryPick("control01",reason==null?"awacs_unable":"awacs_no_target",slots,out var line))return;QueueText(RadioRole.Awacs,RadioEventType.NavalReply,line.Text,_pilotNow,75,6,0,false,duplicateWindowSeconds:0,bypassStartupHold:true,recordedVoice:VoicePoolPolicy.Prefix+RecordedRadioLibrary.Current.BindSelected(line));}
  }
 }

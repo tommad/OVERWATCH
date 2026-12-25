@@ -8,13 +8,16 @@ namespace Overwatch.Speech
     internal sealed class RecordedRadioLine
     {
         internal ModularRadioRecipe Recipe;
+        internal InvernoTransmission Inverno;
+        internal string InvernoBinding;
+        internal string Binding => InvernoBinding ?? (Recipe == null ? Sha256 : Recipe.BindingHash);
         internal int PlayerSlot; internal PlayerAddressBook.Span[] AddressSpans; internal bool AddressReplace;
         internal int LawnmowerMusicOffsetMs=-1;
         internal float Seconds;
         internal RecordedRadioLine Copy()=>(RecordedRadioLine)MemberwiseClone();
         internal string Voice, Key, Text, File, Sha256, Pilot, Station, Ground, Aircraft, Location, Delivery, Phase, NeedsLoss, Status, Regroup, Survivors, Losses, Runway, TowerStation, PlayerKill;
     }
-    internal sealed class RecordedRadioLibrary
+    internal sealed partial class RecordedRadioLibrary
     {
         internal int LoadedLines {get;private set;}
         internal int StartupAssetChecks {get;private set;}
@@ -59,17 +62,17 @@ namespace Overwatch.Speech
                     }
                     // Early local-synth recovery clips predate the approved recorded cast.
                     // Do not resurrect their robotic voices when a live service is offline.
-                    if(line.Key=="recovery_hold"&&!(MiniJson.ExtractString(fields,"model")??"").StartsWith("eleven_",StringComparison.Ordinal))continue;
+                    if(line.Key=="recovery_hold"&&MiniJson.ExtractString(fields,"approved_hold")!="true")continue;
                     if(!ModularRadioRecipe.TryLoad(root,row,fields,out line.Recipe,exists))continue;
                     if(line.Recipe!=null&&!System.Text.RegularExpressions.Regex.IsMatch(line.Sha256??"",@"^[a-fA-F0-9]{64}$"))continue;
                     if(line.Key=="support_kill_reaction"&&(string.IsNullOrWhiteSpace(line.Ground)||line.PlayerKill!="true"))continue;
                     if((line.Key=="tower_takeoff"||line.Key=="tower_final")&&
                         (string.IsNullOrWhiteSpace(line.Pilot)||string.IsNullOrWhiteSpace(line.Runway)))continue;
                     if(line.Key.StartsWith("support_coordination_",StringComparison.Ordinal)&&
-                        (line.Voice!="overlord"||line.Station!="Overwatch"||string.IsNullOrWhiteSpace(line.Ground)||line.Delivery!="composed"||
+                        (line.Voice!="control01"||line.Station!="Overwatch"||string.IsNullOrWhiteSpace(line.Ground)||line.Delivery!="composed"||
                         (line.Key!="support_coordination_initial"&&line.Key!="support_coordination_repeat")))continue;
                     if(line.Key.StartsWith("lost_contact_",StringComparison.Ordinal)&&
-                        (line.Voice!="overlord"||line.Station!="Overwatch"||string.IsNullOrWhiteSpace(line.Ground)||line.Delivery!="composed"||
+                        (line.Voice!="control01"||line.Station!="Overwatch"||string.IsNullOrWhiteSpace(line.Ground)||line.Delivery!="composed"||
                         (line.Key!="lost_contact_status"&&line.Key!="lost_contact_0"&&line.Key!="lost_contact_1"&&line.Key!="lost_contact_2"&&line.Key!="lost_contact_3")))continue;
                     if(line.Key=="post_status_request"||line.Key=="post_status_report"||line.Key=="post_status_ack")
                     {
@@ -96,7 +99,33 @@ namespace Overwatch.Speech
                     if(line.Key!="air_defensive_missile")library._exact[line.Voice+"\n"+line.Text]=line;
                 }
             }
+            library.LoadInverno();
+            library.LoadTowerImpactCues();
             Current=library;
+        }
+        // The shared impact recording is nonverbal. Give each field a matching
+        // caption and remote lookup without duplicating the sound on disk.
+        private void LoadTowerImpactCues()
+        {
+            if (!_groups.TryGetValue("tower-incident-maris\nimpact", out var effects)) return;
+            foreach (var effect in effects)
+            {
+                if (effect.Binding == null || effect.Binding.Length < 16) continue;
+                if (!_takes.TryGetValue(effect.Voice+"~take-"+effect.Binding.Substring(0,16), out var takes)) continue;
+                foreach (var field in Comms.TowerRadioNames.Stations)
+                foreach (bool lost in new[]{true,false})
+                {
+                    var line = effect.Copy();
+                    line.TowerStation = field;
+                    line.Key = lost ? "tower_lost" : "tower_hit";
+                    line.Text = "[" + Comms.TowerRadioNames.Spoken(field) +
+                        (lost ? " transmission lost]" : " signal interrupted by impact]");
+                    string key = line.Voice + "\n" + line.Key;
+                    if (!_groups.TryGetValue(key, out var group)) _groups[key] = group = new List<RecordedRadioLine>();
+                    group.Add(line);
+                    takes.Add(line);
+                }
+            }
         }
         internal bool Has(string voice,string key) => _groups.ContainsKey(voice+"\n"+key);
         internal bool HasVoice(string voice)
@@ -152,11 +181,12 @@ namespace Overwatch.Speech
             return true;
         }
         private RecordedRadioLine Adapt(RecordedRadioLine line,IDictionary<string,string> slots){
+            if(!Matches(line.TowerStation,slots,"tower_station"))return null;
             int slot=Overwatch.Comms.PlayerCallsignRoster.SlotFor(Slot(slots,"callsign"));return _addresses.Adapt(line,slot);
         }
         internal string BindSelected(RecordedRadioLine line,int lawnmowerMusicOffsetMs=-1) {
             if(lawnmowerMusicOffsetMs>=0&&line.Voice=="easter_lawnmower"){line=line.Copy();line.LawnmowerMusicOffsetMs=Math.Min(86400000,lawnmowerMusicOffsetMs);}
-            string alias=line.Voice+"~take-"+(line.Recipe==null?line.Sha256:line.Recipe.BindingHash).Substring(0,16)+(line.PlayerSlot>1?"~player-"+line.PlayerSlot:"")+(line.LawnmowerMusicOffsetMs>=0?"~lawn-radio-"+line.LawnmowerMusicOffsetMs:""),key=alias+"\n"+line.Text;
+            string alias=line.Voice+"~take-"+line.Binding.Substring(0,16)+(line.PlayerSlot>1?"~player-"+line.PlayerSlot:"")+(line.LawnmowerMusicOffsetMs>=0?"~lawn-radio-"+line.LawnmowerMusicOffsetMs:""),key=alias+"\n"+line.Text;
             lock(_gate){if(!_selected.ContainsKey(key)){_selected[key]=line;_selectedOrder.Enqueue(key);while(_selected.Count>64)_selected.Remove(_selectedOrder.Dequeue());}}
             return alias;
         }
@@ -198,6 +228,7 @@ namespace Overwatch.Speech
             if(!TryResolve(voice,text,out var line))return false;
             try
             {
+                if(line.Inverno!=null){clip=line.Inverno.Assemble(_addresses,line);return true;}
                 if(line.Recipe!=null){clip=line.Recipe.Assemble(line.PlayerSlot>1?(Func<ClipData,ClipData>)(part=>_addresses.Apply(line,part)):null);SetCombatDelivery(line,clip);return true;}
                 byte[] bytes=File.ReadAllBytes(line.File);
                 if(bytes.Length>8*1024*1024)return false;

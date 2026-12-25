@@ -22,21 +22,21 @@ namespace Overwatch.Audio {
 
         private static string Fallback(RadioRole role, RadioEventType type, string text, uint subjectId)
         {
-            if (role == RadioRole.Awacs) return Prefix + "overlord";
-            if (role == RadioRole.Tower) return Prefix + "high-roller";
+            if (role == RadioRole.Awacs) return Prefix + "control01";
+            if (role == RadioRole.Tower) return Prefix + "atc-04";
             if (role != RadioRole.Game) return null;
             if (IsGround(type))
             {
                 var identity = GroundCallsign.Match(text ?? "");
                 if (identity.Success && string.Equals(identity.Groups[1].Value, "Hunter", StringComparison.OrdinalIgnoreCase)
-                    && identity.Groups[2].Value == "3") return Prefix + "gordon";
+                    && identity.Groups[2].Value == "3") return Prefix + "support03";
                 uint actor = identity.Success && uint.TryParse(identity.Groups[2].Value, out uint number) && number > 0
                     ? ((number - 1) / 2) % 2 : subjectId % 2;
-                return Prefix + (actor == 0 ? "bf3-actor-11" : "bf3-actor-12");
+                return Prefix + (actor == 0 ? "unit-474" : "unit-567");
             }
             if (type == RadioEventType.InGameComms) return Prefix + UnassignedWingman;
             if (type == RadioEventType.BattlefieldChatter || type == RadioEventType.FriendlyWeaponCall || type == RadioEventType.FriendlyDefensiveCall)
-                return Prefix + "bf3-actor-2";
+                return Prefix + "unit-107";
             return null;
         }
 

@@ -310,7 +310,7 @@
   "recorded_location_hail": [
     "{ground_callsign}, {situation}"
   ],
-  "recorded_gordon_hail": [
+  "recorded_support03_hail": [
     "{ground_callsign}, {situation}"
   ],
   "awacs_ground_support_standdown": [

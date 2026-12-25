@@ -30,13 +30,23 @@ namespace Overwatch.Audio
                     !Regex.IsMatch(voice??"",@"^[a-z0-9_-]{1,96}$")||
                     (kind!="ground"&&kind!="air"&&kind!="helicopter"&&kind!="naval"&&kind!="tower"))continue;
                 bool recordedOnly=MiniJson.ExtractString(row,"mode")=="recorded";
-                // Cloud-created actors can use their local recordings without a Qwen
-                // profile. They are never selected for an unsupported live request.
+                // Recorded-only assignments require an available entry in the installed bank.
                 if(recordedOnly ? !RecordedRadioLibrary.Current.HasVoice(voice) : !File.Exists(Path.Combine(root,"Profiles",voice+".safetensors")))continue;
                 var assignment=new Assignment{Callsign=callsign.Trim(),Kind=kind,Voice=voice,RecordedOnly=recordedOnly};
                 roster._assignments.Add(assignment);string identity=kind+"\n"+assignment.Callsign;
                 if(!roster._byIdentity.ContainsKey(identity))roster._byIdentity.Add(identity,assignment);
                 if((kind=="air"||kind=="helicopter")&&!roster._pilots.ContainsKey(assignment.Callsign))roster._pilots.Add(assignment.Callsign,assignment);
+            }
+            // Extend only an installed production roster, using its recorded actors.
+            // An explicit owner assignment always takes priority.
+            var towerVoices = new HashSet<string>(StringComparer.Ordinal);
+            foreach(var actor in roster._assignments)if(actor.Kind=="tower")towerVoices.Add(actor.Voice);
+            foreach(var station in InvernoAtc.All) {
+                string identity="tower\n"+station.Name;
+                if(!towerVoices.Contains(station.Voice)||roster._byIdentity.ContainsKey(identity))continue;
+                var assignment=new Assignment{Callsign=station.Name,Kind="tower",Voice=station.Voice,RecordedOnly=true};
+                roster._assignments.Add(assignment);
+                roster._byIdentity.Add(identity,assignment);
             }
             Current=roster;
         }
@@ -86,6 +96,9 @@ namespace Overwatch.Audio
         {
             if(role==RadioRole.Tower)
             {
+                // A named destination in a handoff is not the transmitting station.
+                if(TowerStation!=null&&_byIdentity.TryGetValue("tower\n"+TowerStation,out var tuned))
+                    return allowRecordedOnly||!tuned.RecordedOnly?VoicePoolPolicy.Prefix+tuned.Voice:null;
                 foreach(var a in _assignments)if((allowRecordedOnly||!a.RecordedOnly)&&a.Kind=="tower"&&(string.Equals(TowerStation,a.Callsign,StringComparison.OrdinalIgnoreCase)||ContainsStation(text,a.Callsign)))return VoicePoolPolicy.Prefix+a.Voice;
                 return null;
             }
@@ -93,6 +106,9 @@ namespace Overwatch.Audio
             if(VoicePoolPolicy.IsGround(type))
             {
                 if(text!=null&&_byIdentity.TryGetValue("ground\n"+text.Trim(),out var exact)&&(allowRecordedOnly||!exact.RecordedOnly))return VoicePoolPolicy.Prefix+exact.Voice;
+                // A named destination in a handoff is not the transmitting station.
+                if(TowerStation!=null&&_byIdentity.TryGetValue("tower\n"+TowerStation,out var tuned))
+                    return allowRecordedOnly||!tuned.RecordedOnly?VoicePoolPolicy.Prefix+tuned.Voice:null;
                 foreach(var a in _assignments)if((allowRecordedOnly||!a.RecordedOnly)&&a.Kind=="ground"&&VoiceIntentParser.ContainsSpokenCallsign(text,a.Callsign))return VoicePoolPolicy.Prefix+a.Voice;
                 return null;
             }

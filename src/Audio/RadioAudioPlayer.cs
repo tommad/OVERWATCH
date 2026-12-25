@@ -52,6 +52,7 @@ namespace Overwatch.Audio
             try {
                 RecordedRadioLibrary.Load(System.IO.Path.Combine(ContentPaths.Root, "RecordedRadio"));
                 log.LogInfo("Recorded radio library: " + RecordedRadioLibrary.Current.Count + " clips loaded.");
+                log.LogInfo("Inverno ATC: " + RecordedRadioLibrary.Current.InvernoCount + " station bindings loaded.");
                 ProductionCast.Load(ContentPaths.Root);
                 log.LogInfo("Production cast: " + ProductionCast.Current.Count + " exact identity assignments loaded.");
             } catch (System.Exception error) { log.LogWarning("Recorded radio library unavailable: " + error.Message); }
@@ -478,7 +479,7 @@ namespace Overwatch.Audio
                 audioClip.SetData(samples, 0);
 
                 if(_config.RadioReceptionEnabled.Value&&ReceptionPolicy.Filter(clip.Role,clip.Type)){
-                    receptionHost=new GameObject("Overwatch RX "+RadioNetPolicy.For(clip.Role,clip.Type));receptionHost.transform.SetParent(_host.transform,false);source=receptionHost.AddComponent<AudioSource>();receptionFilter=receptionHost.AddComponent<ReceptionFilter>();receptionFilter.Configure(RadioReceptionWorld.Quality(RadioNetPolicy.For(clip.Role,clip.Type)),_config.RadioReceptionStrength.Value,_config.RadioCharacter.Value,_config.RadioDistortion.Value,_config.OverlordRadioStrength.Value);
+                    receptionHost=new GameObject("Overwatch RX "+RadioNetPolicy.For(clip.Role,clip.Type));receptionHost.transform.SetParent(_host.transform,false);source=receptionHost.AddComponent<AudioSource>();receptionFilter=receptionHost.AddComponent<ReceptionFilter>();receptionFilter.Configure(RadioReceptionWorld.Quality(RadioNetPolicy.For(clip.Role,clip.Type)),_config.RadioReceptionStrength.Value,_config.RadioCharacter.Value,_config.RadioDistortion.Value,_config.RecordedRadioStrength.Value);
                 }else source = _host.AddComponent<AudioSource>();
                 source.playOnAwake = false;
                 source.spatialBlend = 0f;
@@ -586,6 +587,21 @@ namespace Overwatch.Audio
             if(IndependentNets&&best>=0){var a=_activeSources[best];RadioNetPanel.FocusReceiving(a.ReceiveToken,a.Role,a.Type,a.Text,Mathf.Max(.1f,a.Clip.length-a.Source.time));}
         }
 
+        internal static bool Audible(AudioSource source) =>
+            source != null && source.isPlaying && !source.mute && source.volume > 0f;
+
+        internal bool RadioActivity
+        {
+            get
+            {
+                if (_paused) return false;
+                if (_pushToTalkActive || MultiplayerRadio.Voice.HasAudibleVoice) return true;
+                foreach (var active in _activeSources)
+                    if (Audible(active.Source)) return true;
+                return false;
+            }
+        }
+
         internal bool HasSelectedNetAudio(){foreach(var a in _activeSources)if(a.Source!=null&&a.Source.isPlaying&&RadioNetPolicy.For(a.Role,a.Type)==RadioNetPanel.Selected)return true;return false;}
         private float ReceiveLevel(AudioSource source){float master=_config!=null?_config.Volume.Value:.8f;return source==null||master<=0?0:Mathf.Clamp01(source.volume/master);}
         private float VolumeForRole(RadioRole role)
@@ -599,7 +615,7 @@ namespace Overwatch.Audio
 
         private string VoiceForRole(RadioRole role)
         {
-            if(role==RadioRole.Awacs&&_config.OverlordVoiceEnabled.Value)return RecordedAudioProvider.OverlordVoiceId;
+            if(role==RadioRole.Awacs&&_config.CommandRadioVoiceEnabled.Value)return RecordedAudioProvider.CommandRadioVoiceId;
             string actor=role==RadioRole.Tower?_config.TowerVoice.Value:IsPlayerRole(role)?_config.PlayerVoice.Value:role==RadioRole.Game?_config.WingmanVoice.Value:_config.AwacsVoice.Value;
             if(RecordedAudioProvider.IsLocalVoice(actor))return actor;
             return RecordedRadioLibrary.Current.HasVoice(actor)?RecordedAudioProvider.PoolPrefix+actor:actor;

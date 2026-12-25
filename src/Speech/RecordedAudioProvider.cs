@@ -7,7 +7,7 @@ namespace Overwatch.Speech
 {
     internal sealed class RecordedAudioProvider
     {
-        internal const string OverlordVoiceId="__overlord_local__",PoolPrefix="__radio_pool__:";
+        internal const string CommandRadioVoiceId="__control01_local__",PoolPrefix="__radio_pool__:";
         internal const string TaskingChoicesText = "Copy your tasking request. State your mission type: close air support, combat air patrol, suppression of enemy air defenses, strike, maritime strike, or search and destroy.";
         internal const string DepartureChoiceText = "Copy. Do you want a vertical or conventional departure?";
         const string DepartureChoiceResourcePrefix = "Overwatch.Audio.Cues.departure-choice-";
@@ -23,13 +23,13 @@ namespace Overwatch.Speech
         readonly HashSet<string> jobs=new HashSet<string>(StringComparer.Ordinal);
         readonly DecodedAudioCache cache=new DecodedAudioCache();
         public RecordedAudioProvider(Config config){settings=config;}
-        internal static bool IsLocalVoice(string voice)=>voice==OverlordVoiceId||voice?.StartsWith(PoolPrefix,StringComparison.Ordinal)==true||Audio.TerminalRadioBurst.IsCameoVoice(voice)||Audio.EasterEggAudio.FinalForVoice(voice)!=null;
+        internal static bool IsLocalVoice(string voice)=>voice==CommandRadioVoiceId||voice?.StartsWith(PoolPrefix,StringComparison.Ordinal)==true||Audio.TerminalRadioBurst.IsCameoVoice(voice)||Audio.EasterEggAudio.FinalForVoice(voice)!=null;
         string Identity(string voice,string text)=>(voice??"")+"\ncomponents="+CasComponentLibrary.Enabled+"\n"+(text??"");
         public bool TryGetCached(string voice,string text,out ClipData clip)
         {lock(admission)return cache.TryGet(Identity(voice,text),Math.Max(0,settings.CacheSize.Value),out clip);}
         static string Actor(string voice)
         {
-            string actor=voice==OverlordVoiceId?"overlord":voice?.StartsWith(PoolPrefix,StringComparison.Ordinal)==true?voice.Substring(PoolPrefix.Length):null;
+            string actor=voice==CommandRadioVoiceId?"control01":voice?.StartsWith(PoolPrefix,StringComparison.Ordinal)==true?voice.Substring(PoolPrefix.Length):null;
             return actor?.EndsWith("~hes",StringComparison.Ordinal)==true?actor.Substring(0,actor.Length-4):actor;
         }
         public bool IsPrepared(string voice,string text)
@@ -37,7 +37,7 @@ namespace Overwatch.Speech
             if(Audio.TerminalRadioBurst.IsCameoVoice(voice))return true;
             var cameo=Audio.EasterEggAudio.FinalForVoice(voice);
             if(cameo!=null)return cameo.Text==text;
-            if (voice == OverlordVoiceId && text == TaskingChoicesText) return true;
+            if (voice == CommandRadioVoiceId && text == TaskingChoicesText) return true;
             string actor=Actor(voice);
             if (text == DepartureChoiceText && voice != null && DepartureChoiceVoiceFor(actor) == voice) return true;
             return actor!=null&&(CasComponentLibrary.Current.IsPrepared(actor,text)||RecordedRadioLibrary.Current.IsPrepared(actor,text));
@@ -72,7 +72,7 @@ namespace Overwatch.Speech
             }
             string actor=Actor(voice);
             bool departureChoice = text == DepartureChoiceText && voice != null && DepartureChoiceVoiceFor(actor) == voice;
-            if (voice == OverlordVoiceId && text == TaskingChoicesText || departureChoice)
+            if (voice == CommandRadioVoiceId && text == TaskingChoicesText || departureChoice)
             {
                 string resource = departureChoice ? DepartureChoiceResource(actor) : TaskingChoicesResource;
                 using (var stream = typeof(RecordedAudioProvider).Assembly.GetManifestResourceStream(resource))

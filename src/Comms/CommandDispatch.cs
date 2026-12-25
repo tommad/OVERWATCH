@@ -77,7 +77,7 @@ namespace Overwatch.Comms
             var context=new CommandContext{World=world,Intent=intent,Text=text,Pilot=pilot,Now=now,NamedTrack=namedTrack,SupportCount=supportCount};
             if(CommandRoutes.TryGetValue(intent.Kind,out var route)){route(this,context);return;}
             bool thanks=_config.RecordedRadioEnabled.Value&&_config.VoicePoolEnabled.Value&&intent.Station!=VoiceStation.Tower&&RecordedRadioPolicy.IsCourtesy(text);
-            if(thanks&&RecordedRadioLibrary.Current.TryPick("overlord","thanks",VoiceSlots(pilot),out var recording))
+            if(thanks&&RecordedRadioLibrary.Current.TryPick("control01","thanks",VoiceSlots(pilot),out var recording))
                 QueueText(RadioRole.Awacs,RadioEventType.VoiceCommandResponse,recording.Text,now,VoiceResponsePriority,4,0,false,bypassStartupHold:true,recordedVoice:Audio.VoicePoolPolicy.Prefix+recording.Voice);
             else CommandReply(context,"say_again");
         }

@@ -61,7 +61,7 @@ namespace Overwatch.Comms
                 if(unit.Id==id&&unit.Disabled){if(confirmedDestroyed==null||confirmedDestroyed.Contains(id))MarkDestroyed(id);else if(target!=null&&!target.Lost){target.Lost=true;Revision++;}continue;}
                 bool observed=false;GPos position=default(GPos);
                 foreach(var c in snapshot.Contacts)if(c.Id==id&&c.Observed&&!c.IsMissile&&Finite(c.Position)){observed=true;position=c.Position;break;}
-                bool reported=recentlyReported!=null&&recentlyReported.Contains(id)&&unit.Id==id&&Finite(unit.Position);
+                bool reported=!unit.RequiresTrack&&recentlyReported!=null&&recentlyReported.Contains(id)&&unit.Id==id&&Finite(unit.Position);
                 if(target==null)
                 {
                     if(unit.Id!=id||unit.IsMissile||(!observed&&!reported))continue;
@@ -71,7 +71,7 @@ namespace Overwatch.Comms
                 if(target.Destroyed)continue;
                 if(observed||reported)
                 {target.Position=observed?position:unit.Position;target.SeenAt=snapshot.Time;if(target.Lost){target.Lost=false;Revision++;}}
-                else if(snapshot.Time-target.SeenAt>30f&&!target.Lost){target.Lost=true;Revision++;}
+                else if((unit.RequiresTrack||snapshot.Time-target.SeenAt>30f)&&!target.Lost){target.Lost=true;Revision++;}
             }
             foreach(var t in Targets)
             {

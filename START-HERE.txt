@@ -1,28 +1,101 @@
 OVERWATCH   /   NUCLEAR OPTION 0.35
-1.11 T1   |   Windows x64   |   Full prerelease   |   Runtime 1.1.1.35
+1.11 T5   |   Windows x64   |   Full prerelease   |   Runtime 1.1.5.35
 
 This ZIP includes the plugin, recording bank, and offline CPU speech
-recognition. No earlier version of OVERWATCH is needed.
+recognition. No earlier version of OVERWATCH is needed. This is a full
+replacement. The new plugin and recording bank must stay together.
 
 INSTALL
 
-1. Close Nuclear Option. Update the game to 0.35 and install BepInEx 5 x64
+1. Close Nuclear Option. Update the game to 0.35.4 and install BepInEx 5 x64
    if needed. In Steam, choose Manage > Browse local files. The game
    folder contains NuclearOption.exe.
 
 2. If upgrading, move the old OverwatchRadio folder outside BepInEx\plugins.
    Disable the separate RadioChatter mod and any duplicate installations.
-   Keep your configuration and optional models.
+   Keep your configuration and optional models. Do not merge the old
+   OverwatchRadio folder with this version. Mixing versions can cause
+   missing calls, especially in multiplayer.
 
 3. Extract this ZIP into the game folder, merging the BepInEx folders.
    Check that this file exists next to the bank-overwatch-100-core folder
-   inside the plugin directory:
+   inside the plugin directory.
    BepInEx\plugins\OverwatchRadio\Overwatch.dll
 
-4. Start the game. Check Settings > OVERWATCH for 1.11 T1. The BepInEx
-   log should show 1.1.1.35. If the menu disappears during startup,
+4. Start the game. Check Settings > OVERWATCH for 1.11 T5. The BepInEx
+   log should show 1.1.5.35. If the menu disappears during startup,
    close the game and check HideManagerGameObject = true under
    [Chainloader] in BepInEx\config\BepInEx.cfg.
+
+TOWER STRIKES
+
+Use a friendly airfield with a physical control tower. Select Tower and
+enable priority Command monitoring. Recorded radio must be enabled.
+
+1. Compare a near miss, a surviving hit and a disabled tower. A surviving
+   hit can briefly interrupt the radio. Only a confirmed tower loss shuts
+   down clearances. A hangar hit alone should leave the tower working.
+2. A conventional loss triggers an impact, two unanswered radio checks,
+   an offline broadcast and a CEV repair request. The impact and radio
+   checks are local. OVERWATCH broadcasts the outage on Command.
+3. A nuclear loss triggers a cut-off call and a nuclear confirmation on
+   Command. Check that the conventional sequence does not play too.
+4. After repairs, verify normal service and a fresh response to a new hit.
+
+SEAD AND RADAR WARNINGS
+
+Only a current friendly track can supply a precise radar target. The game
+decides when a track is current. Try a moving radar, let the track expire,
+then reacquire it. The red marker and new vectors should disappear on
+track loss. A new task can be requested when the unit is observed again.
+
+For a native directional radar warning, look for RWR and a compass bearing
+on the local radio panel. It lasts up to four seconds and is rounded to
+15 degrees. It carries no distance or map pin and stays with the pilot.
+The game's own radar warning tone remains in use.
+
+INVERNO HIGHLANDS
+
+Cold Front has 33 local controllers. Free Flight has 16 and Palace
+Arrest has 18. All three use 16 approach sectors. Only friendly,
+operational sites with a compatible runway or pad can clear you.
+
+1. Start at a friendly runway on Tower. Request a callsign. Check the
+   station name, taxi direction and hold-short call. At Borealis, include
+   left or right in runway readbacks, for example "two three left".
+2. Once airborne and outside local control, tune the approach sector.
+   Use your assigned callsign and a friendly destination. For example,
+   "Borealis Approach, Falcon one one, inbound for Larix". Listen for
+   sector changes, the handoff to Tower and the field-in-sight request.
+3. Try a VTOL pad in Cold Front. N18 has pads only. At Red Belt, check
+   that Opencut Control and Red Belt Tower remain separate.
+
+4. Request a CAS briefing on Command. Listen for target locations,
+   tracks, bearing and range. Try returning to base and declaring a
+   mayday. Expect a spoken location when a suitable field is available.
+5. Listen for the tower end beep and the OVERWATCH opening and closing
+   tones. Emergency calls can cut off during an impact. Approach and
+   local control have different voices at the 19 secondary stations.
+6. The default radio mix uses 65% treatment on recorded speech.
+   If you customized the previous version, review RecordedRadioStrength
+   and CommandRadioVoiceEnabled under Audio in your configuration.
+   Those settings now use new names and start at their defaults.
+
+If the new lines are missing, look for "Inverno ATC" and "589 station
+bindings loaded" in BepInEx\LogOutput.log.
+
+HUD AND MUSIC CHECK
+
+Select a friendly aircraft, vehicle and ship. Look for the assigned
+callsign under its type in the helmet display. Switch targets and clear
+the selection. Check that the range keeps updating, with no duplicate
+or sticky names. Toggle Friendly HUD callsigns in OVERWATCH > HUD.
+
+With the game's dynamic music audible, try Tower and Command calls,
+push-to-talk, and multiplayer voice. Music should drop to 25% of your
+normal level, hold through short gaps, and fade back after the last call.
+Adjust Music during radio traffic in OVERWATCH > Audio. Choose 100% to
+disable music ducking. Try changing the game's music level mid-call.
 
 FIRST FLIGHT
 
@@ -33,13 +106,15 @@ choices, select one, then open the map's TASK tab and check the marker.
 If possible, also try crossing-runway traffic, radar payloads, ship
 resupply, and kill reports. Watch for missing or repeated calls.
 
-For a private co-op test, everyone including the host needs T1 and the
-same 1.11 bank. Test the host and client separately. Live gameplay and
+For a private co-op test, everyone including the host needs T5 and the
+same T5 bank. Only host-generated controller calls go on the shared
+radio timeline. Replies generated by your client remain local. Team PTT
+still works. Test the host and client separately. Live gameplay and
 multiplayer are still unverified. Do not mix versions.
 
 REPORT A PROBLEM
 
-Include the game build, T1, map, aircraft, solo/host/client, exact words
+Include the game build, T5, map, aircraft, solo/host/client, exact words
 or button used, expected result, actual result and approximate time.
 After quitting, copy BepInEx\LogOutput.log before starting another game.
 Review it for personal information and share it privately with the tester
@@ -47,6 +122,6 @@ coordinator. A short clip of the radio exchange also helps.
 
 ROLL BACK
 
-Close the game. Move the T1 OverwatchRadio folder out of BepInEx/plugins.
+Close the game. Move the T5 OverwatchRadio folder out of BepInEx/plugins.
 Restore your original folder if compatible with your game version, or
 leave the mod disabled. Keep your saved configuration and voice data.

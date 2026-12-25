@@ -94,9 +94,9 @@ namespace Overwatch.Comms
             UnitLifecycleInfo unit = default(UnitLifecycleInfo);
             foreach (var candidate in s.UnitLifecycles) if (candidate.Id == contact.Id) { unit = candidate; break; }
             if (unit.Id != contact.Id || unit.Disabled || unit.IsFriendly || unit.IsMissile) return false;
-            if (s.Player.Valid && GPos.Distance2D(s.Player.Position, contact.Position) > MaxMissionDistanceM) return false;
+            if (s.Player.Valid && (!Finite(s.Player.Position) || GPos.Distance2D(s.Player.Position, contact.Position) > MaxMissionDistanceM)) return false;
             return role == FlightMissionRole.Cap ? contact.IsAircraft : role == FlightMissionRole.MaritimeStrike ? unit.IsShip :
-                role == FlightMissionRole.Sead ? !contact.IsAircraft && contact.IsAirDefense :
+                role == FlightMissionRole.Sead ? !unit.IsAircraft && !contact.IsAircraft && contact.IsAirDefense :
                 role == FlightMissionRole.Cas ? !contact.IsAircraft && unit.IsGroundVehicle :
                 !contact.IsAircraft && (unit.IsGroundVehicle || unit.IsBuilding || unit.IsShip);
         }
@@ -104,12 +104,6 @@ namespace Overwatch.Comms
         internal static bool KnownMissionTarget(Snapshot s, FlightMissionRole role, uint id)
         {
             foreach (var contact in s.Contacts) if (contact.Id == id && MissionEligible(s, contact, role)) return true;
-            if (role != FlightMissionRole.Sead) return false;
-            foreach (var emitter in s.RadarEmitters) if (emitter.Id == id && Finite(emitter.Position))
-            {
-                foreach (var unit in s.UnitLifecycles) if (unit.Id == id && !unit.IsFriendly && !unit.Disabled && !unit.IsMissile && !unit.IsAircraft)
-                    return !s.Player.Valid || GPos.Distance2D(s.Player.Position, emitter.Position) <= MaxMissionDistanceM;
-            }
             return false;
         }
     }

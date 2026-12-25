@@ -66,7 +66,7 @@ namespace Overwatch.Comms
                     Position = fact.Position, HasPosition = MapTaskBoardPolicy.Finite(fact.Position), Assigned = ship.Accepted,
                     Priority = Math.Min(2, Math.Max(0, ship.Peak)), Age = Math.Max(0, s.Time - fact.LastAttack) });
             }
-            if (_missionTask.Active)
+            if (_missionTask.Active && _missionTask.TracksCurrent(s))
                 board.Rows.Add(new MapTaskRow { Key = MapTaskBoardPolicy.Key(MapTaskKind.Mission, _missionTask.KeyId), Kind = MapTaskKind.Mission,
                     TargetId = _missionTask.TargetId, TargetIds = _missionTask.TargetIds.ToArray(), Role = _missionTask.Role, Callsign = _config.AwacsCallsign.Value,
                     Title = MissionTaskCoordinator.Name(_missionTask.Role).ToUpperInvariant(), Description = _missionTask.Label,
@@ -128,15 +128,6 @@ namespace Overwatch.Comms
                     TargetId = contact.Id, Role = role, Callsign = _config.AwacsCallsign.Value, Title = MissionTaskCoordinator.Name(role).ToUpperInvariant(),
                     Description = "Known contact: " + (string.IsNullOrWhiteSpace(contact.DisplayName) ? "hostile target" : contact.DisplayName) + ". Request this target from Overwatch.",
                     Position = contact.Position, HasPosition = true, DistanceM = GPos.Distance2D(s.Player.Position, contact.Position) });
-            }
-            foreach (var emitter in s.RadarEmitters)
-            {
-                if (seen.Contains(emitter.Id) || !MapTaskBoardPolicy.KnownMissionTarget(s, FlightMissionRole.Sead, emitter.Id)) continue;
-                seen.Add(emitter.Id);
-                candidates.Add(new MapTaskRow { Key = MapTaskBoardPolicy.Key(MapTaskKind.Mission, emitter.Id), Kind = MapTaskKind.Mission,
-                    TargetId = emitter.Id, Role = FlightMissionRole.Sead, Callsign = _config.AwacsCallsign.Value, Title = "SEAD",
-                    Description = "Known radar emitter: " + (emitter.DisplayName ?? "hostile radar") + ". Request suppression tasking.",
-                    Position = emitter.Position, HasPosition = true, DistanceM = GPos.Distance2D(s.Player.Position, emitter.Position) });
             }
             candidates=MapMissionGrouping.Fold(s,candidates);
             for (int i = 0; i < candidates.Count && i < MapTaskBoardPolicy.MaxMissionRows; i++) rows.Add(candidates[i]);

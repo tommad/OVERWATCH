@@ -25,7 +25,7 @@ namespace Overwatch.Audio
                 case RadioEventType.EasterEggEvent:case RadioEventType.EasterEggEmergency:
                 case RadioEventType.EasterEggLossBurst:return 3;
                 case RadioEventType.EasterEggIntro:case RadioEventType.EasterEggFinalCall:return 4;
-                case RadioEventType.TowerGoAround:case RadioEventType.TowerImpact:case RadioEventType.BrokenArrowCall:case RadioEventType.BrokenArrowControl:return 4;
+                case RadioEventType.TowerGoAround:case RadioEventType.TowerImpact:case RadioEventType.TowerNuclearPanic:case RadioEventType.BrokenArrowCall:case RadioEventType.BrokenArrowControl:return 4;
                 case RadioEventType.TowerThreatReport:case RadioEventType.TowerLossCheck:case RadioEventType.TowerLossBroadcast:case RadioEventType.TowerCevRequest:return 3;
                 case RadioEventType.NavalContact:return 0;
                 case RadioEventType.NavalRequest:case RadioEventType.NavalCoordination:case RadioEventType.NavalIntercom:return 2;

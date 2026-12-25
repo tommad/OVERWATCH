@@ -23,7 +23,7 @@ namespace Overwatch.Comms
             _destroyed.Add(id);foreach(uint member in TargetIds)if(!_destroyed.Contains(member)){if(_destroyed.Contains(TargetId))TargetId=member;return false;}
             Clear();return true;
         }
-        internal void Clear(){Active=false;TargetId=KeyId=0;Label=null;TargetIds.Clear();_destroyed.Clear();}
+        internal void Clear(){Position=default;_trackRequired.Clear();Active=false;TargetId=KeyId=0;Label=null;TargetIds.Clear();_destroyed.Clear();}
         private static UnitLifecycleInfo Unit(Snapshot s,uint id)
         {foreach(var u in s.UnitLifecycles)if(u.Id==id)return u;return default(UnitLifecycleInfo);}
         internal bool TryAssign(Snapshot s,FlightMissionRole role,string pilot,string station,out string reply,uint exactTarget=0,IEnumerable<uint> exactTargets=null)
@@ -35,7 +35,11 @@ namespace Overwatch.Comms
             { FailureReason = "One or more requested targets are no longer available."; reply = null; return false; }
             Clear();
             Active = candidate.Active; TargetId = candidate.TargetId; KeyId = candidate.KeyId;
-            TargetIds.AddRange(candidate.TargetIds); Position = candidate.Position; Label = candidate.Label;
+            TargetIds.AddRange(candidate.TargetIds);
+            foreach(uint id in TargetIds)
+                if(role==FlightMissionRole.Sead || Unit(s,id).RequiresTrack || s.TryCurrentContact(id,out var c)&&c.IsAirDefense)
+                    _trackRequired.Add(id);
+            Position = candidate.Position; Label = candidate.Label;
             Role = candidate.Role; _seenAt = candidate._seenAt; FailureReason = null;
             return true;
         }
@@ -47,13 +51,7 @@ namespace Overwatch.Comms
             foreach(var c in s.Contacts)
             {
                 if(exactTarget!=0&&c.Id!=exactTarget)continue;
-                if(c.Id==0||!c.Observed||c.IsMissile)continue;
-                var u=Unit(s,c.Id);if(u.Id!=c.Id||u.Disabled||u.IsFriendly)continue;
-                bool eligible=role==FlightMissionRole.Cap ? c.IsAircraft :
-                    role==FlightMissionRole.MaritimeStrike ? u.IsShip :
-                    role==FlightMissionRole.Sead ? !c.IsAircraft && c.IsAirDefense :
-                    role==FlightMissionRole.Cas ? u.IsGroundVehicle : !c.IsAircraft && (u.IsGroundVehicle||u.IsBuilding||u.IsShip);
-                if(!eligible)continue;
+                if(!MapTaskBoardPolicy.MissionEligible(s,c,role))continue;
                 float distance=GPos.Distance2D(s.Player.Position,c.Position);if(distance>80000f)continue;
                 float score=distance;
                 if(role==FlightMissionRole.Cas)
@@ -66,16 +64,6 @@ namespace Overwatch.Comms
                 }
                 if(score<best){best=score;chosen=c;}
             }
-            if(float.IsPositiveInfinity(best) && role==FlightMissionRole.Sead)
-            {
-                foreach(var emitter in s.RadarEmitters)
-                {
-                    if(exactTarget!=0&&emitter.Id!=exactTarget)continue;
-                    var u=Unit(s,emitter.Id);if(emitter.Id==0||u.Id!=emitter.Id||u.Disabled||u.IsFriendly||u.IsMissile||u.IsAircraft)continue;
-                    float distance=GPos.Distance2D(s.Player.Position,emitter.Position);
-                    if(distance<best&&distance<=80000f){best=distance;chosen=new ContactInfo{Id=emitter.Id,Position=emitter.Position,DisplayName=emitter.DisplayName,Observed=true};}
-                }
-            }
             if(float.IsPositiveInfinity(best))return false;
             Active=true;TargetId=KeyId=chosen.Id;TargetIds.Add(chosen.Id);Position=chosen.Position;_seenAt=s.Time;
             if(exactTargets!=null)foreach(uint id in exactTargets)
@@ -86,22 +74,35 @@ namespace Overwatch.Comms
             reply=pilot+", "+station+". "+roleName+" task: "+chosen.DisplayName+(location.Length>0?", "+location:"")+". Bearing "+NumberSpeech.Bearing(GPos.Bearing(s.Player.Position,Position))+", "+RadioText.FormatRange(GPos.Distance2D(s.Player.Position,Position),s.Units)+". Marked red on your map and HUD.";
             return true;
         }
+        readonly HashSet<uint> _trackRequired=new HashSet<uint>();
+        internal bool TracksCurrent(Snapshot s)
+        {
+            foreach(uint id in _trackRequired)
+            {
+                if(_destroyed.Contains(id))continue;
+                if(s==null || !s.TryCurrentContact(id,out var contact) || contact.IsAircraft)return false;
+                var u=Unit(s,id);
+                if(u.Id!=id||u.IsFriendly||u.IsAircraft||u.IsMissile||u.Disabled)return false;
+            }
+            return true;
+        }
         internal string Update(Snapshot s)
         {
             if(!Active)return null;
             foreach(var u in s.UnitLifecycles)if(u.Disabled&&TargetIds.Contains(u.Id))_destroyed.Add(u.Id);
             uint anchor=0;foreach(uint id in TargetIds)if(!_destroyed.Contains(id)){anchor=id;break;}
             if(anchor==0){Clear();return "All assigned targets destroyed. Task complete.";}
+            if(!TracksCurrent(s)){Clear();return "Datalink track lost. Task marker cleared. Request fresh tasking."; }
             if(_destroyed.Contains(TargetId))TargetId=anchor;
             int seen=0;GPos center=default(GPos);
             foreach(var c in s.Contacts)if(TargetIds.Contains(c.Id)&&!_destroyed.Contains(c.Id)&&c.Observed){center.x+=c.Position.x;center.y+=c.Position.y;center.z+=c.Position.z;seen++;}
             if(seen>0){Position=new GPos(center.x/seen,center.y/seen,center.z/seen);_seenAt=s.Time;}
-            if(seen==0&&Role==FlightMissionRole.Sead)foreach(var e in s.RadarEmitters)if(e.Id==TargetId){Position=e.Position;_seenAt=s.Time;break;}
             if(s.Time-_seenAt>60f){Clear();return "Assigned target track is stale. Red task marker cleared. Request fresh tasking.";}
             return null;
         }
         internal string Vector(Snapshot s,string pilot,string station)
         {
+            if(!Active||!TracksCurrent(s))return pilot+", "+station+". No current target track.";
             string location=RadioLocation.Relative(s,Position);
             return pilot+", "+station+". "+Label+". Last observed bearing "+NumberSpeech.Bearing(GPos.Bearing(s.Player.Position,Position))+", "+RadioText.FormatRange(GPos.Distance2D(s.Player.Position,Position),s.Units)+"."+(location.Length>0?" Target is "+location+".":"");
         }

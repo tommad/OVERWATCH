@@ -119,6 +119,13 @@ namespace Overwatch.Comms
             string awacs = Normalize(awacsCallsign);
             var result = new VoiceIntent { Callsign = "", ObjectiveQuery = "" };
             var stations = new List<(string name,VoiceStation role)> { ("tower",VoiceStation.Tower),("deck",VoiceStation.Tower),("carrier",VoiceStation.Tower),("awacs",VoiceStation.Awacs) };
+            // Only treat a named control/approach prefix as an address. A request
+            // for an approach on Command must not retune the command itself.
+            if (line.Contains(" control") || line.Contains(" approach")) {
+                var words=line.Split(' ');
+                int addressed=TowerRadioNames.LeadingWordCount(words);
+                if (addressed>0) stations.Add((string.Join(" ",words,0,addressed),VoiceStation.Tower));
+            }
             if (awacs.Length > 0) stations.Add((awacs,VoiceStation.Awacs));
             int first = int.MaxValue, addressEnd = 0;
             foreach (var station in stations)

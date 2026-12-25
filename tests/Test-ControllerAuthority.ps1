@@ -24,21 +24,28 @@ $type.GetMethod('Write',$instance).Invoke($reply,@($writer,$false))|Out-Null
 $writer.Flush();$stream.Position=0
 $reader=[IO.BinaryReader]::new($stream,[Text.Encoding]::UTF8,$true)
 $accepted=$null-ne$type.GetMethod('Read',$static).Invoke($null,@($reader,$false,$false))
-$admissionType=$assembly.GetType('Overwatch.Comms.MpReplyAdmission')
-$admission=[Activator]::CreateInstance($admissionType,$true)
-$rateAccepted=$admissionType.GetMethod('Admit',$instance).Invoke($admission,@([uint32]12,[uint32]1,[single]10))
-$source=Get-Content "$root/src/Comms/MultiplayerRadioTimeline.cs" -Raw
-$directOffer=$source.Contains('reply.Origin=owner;HostOffer(reply,subject,flags,null);')
-$evidence=@{
-    binary_sha256=(Get-FileHash "$root/bin/Overwatch.dll" -Algorithm SHA256).Hash.ToLowerInvariant()
-    fabricated_packet_passed_shape_validation=$accepted
-    fabricated_sequence_passed_admission=$rateAccepted
-    current_request_path_directly_offers_client_payload=$directOffer
-    live_network_exploit_tested=$false
-    scope='Actual compiled packet decoder and admission policy; static request-path inspection. No game/network exploit was executed.'
-    host_verification_implemented=$false
-}
-$evidence|ConvertTo-Json|Set-Content "$root/verification/controller-authority.json"
 $reader.Dispose();$writer.Dispose();$stream.Dispose()
-if($accepted-and$rateAccepted-and$directOffer){Write-Output 'CONFIRMED: controller metadata admission does not establish host world authority.'}
-else{throw 'Authority path changed; review the implementation and replace this characterization before clearing the release gate.'}
+if($accepted){throw 'Unattributed controller reply was accepted'}
+$radio=$assembly.GetType('Overwatch.Comms.MultiplayerRadio')
+if($radio.GetMethod('TimelineRequest',$static) -or $radio.GetMethod('RelayStationReply',$static)){throw 'A client controller relay is present'}
+foreach($kind in @('TowerTakeoff','TowerImpact','TowerNuclearPanic','TowerThreatReport','TowerLossBroadcast','TowerLossCheck','TowerCevRequest','CasBriefing','VoiceCommandResponse')){
+    $role=if($kind -in @('TowerTakeoff','TowerImpact','TowerNuclearPanic','TowerThreatReport')){'Tower'}else{'Awacs'}
+    $r=[Enum]::Parse($assembly.GetType('Overwatch.Comms.RadioRole'),$role)
+    $t=[Enum]::Parse($assembly.GetType('Overwatch.Comms.RadioEventType'),$kind)
+    $type.GetField('Role',$instance).SetValue($reply,$r)
+    $type.GetField('Type',$instance).SetValue($reply,$t)
+    $type.GetField('Origin',$instance).SetValue($reply,[uint32]1)
+    $local=$type.GetMethod('LocalOnly',$static).Invoke($null,@($r,$t))
+    if($local -ne ($kind -in @('TowerTakeoff','CasBriefing','VoiceCommandResponse'))){throw "Unexpected local reply for $kind"}
+    foreach($hostFrame in @($false,$true)){
+        $stream=[IO.MemoryStream]::new()
+        $writer=[IO.BinaryWriter]::new($stream,[Text.Encoding]::UTF8,$true)
+        $type.GetMethod('Write',$instance).Invoke($reply,@($writer,$hostFrame))
+        $writer.Flush();$stream.Position=0
+        $reader=[IO.BinaryReader]::new($stream,[Text.Encoding]::UTF8,$true)
+        $result=$type.GetMethod('Read',$static).Invoke($null,@($reader,$hostFrame,$true))
+        if(($null -ne $result) -ne $hostFrame){throw "Unexpected frame result for $kind"}
+        $reader.Dispose();$writer.Dispose();$stream.Dispose()
+    }
+}
+Write-Output 'Host-only controller relay and local reply policy passed. Live peer tests pending.'

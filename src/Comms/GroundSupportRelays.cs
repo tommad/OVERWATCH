@@ -68,8 +68,8 @@ namespace Overwatch.Comms
                 var slots=Slots("ground_callsign",group.Callsign,"awacs","Overwatch","recorded_delivery","composed");
                 // No slow/silent fallback and no fabricated tasking. Wait for both
                 // exact-callsign recordings to be approved and installed as a set.
-                if(!RecordedRadioLibrary.Current.HasMatching("overlord","support_coordination_initial",slots)||
-                    !RecordedRadioLibrary.Current.HasMatching("overlord","support_coordination_repeat",slots))continue;
+                if(!RecordedRadioLibrary.Current.HasMatching("control01","support_coordination_initial",slots)||
+                    !RecordedRadioLibrary.Current.HasMatching("control01","support_coordination_repeat",slots))continue;
                 string phrase=group.Relay.Count==0?"support_coordination_initial":"support_coordination_repeat";
                 if(_sink.QueueCallout(RadioRole.Awacs,RadioEventType.SupportCoordination,phrase,slots,now,60,6f,group.Id,0f,false))
                 {group.Relay.Queued(now,group.Delivery.EngagementLosses);_nextCoordinationAt=now+30f;

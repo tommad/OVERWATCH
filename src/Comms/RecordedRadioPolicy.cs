@@ -64,8 +64,8 @@ namespace Overwatch.Comms
                 case "ground_support_followup_ack": return "support_pack_ack";
                 case "ground_support_acknowledged":
                     return slots!=null&&slots.ContainsKey("recorded_ack_ready")?"support_acknowledged":null;
-                case "recorded_gordon_hail":
-                    if(slots!=null&&slots.TryGetValue("recorded_threat",out string category)&&(category=="ground_armor"||category=="ground_vehicles"))return category+"_gordon_location";
+                case "recorded_support03_hail":
+                    if(slots!=null&&slots.TryGetValue("recorded_threat",out string category)&&(category=="ground_armor"||category=="ground_vehicles"))return category+"_support03_location";
                     return null;
                 case "awacs_support_handoff": return "support_handoff";
                 case "recorded_helicopter_lead": return "helicopter_help";
