@@ -3,14 +3,21 @@ using System.Linq;
 using Overwatch.Game;
 using Overwatch.Audio;
 namespace Overwatch.Comms {
- internal enum QuickRadioAction { CheckIn,Repeat,AcceptAssist,DeclineAssist,Callsign,Departure,Approach,Landing,FieldInSight,RunwayVacated,Readback,Mayday,RtbRearm,RtbFuel,RtbDamage,RtbRoutine,CancelMayday,Picture,CasTask,CapTask,SeadTask,StrikeTask,MaritimeTask,SearchTask,TargetVector,SupportVector,RecoveryVector,TargetBrief,CancelTask,RadioCheck,RadioQuiet,RadioResume }
+ internal enum QuickRadioAction { CheckIn,Repeat,AcceptAssist,DeclineAssist,Callsign,Departure,Approach,Landing,FieldInSight,RunwayVacated,Readback,Mayday,RtbRearm,RtbFuel,RtbDamage,RtbRoutine,CancelMayday,Picture,CasTask,CapTask,SeadTask,StrikeTask,MaritimeTask,SearchTask,TargetVector,SupportVector,RecoveryVector,TargetBrief,CancelTask,RadioCheck,RadioQuiet,RadioResume,VerticalTakeoff,ConventionalTakeoff }
  internal sealed class QuickRadioState {
   internal MapTaskBoardState Board=new MapTaskBoardState();internal string Tower,Readback,Notice;
   internal bool Valid,TowerAvailable,CanCommand,TowerBusy;internal RadioNet Selected;
+  internal TowerDepartureModeExchange DepartureChoice;
  }
- internal struct QuickRadioRequest {internal int Mission,Aircraft;internal string Target;internal QuickRadioAction Action;}
+ internal struct QuickRadioRequest {
+  internal int Mission,Aircraft;internal string Target;internal QuickRadioAction Action;
+  internal TowerDepartureModeExchange DepartureChoice;
+ }
  internal static class QuickRadioPolicy {
-  internal static bool TowerAction(QuickRadioAction action)=>action>=QuickRadioAction.Callsign&&action<=QuickRadioAction.Readback;
+  internal static TowerDepartureMode DepartureMode(QuickRadioAction action) =>
+   action==QuickRadioAction.VerticalTakeoff ? TowerDepartureMode.Vertical :
+   action==QuickRadioAction.ConventionalTakeoff ? TowerDepartureMode.Conventional : TowerDepartureMode.None;
+  internal static bool TowerAction(QuickRadioAction action)=>(action>=QuickRadioAction.Callsign&&action<=QuickRadioAction.Readback)||DepartureMode(action)!=TowerDepartureMode.None;
   internal static bool Assist(MapTaskRow row)=>row!=null&&row.Kind!=MapTaskKind.Mission&&row.Kind!=MapTaskKind.NavalResupply;
   internal static bool Allowed(QuickRadioState state,QuickRadioAction action,out string reason){
    reason=null;if(state==null||!state.Valid){reason="Select a live aircraft first.";return false;}
@@ -19,6 +26,10 @@ namespace Overwatch.Comms {
    if(state.Selected!=(tower?RadioNet.Tower:RadioNet.Command)){reason=tower?"Tune Tower for this request.":"Tune Command for this request.";return false;}
    if(tower&&!state.TowerAvailable){reason="No local tower or approach controller is available.";return false;}
    if(action!=QuickRadioAction.Callsign&&action!=QuickRadioAction.Mayday&&!state.CanCommand){reason=state.Notice??"Contact Tower for your callsign first.";return false;}
+   if(DepartureMode(action)!=TowerDepartureMode.None){
+    if(state.DepartureChoice==null){reason="Tower is no longer waiting for a takeoff choice.";return false;}
+    if(state.TowerBusy){reason="Wait for Tower to finish speaking.";return false;}
+   }
    if((action==QuickRadioAction.AcceptAssist||action==QuickRadioAction.DeclineAssist)&&state.Board.RequestPending){reason="A request is already awaiting the host.";return false;}
    if(action==QuickRadioAction.Readback&&(state.TowerBusy||string.IsNullOrEmpty(state.Readback))){reason=state.TowerBusy?"Wait for Tower to finish speaking.":"No readback is currently required.";return false;}return true;
   }
@@ -69,13 +80,26 @@ namespace Overwatch.Comms {
    result.Valid=world!=null&&world.InMission&&world.Mode!=GameMode.Editor&&world.Player.Valid&&!world.Player.Destroyed&&!world.Player.Ejected&&_config.Enabled.Value;
    result.CanCommand=result.Board.CanCommand;result.Notice=result.Board.Notice;
    result.Tower=RadioNetPanel.TowerDisplay;result.TowerAvailable=TowerControlWorld.Available?TowerControlWorld.Current?.Operational==true||RadioNetPanel.TowerStation=="Carrier Control":TowerVoiceStation.Supports(world?.FriendlyAirbases.FirstOrDefault(x=>x.Name==ProductionCast.Current.TowerStation)??default);
-   result.Readback=_readbacks.MenuReadback;result.TowerBusy=_output.HasAudioWork(RadioRole.Tower);return result;
+   result.Readback=_readbacks.MenuReadback;result.TowerBusy=_output.HasAudioWork(RadioRole.Tower);
+   if(result.Valid && result.Selected==RadioNet.Tower && result.TowerAvailable && result.CanCommand &&
+      CanReplyToDepartureMode(world,world.Time,world.Time)) result.DepartureChoice=_departureMode;
+   return result;
   }
   internal bool RequestQuickRadio(Snapshot world,QuickRadioRequest request,out string message){
    var state=ReadQuickRadio(world);message=null;
    if(!_config.QuickRadioEnabled.Value){message="Digital radio menu is disabled.";return false;}
    if(world==null||world.MissionInstanceId!=request.Mission||world.Player.AircraftInstanceId!=request.Aircraft){message="Your aircraft or mission changed. Reopen the radio menu.";return false;}
    if(!QuickRadioPolicy.Allowed(state,request.Action,out message))return false;
+   var mode=QuickRadioPolicy.DepartureMode(request.Action);
+   if(mode!=TowerDepartureMode.None){
+    // Never apply a selection from an earlier question to a replacement prompt.
+    if(request.DepartureChoice!=state.DepartureChoice ||
+       !SelectDepartureMode(world,_config.EffectivePlayerCallsign,mode,world.Time,world.Time)){
+     message="The takeoff question changed. Select again.";return false;
+    }
+    _log.LogInfo("Digital radio menu: "+request.Action);
+    message="Takeoff choice sent to Tower.";return true;
+   }
    string target=null;
    if(request.Action==QuickRadioAction.AcceptAssist||request.Action==QuickRadioAction.DeclineAssist){
     var row=state.Board.Rows.FirstOrDefault(x=>x.Key==request.Target&&QuickRadioPolicy.Assist(x));

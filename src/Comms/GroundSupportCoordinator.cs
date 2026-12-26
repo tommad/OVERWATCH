@@ -223,6 +223,21 @@ namespace Overwatch.Comms
     return result;
 }
 
+        internal bool HoldsGroundName(string name)
+        {
+            foreach (var group in _groups)
+            {
+                if (!string.Equals(group.Callsign, name, System.StringComparison.OrdinalIgnoreCase)) continue;
+                if (!group.Closed || group == _lostContactOwner || group == _activeGroup ||
+                    group == _statusOwner || OwnsBrokenArrow(group) || CounterBatteryOwns(group.Id) ||
+                    MultiplayerRadio.MapTaskOwner(group.Id) != 0) return true;
+            }
+            bool Mentions(string text) => !string.IsNullOrEmpty(text) && VoiceIntentParser.ContainsSpokenCallsign(text, name);
+            for (int i = 0; i < _queue.Count; i++) if (Mentions(_queue[i].Text)) return true;
+            return MultiplayerRadio.HasPendingSpeech(Mentions) ||
+                (_output is Overwatch.Audio.RadioAudioPlayer player && player.HasPendingSpeech(Mentions));
+        }
+
         private string SupportCallsign(Snapshot snapshot,uint id)
         {
             foreach(var unit in snapshot.UnitLifecycles)if(unit.Id==id)
@@ -280,12 +295,12 @@ namespace Overwatch.Comms
                 SendSupport(group, RadioRole.Game, RadioEventType.GroundSupportLead, "recorded_" + threat + "_lead", now,
                     Slots("ground_callsign", group.Callsign), 4, HailPriority(group, now) + 1, false)) group.LastRecordedLeadAt = now;
         }
-        string phrase = stage == 2 ? "ground_support_hail_desperate" : Mood == "winning" ? "ground_support_hail_confident" : "ground_support_hail";
-        queued = SendSupport(group, RadioRole.Game, RadioEventType.GroundSupportHail, phrase, now,
-            Slots("situation", DescribeSituation(snapshot, group, now), "ground_callsign", group.Callsign), 7, HailPriority(group, now), false);
-    }
-    if (!queued) return false;
-    if (_config.UrgentGroundSupportOnly.Value && !urgent && early) _nextEarlyReportAt = now + 60;
+        // No matching spoken hail. Retry later without claiming a report or
+                // consuming the cooldown for other units that do have a recording.
+                group.NextHailAt = now + _config.GroundSupportRepeatSeconds.Value;
+                return false;
+            }
+            if (_config.UrgentGroundSupportOnly.Value && !urgent && early) _nextEarlyReportAt = now + 60;
     _lastHailed = group; _lastHailedAt = now;
     group.LastHailAt = now; group.LastDeliveryStage = stage;
     group.NextHailAt = now + _config.GroundSupportRepeatSeconds.Value;
@@ -304,17 +319,17 @@ namespace Overwatch.Comms
             if(RecordedRadioLibrary.Current.Has(profile,"support_pack_armor"))
                 return TryQueueSupportPack(snapshot,group,now,threat,profile);
             if(slots["recorded_location"]=="none")return false;
-            if(profile=="gordon"&&group.Callsign=="Hunter 3"&&
+            if(profile=="support03"&&group.Callsign=="Hunter 3"&&
                 (threat=="armor"||threat=="ground_armor"||threat=="ground_vehicles"))
             {
                 slots["recorded_threat"]=threat=="armor"?"ground_armor":threat;
                 int stage=group.Delivery.Stage(now);
                 slots["recorded_delivery"]=stage==2?"desperate":stage>0||group.Delivery.HasReported?"urgent":"composed";
-                string gordonKey=slots["recorded_threat"]+"_gordon_location";
-                if(RecordedRadioLibrary.Current.HasMatching(profile,gordonKey,slots))
+                string support03Key=slots["recorded_threat"]+"_support03_location";
+                if(RecordedRadioLibrary.Current.HasMatching(profile,support03Key,slots))
                 {
-                    _log.LogInfo($"Gordon support facts: at={now:0.0}; {group.Callsign}; threat={slots["recorded_threat"]}; recentLosses={group.Delivery.RecentLosses(now)}; delivery={slots["recorded_delivery"]}; location={slots["recorded_location"]}");
-                    bool queued=_sink.QueueCallout(RadioRole.Game,RadioEventType.GroundSupportHail,"recorded_gordon_hail",slots,now,HailPriority(group,now),10f,group.Id,0f,false);
+                    _log.LogInfo($"Support03 support facts: at={now:0.0}; {group.Callsign}; threat={slots["recorded_threat"]}; recentLosses={group.Delivery.RecentLosses(now)}; delivery={slots["recorded_delivery"]}; location={slots["recorded_location"]}");
+                    bool queued=_sink.QueueCallout(RadioRole.Game,RadioEventType.GroundSupportHail,"recorded_support03_hail",slots,now,HailPriority(group,now),10f,group.Id,0f,false);
                     if(queued)group.Delivery.ReportDelivery(slots["recorded_delivery"]);
                     return queued;
                 }

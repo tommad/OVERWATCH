@@ -17,11 +17,13 @@ namespace Overwatch.Audio {
   internal void Progress(int id,float elapsed)=>Model.Progress(id,elapsed);
   internal void End(int id,float now,bool interrupted)=>Model.End(id,now,interrupted);
   internal void Interrupt(int id,float now)=>Model.Interrupt(id,now);
-  internal void Message(RadioRole role,string text,float now,float seconds,bool textOnly=false){
+  internal void Message(RadioRole role,string text,float now,float seconds){
+   // Unvoiced UI is limited to system notices and the pilot's own transcript.
+   if(role!=RadioRole.System&&!RadioRoles.IsPlayerRole(role))return;
    var net=RadioRoles.IsPlayerRole(role)?RadioNetPanel.LastTransmit:role==RadioRole.System?RadioNet.Auto:RadioNetPolicy.For(role,RadioEventType.VoiceCommandResponse);
    string speaker=RadioCaptionIdentity.Speaker(role,RadioEventType.VoiceCommandResponse,text,RadioRuntime.RecognitionSnapshot,player:_config?.EffectivePlayerCallsign??"Falcon 1-1");
    float duration=Math.Max(seconds,Math.Min(35,1+RadioCaptionText.Words(text)*.28f));
-   Model.Begin(net,speaker,text,now,duration,0,false,textOnly?RadioCaptionKind.TextOnly:RadioRoles.IsPlayerRole(role)?RadioCaptionKind.Transcript:RadioCaptionKind.Notice);
+   Model.Begin(net,speaker,text,now,duration,0,false,RadioRoles.IsPlayerRole(role)?RadioCaptionKind.Transcript:RadioCaptionKind.Notice);
   }
   public void Add(string text,float now,float displaySeconds,bool requiresReadback=false,TowerReadbackKind readbackKind=default,bool isAwacsCheckInPrompt=false){
    if(isAwacsCheckInPrompt){ShowRadioInstruction(text,now);return;}

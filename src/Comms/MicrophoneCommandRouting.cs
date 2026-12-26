@@ -160,7 +160,7 @@ namespace Overwatch.Comms
             if (decision.Family == "tower_departure_mode")
             {
                 if (System.Enum.TryParse<TowerDepartureMode>(decision.Target, out var mode))
-                    SelectDepartureMode(world, player, mode);
+                    SelectDepartureMode(world, player, mode, capturedAt, now);
                 return;
             }
             if (decision.Action == "readback")

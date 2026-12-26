@@ -108,6 +108,10 @@ Use **Carrier Control** when that is your controller. Carrier/VTOL instructions 
 
 ## Digital radial menu
 
+**Choosing a takeoff type**
+
+Stay on **Tower**. When the controller finishes asking for a takeoff type, **F10** opens **Vertical takeoff** and **Conventional takeoff** directly for 20 seconds. Use the arrows to select and **Enter** to confirm. If the menu was already open on the main or Tower page, move the selection before confirming. **Backspace** returns to **Tower requests**, where **Choose takeoff** reopens the question. If the question expires, request departure again. Wait for the controller to clear you before lifting off.
+
 The menu provides these calls:
 
 - Check in and repeat last.
@@ -117,6 +121,18 @@ The menu provides these calls:
 Tap to open, navigate digitally, confirm to transmit, or back out. Opening/closing alone sends nothing. Disabled entries show why they cannot be used, such as the wrong channel or no valid controller. Requests are validated against the current mission/aircraft; a respawn invalidates an old open menu.
 
 Use **Requests** on Command to declare a Mayday or report a return to base for rearm, fuel, repairs, or a routine recovery. Menu and voice calls follow the same validation.
+
+## Optional kill confirmations
+
+With the game closed, set `SplashCalls = true` under `[Callouts]` in `BepInEx\config\com.tommad.overwatch.cfg`. Leave `RecordedCasBriefings` enabled for the recorded numbers. Select Command or monitor the full Command net. The feature is off by default.
+
+A credited kill on a numbered hostile starts a three-second window. OVERWATCH says “Falcon 1-1, splash track 115.” Two kills can produce “Falcon 1-1, splash track 115 and 121.” Three credited kills in that window produce one call such as “Falcon 1-1, splash track 115, 121, and 113.” Each call carries up to five numbers. New kills after that start the next group. No callsign or track number is assigned from damage alone.
+
+## SEAD tasking
+
+On **Command**, request SEAD by voice or select **Requests > Request tasking > Suppress air defenses**. OVERWATCH checks current team tracks within 80 km for an enemy air defense. You can also select an eligible SEAD contact on the map's **TASK** page.
+
+An RWR alert alone supplies no target. Only the game's own warning appears. On track loss, the red assignment marker disappears and OVERWATCH stops providing vectors. Request a new task after your team reacquires the contact.
 
 ## Readbacks and prompts
 

@@ -1,0 +1,2652 @@
+{
+  "inputs_changed_during_run": false,
+  "toolchain": {
+    "python": "Python 3.10.6",
+    "powershell": "7.7.0"
+  },
+  "game_tests_run": true,
+  "suites": [
+    {
+      "suite": "game-build",
+      "elapsed_ms": 3262,
+      "log": "game-build.log",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "suite": "team-voice-and-ordering",
+      "elapsed_ms": 837,
+      "log": "team-voice-and-ordering.log",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "suite": "recording-pipeline",
+      "elapsed_ms": 742,
+      "log": "recording-pipeline.log",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "suite": "shared-missions",
+      "elapsed_ms": 741,
+      "log": "shared-missions.log",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "suite": "event-inbox",
+      "elapsed_ms": 710,
+      "log": "event-inbox.log",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "suite": "recognition-worker",
+      "elapsed_ms": 614,
+      "log": "recognition-worker.log",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "suite": "recognition-launcher",
+      "elapsed_ms": 82,
+      "log": "recognition-launcher.log",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "suite": "installer",
+      "elapsed_ms": 276,
+      "log": "installer.log",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "suite": "release-gates",
+      "elapsed_ms": 245,
+      "log": "release-gates.log",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "suite": "replacement-policies",
+      "elapsed_ms": 782,
+      "log": "replacement-policies.log",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "suite": "fallback-contracts",
+      "elapsed_ms": 69,
+      "log": "fallback-contracts.log",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "suite": "runtime-grammar-wave-packet-hooks",
+      "elapsed_ms": 588,
+      "log": "runtime-grammar-wave-packet-hooks.log",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "suite": "inverno-atc",
+      "elapsed_ms": 23517,
+      "log": "inverno-atc.log",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "suite": "controller-authority",
+      "elapsed_ms": 315,
+      "log": "controller-authority.log",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "suite": "splash-calls",
+      "elapsed_ms": 5164,
+      "log": "splash-calls.log",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "suite": "datalink",
+      "elapsed_ms": 508,
+      "log": "datalink.log",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "suite": "tower-strikes",
+      "elapsed_ms": 15580,
+      "log": "tower-strikes.log",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "suite": "command-routing",
+      "elapsed_ms": 412,
+      "log": "command-routing.log",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "suite": "ground-roster",
+      "elapsed_ms": 375,
+      "log": "ground-roster.log",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "suite": "reported-radio-requests",
+      "elapsed_ms": 1025,
+      "log": "reported-radio-requests.log",
+      "passed": true,
+      "exit_code": 0
+    }
+  ],
+  "input_files": [
+    {
+      "sha256": "edeff091eb7d096db834291ecc7dc353cf7fc899cd75efdb44b85b05c2fcdee3",
+      "path": "Build-Vorbis.ps1"
+    },
+    {
+      "sha256": "c4e3d43c615a2d9b108ebdc87e0917a5434abcaec689cb72a831b866c2541b48",
+      "path": "Build.ps1"
+    },
+    {
+      "sha256": "9471e2b61151eadbf1d863a1b7b476eef52498b6244ef1af188769e1e4af556b",
+      "path": "services/launch.py"
+    },
+    {
+      "sha256": "dfdc422eebbb52d1501da63a99512004c250c032130b77293e8326f0141935ad",
+      "path": "services/server.py"
+    },
+    {
+      "sha256": "3da39cbb75df4ed80b28d4a234cf23e5f24b6785cc8b11419707cefb80b0ca42",
+      "path": "setup/activation_recovery.py"
+    },
+    {
+      "sha256": "bf2b03a9a3570610a126400781d0d0c155e9e82bbdc4bf9a1d1433476d17b80e",
+      "path": "setup/bank_installer.py"
+    },
+    {
+      "sha256": "a66787152a1e278b196fef285b0c477fed4e9e9685269379c27cf3c219df027f",
+      "path": "setup/setup.py"
+    },
+    {
+      "sha256": "939fd4c269de59c4da2a7bacc1793132432b85c2c8b15e63a2c8ad3949920443",
+      "path": "src/AssemblyInfo.cs"
+    },
+    {
+      "sha256": "8f8ac3abf15f0fa27e5d87eed4ec62bccd89acf766b0da5d84f3076a1d5c9a83",
+      "path": "src/Audio/AcknowledgementQueue.cs"
+    },
+    {
+      "sha256": "d689bdbe94e0546075203e9d89ce3aebc7cbd8bca7e211eb76fe8526d86c252e",
+      "path": "src/Audio/Beds/Blast.wav"
+    },
+    {
+      "sha256": "ac332c988c2e9e7d64ce385de7cdc3ed8c7bccb7c97f2e2c925544adc8b3d66a",
+      "path": "src/Audio/Beds/Easter-Final-Lawnmower.wav"
+    },
+    {
+      "sha256": "368529848edaa4043444167f443b89752bd9babde0516dfdddd78cf0c6ee5068",
+      "path": "src/Audio/Beds/Easter-Final-Papi.wav"
+    },
+    {
+      "sha256": "60ea2637e64f26b3504cde187282c4cb07db24348fdae8124ccd93890ba2631c",
+      "path": "src/Audio/Beds/Easter-Final-Solo.wav"
+    },
+    {
+      "sha256": "f6a07f2253ce61e9a13c52f3263417f355295985b81c1440e8c458a56549235f",
+      "path": "src/Audio/Beds/Easter-Lawnmower-Fuentes.wav"
+    },
+    {
+      "sha256": "89c6acb85f296e7596f26faedc04ee59508895264c7dabfb7de5388eb847ecb0",
+      "path": "src/Audio/Beds/Easter-Papi-Bacon.wav"
+    },
+    {
+      "sha256": "abc80e4b9e15c0a2861dd9ed48491d787216fc0b1ac3026f118fc3097b23ed23",
+      "path": "src/Audio/Beds/Easter-Papi-Mama.wav"
+    },
+    {
+      "sha256": "cac976e81c6093f4b175e594f62533f7a64342760e249e80428c2bedd6f0dbc1",
+      "path": "src/Audio/Beds/Gun1.wav"
+    },
+    {
+      "sha256": "4266686ee095e147c82c9a0b0397bb15481347c0f2e73bf4aee0e692632af5e9",
+      "path": "src/Audio/Beds/Gun2.wav"
+    },
+    {
+      "sha256": "31f6b2a871e5c0ecf6704d68e1025943f0b1b341cd2433b5f1d20b00bc7755d3",
+      "path": "src/Audio/CaptionLayoutBudget.cs"
+    },
+    {
+      "sha256": "62995973a611b80dcebe6318e3bc2c0a2e85404e0192fd0fdac9981b306bcc38",
+      "path": "src/Audio/CinematicRadioDsp.cs"
+    },
+    {
+      "sha256": "2db8e9c012a6d8efcb2c2ad5284c2651a3a7d39c296b6ab6b7571866f11e47d4",
+      "path": "src/Audio/CombatRadioDsp.cs"
+    },
+    {
+      "sha256": "e1ca5ea4b19a3f77e9359d297447985c3a0d080e2687a56579e1df3e04d7cadf",
+      "path": "src/Audio/CommandRadioCue.cs"
+    },
+    {
+      "sha256": "1e9e2d31f56b0e4fe8a46ad72b35102b5cfdb990afa667550950596bcf9e8b5e",
+      "path": "src/Audio/Cues/CommandNuclear.wav"
+    },
+    {
+      "sha256": "83534599f6d5b91a74918b1e315a5abc4afc41a4e38b113810581c1a70e3e143",
+      "path": "src/Audio/Cues/CommandSteady.wav"
+    },
+    {
+      "sha256": "0cce0c178161f35090c5822be4abd5e54b50a3d5ba4747d08cc66dbd2bfdccd2",
+      "path": "src/Audio/Cues/departure-choice-atc-01.wav"
+    },
+    {
+      "sha256": "7a85577c3f250c80af92c7c9bfd1869564f8090bc43ac28befd0613d0503ea69",
+      "path": "src/Audio/Cues/departure-choice-atc-02.wav"
+    },
+    {
+      "sha256": "7d4d342ae905aad7bb0b23bc657c48bfe09ade463fedd1f5817ef574aaa7534c",
+      "path": "src/Audio/Cues/departure-choice-atc-03.wav"
+    },
+    {
+      "sha256": "4ab1d935adc59d4f1bf17c36fdd3e3654411e6b3d7743717ab0b3d698759130d",
+      "path": "src/Audio/Cues/departure-choice-atc-04.wav"
+    },
+    {
+      "sha256": "230b520fbdab2527f5ee695384c9a9a29a251656d35ea54aa6992e8d1a9ceb96",
+      "path": "src/Audio/Cues/departure-choice-atc-05.wav"
+    },
+    {
+      "sha256": "3a868a01577e2cf3212fef1e8ae30300569857f3e4193be492c2e1390c3d70fb",
+      "path": "src/Audio/Cues/departure-choice-atc-06.wav"
+    },
+    {
+      "sha256": "741c3d5245141dbddeb1f9137cf1b6b0445cb08e09aa3f3b09d2a702dc777d0a",
+      "path": "src/Audio/Cues/MbitrDouble.wav"
+    },
+    {
+      "sha256": "610cc33455159a346a595bab4d6d3e90c2337b13b5cf15071a76bb60a7fe2a18",
+      "path": "src/Audio/Cues/MbitrSingle.wav"
+    },
+    {
+      "sha256": "8430a43ea7e43d6357043a24dbad33891edd94afdf04b9e7a1379c46dd7aa887",
+      "path": "src/Audio/Cues/overwatch-falcon-one-one.wav"
+    },
+    {
+      "sha256": "a45bf9eb6e030fee7393cfa0871485ba1161aff2b9baaa1b9932f66fbde7f6be",
+      "path": "src/Audio/Cues/overwatch-splash-and.wav"
+    },
+    {
+      "sha256": "23279b0f2715585b16e164b864332c55bfe8c89b00d670e8a636868b1ff83526",
+      "path": "src/Audio/Cues/overwatch-splash-track.wav"
+    },
+    {
+      "sha256": "3daf5a4ffe42a892b4d07b35d9f47d34a9e406d84207605bdbf3a6aeac82663e",
+      "path": "src/Audio/Cues/overwatch-tasking-choices.wav"
+    },
+    {
+      "sha256": "3890ece031d5cd09121b4a7409f2b04312698f046fff8d8228c519674ac64a14",
+      "path": "src/Audio/Cues/PrcDouble.wav"
+    },
+    {
+      "sha256": "d132a1b01b66655c5b24bb8d87d4eba4cec10cab5cb50aed803a3b99374f3ed9",
+      "path": "src/Audio/Cues/PrcSingle.wav"
+    },
+    {
+      "sha256": "e28d4959ec6f21fdfef7bdd8897115fc92bb00502d07812a6ee51e1b15d52a88",
+      "path": "src/Audio/DynamicRadioMix.cs"
+    },
+    {
+      "sha256": "a18b8544a29268bf08c87d6d101b16e1c664d5a98f94f104addc2a82cc253bd4",
+      "path": "src/Audio/EasterEggAudio.cs"
+    },
+    {
+      "sha256": "76581e6d6b1afa6ee12c1ef28ec3cd3ee69f255c8db4630fde1cd5b20a5fced7",
+      "path": "src/Audio/GroundCombatBed.cs"
+    },
+    {
+      "sha256": "76d0213986adf9a7de3de09357d828d2d4db107bd16b3932a951450027eb684b",
+      "path": "src/Audio/Inverno/lines.tsv"
+    },
+    {
+      "sha256": "c47c65d7db9532a775ca2caaf832c134f63d22c8731dac64f21ac69c455d5448",
+      "path": "src/Audio/Inverno/part000.wav"
+    },
+    {
+      "sha256": "dc98bb17df684854cfe4ae09abe81add8e4535924572e9468b847abcda53161f",
+      "path": "src/Audio/Inverno/part001.wav"
+    },
+    {
+      "sha256": "50a26ea3f382b691a4c4a651aeba1755655bc1095e56628a7e39799380f6fac5",
+      "path": "src/Audio/Inverno/part002.wav"
+    },
+    {
+      "sha256": "bf5a622091bd710b6c749ebc566b3ed65dea057832f008994baa60acf658d30e",
+      "path": "src/Audio/Inverno/part003.wav"
+    },
+    {
+      "sha256": "eb4dfe75d116566c0e2ad8c249052dc621f8c1bb982a4e7af76bc12e7d5fc8d3",
+      "path": "src/Audio/Inverno/part004.wav"
+    },
+    {
+      "sha256": "f525c70041c12f527469818bebacfc8cad5cccf76fcade90bfe2fcc1a0b908a0",
+      "path": "src/Audio/Inverno/part005.wav"
+    },
+    {
+      "sha256": "bec035e744b7a172a2749d1c6e2faf21e326751e4255734a31369dbfc541a202",
+      "path": "src/Audio/Inverno/part006.wav"
+    },
+    {
+      "sha256": "208438c2f978268cd079b693942a24f8c91fd8892c3675998941f3ad66faeea1",
+      "path": "src/Audio/Inverno/part007.wav"
+    },
+    {
+      "sha256": "52186e0aea843203ebcf715596916ef4037545a9ad81d0135e3f43b99f4719fe",
+      "path": "src/Audio/Inverno/part008.wav"
+    },
+    {
+      "sha256": "259ce91e2cbfbcbe5a051fc923c218bc435ffc886f0748157fd5490f0df4d5a7",
+      "path": "src/Audio/Inverno/part009.wav"
+    },
+    {
+      "sha256": "23ebe3ac0152d865f17fad24bb19bb42242296d7f299c7712271e58e5a1828df",
+      "path": "src/Audio/Inverno/part010.wav"
+    },
+    {
+      "sha256": "94ba0b3b09aae76575c65291dd7a8091db37a9ca63b394c8fb983c47973e5f71",
+      "path": "src/Audio/Inverno/part011.wav"
+    },
+    {
+      "sha256": "4a0f67ad223f373b338430336e48159b0b706d85d2d2be26322d36598457c7f3",
+      "path": "src/Audio/Inverno/part012.wav"
+    },
+    {
+      "sha256": "45c65ab4227c832ac4bfdfd39b1c69d1ebebf0208c2ec9809b2bacf073b3437d",
+      "path": "src/Audio/Inverno/part013.wav"
+    },
+    {
+      "sha256": "c4093df0ca86aca2a000462c0e669f75a079fa7ea55e1d12f91fd6a87e326fde",
+      "path": "src/Audio/Inverno/part014.wav"
+    },
+    {
+      "sha256": "4b400e1a9aa798ea65b426117d0cdb2d0df6a3ea3f66e01e3f6690e03d0cd91d",
+      "path": "src/Audio/Inverno/part015.wav"
+    },
+    {
+      "sha256": "7830fae9d606c8ea81593888ee6c9a13500249d8d2d9257b2f340c6e6a00e41a",
+      "path": "src/Audio/Inverno/part016.wav"
+    },
+    {
+      "sha256": "b558b824a60651eeea70a892aaad11329caca198a9fddbd6f14152525614235d",
+      "path": "src/Audio/Inverno/part017.wav"
+    },
+    {
+      "sha256": "6d200a588e01dfff92308057f710664b0701e12ff8d9dce36f314db09116c3a3",
+      "path": "src/Audio/Inverno/part018.wav"
+    },
+    {
+      "sha256": "570080a5d7deed7b0f9d8a00a98170341cd8985c86fffaea12ec98cdef90b153",
+      "path": "src/Audio/Inverno/part019.wav"
+    },
+    {
+      "sha256": "8c6cf96aae59ab1de9fe70319a2dc033e627192e691ac81bebba07d0f6d1e483",
+      "path": "src/Audio/Inverno/part020.wav"
+    },
+    {
+      "sha256": "19cc2e1cef2f44f7e9d8e425788ef0d150cd1cb6cc412767422e59506937eec3",
+      "path": "src/Audio/Inverno/part021.wav"
+    },
+    {
+      "sha256": "cd6e986a1d8dd4027ad8f12c9970adb9d5d77f9f228ac6d7cf9aeae651775611",
+      "path": "src/Audio/Inverno/part022.wav"
+    },
+    {
+      "sha256": "b1bc85c5c0a80f7d79a0f201e48ce9d3162a4c61442024450ea72bc0483b211e",
+      "path": "src/Audio/Inverno/part023.wav"
+    },
+    {
+      "sha256": "e9613f567c9000cdbd9695e7b2799cf8c6f5bc995ac55e5275414f04e468ffac",
+      "path": "src/Audio/Inverno/part024.wav"
+    },
+    {
+      "sha256": "7dea7483677feb08eda32971bf7c25c3afe1d691078ad49b916c42ec5dea971c",
+      "path": "src/Audio/Inverno/part025.wav"
+    },
+    {
+      "sha256": "082ffb74995ec95b32adc11d1fafd25208a257c7831e8b05133a0bafde230da1",
+      "path": "src/Audio/Inverno/part026.wav"
+    },
+    {
+      "sha256": "e7a83f73f5f3f03329c9400a8f899a6f08335fcb29b2913e4d09b5e2a0a9d6b9",
+      "path": "src/Audio/Inverno/part027.wav"
+    },
+    {
+      "sha256": "2fa8f15cb4c31e7cfd2ba6bf093fac993986e2263ccad5eafef881a8e08224e6",
+      "path": "src/Audio/Inverno/part028.wav"
+    },
+    {
+      "sha256": "0188903a3d5af97fa1c189e5754217305603c3a37061115c98edf7130d76f48c",
+      "path": "src/Audio/Inverno/part029.wav"
+    },
+    {
+      "sha256": "8ed248c7270e7dd63b2545c645de06984396697cacaf9129ca0ef3971a199aa8",
+      "path": "src/Audio/Inverno/part030.wav"
+    },
+    {
+      "sha256": "1a0b7f6b5c3f6102be81faa042adb14b2f7e28691b270edabaaa9739116b8e25",
+      "path": "src/Audio/Inverno/part031.wav"
+    },
+    {
+      "sha256": "e49ded6df2c093f2c1323a97f472179b3715dd1c2775d8065b90c3faeac6dc13",
+      "path": "src/Audio/Inverno/part032.wav"
+    },
+    {
+      "sha256": "1e58ba57c72a20f19beca48b9e8f7105c23124d660bdf62c1297ffd19d949651",
+      "path": "src/Audio/Inverno/part033.wav"
+    },
+    {
+      "sha256": "5e22f3e4880eb908a2be8b4271456233e7e7fab665aa7d41b08a1684263b1c47",
+      "path": "src/Audio/Inverno/part034.wav"
+    },
+    {
+      "sha256": "52567e25caaf12a328cc214d85075a38e0a156c484a10244f6cdf2ef42144351",
+      "path": "src/Audio/Inverno/part035.wav"
+    },
+    {
+      "sha256": "9c673c2e4654825822045575f310a3f7259423441602fae47e2ffa35fd677b7a",
+      "path": "src/Audio/Inverno/part036.wav"
+    },
+    {
+      "sha256": "78f860385a088e8d50f428ea858f7cb3ceb819f66fec5312277f384369a42915",
+      "path": "src/Audio/Inverno/part037.wav"
+    },
+    {
+      "sha256": "a15fab64ed5518dc3bb608d839b21c1963d4ed7d88eee2d89cb9e1bd63679d01",
+      "path": "src/Audio/Inverno/part038.wav"
+    },
+    {
+      "sha256": "132c32f007ddfe9c10dd486de56f0b2f35d7822b998503122328a116fdc1e821",
+      "path": "src/Audio/Inverno/part039.wav"
+    },
+    {
+      "sha256": "c8bf9a1d53f0e0aacdb9c05952dc4865f7522285e8c0a33c7123690f1a17ff3b",
+      "path": "src/Audio/Inverno/part040.wav"
+    },
+    {
+      "sha256": "95f2e7873d1f3e42c08947d141f8c072c2e4f7146ae0ddd754aeaa2f5103762e",
+      "path": "src/Audio/Inverno/part041.wav"
+    },
+    {
+      "sha256": "b14a901dd9b4fff8ec8fe1c9c529d109069df4a8a605f2e105c2d9cc28e4ab5d",
+      "path": "src/Audio/Inverno/part042.wav"
+    },
+    {
+      "sha256": "7059239cb0880002d8937b8b23ff29e672d1becb32561bf623426372cd9d42fb",
+      "path": "src/Audio/Inverno/part043.wav"
+    },
+    {
+      "sha256": "cfa3fdbce532b6ebcf7e62be0b8b13fd89bec35ad258c660ce518b5fb0cdc8ec",
+      "path": "src/Audio/Inverno/part044.wav"
+    },
+    {
+      "sha256": "951a86b259e2eece95a1ecfb0f8819a1815a0a82df713ef59515766c8552fd7a",
+      "path": "src/Audio/Inverno/part045.wav"
+    },
+    {
+      "sha256": "e6a5a27132c4cda210b5b622714b45eaabd74ee14517935e8b4735139e39e316",
+      "path": "src/Audio/Inverno/part046.wav"
+    },
+    {
+      "sha256": "8d3d004aacc8728a1fe545da7218670d12e8dcb1d1cc497c607cb4ee9d9db3b4",
+      "path": "src/Audio/Inverno/part047.wav"
+    },
+    {
+      "sha256": "e7bda7ee23471cc60acc58f59ac25d523abcfdeafb2dc7d5e6be29b43c4d0058",
+      "path": "src/Audio/Inverno/part048.wav"
+    },
+    {
+      "sha256": "2a05e3e6d3498a00f3fdeb4061fa1473fcce83b1569782daba2c8b749ee931d0",
+      "path": "src/Audio/Inverno/part049.wav"
+    },
+    {
+      "sha256": "0b979b5b33fe3fecb43df5d4c68c3f0afe9e2169c15cbabb9d0034802c8491f0",
+      "path": "src/Audio/Inverno/part050.wav"
+    },
+    {
+      "sha256": "84e8989a86af12c68e54ec875052008c483cb29d21fdddf9d7b010a0da154640",
+      "path": "src/Audio/Inverno/part051.wav"
+    },
+    {
+      "sha256": "22f6aeb364781d0f8e0e0b4aaf3c0393d6ea2032476e82a129209890559382f1",
+      "path": "src/Audio/Inverno/part052.wav"
+    },
+    {
+      "sha256": "b781b6f5bf66e4874443797d3338dbfdd78afe31db015b7b74cc1c9dd134359e",
+      "path": "src/Audio/Inverno/part053.wav"
+    },
+    {
+      "sha256": "b5928bf486bc65f0d2040d20a2dd50ee08cee1592be10546934ec17857328878",
+      "path": "src/Audio/Inverno/part054.wav"
+    },
+    {
+      "sha256": "af541c78d584b443e2e0f79c89a5437861e8bba59b6b64f7c423e06954c03c30",
+      "path": "src/Audio/Inverno/part055.wav"
+    },
+    {
+      "sha256": "055e9900d8a77f655e74e4832004282582062a0e9c3875f9369f0cd54f316c19",
+      "path": "src/Audio/Inverno/part056.wav"
+    },
+    {
+      "sha256": "62ae616e33d7ee34a8cd2966b6eafac75f274f832793f704e5590d6ec1906b08",
+      "path": "src/Audio/Inverno/part057.wav"
+    },
+    {
+      "sha256": "a6a5dbf4bb01d3026531ef656b0a0bb62f0a4ee32106f86459002647d5a06a42",
+      "path": "src/Audio/Inverno/part058.wav"
+    },
+    {
+      "sha256": "25d99ffe7544d0effb394e789dbc361e510168fe5e8b052677421504d0a2892a",
+      "path": "src/Audio/Inverno/part059.wav"
+    },
+    {
+      "sha256": "6a890f420bed9315f677fe5553dee37476bfa7b0d150eb3d14ff8294ee8517c0",
+      "path": "src/Audio/Inverno/part060.wav"
+    },
+    {
+      "sha256": "6fce52f0e58866ef84bcf27aca8f25610332b7faf42bfdd6efa7609da6a3e9af",
+      "path": "src/Audio/Inverno/part061.wav"
+    },
+    {
+      "sha256": "d319f22d4db7412683b9c5629a033b12d31f4654ebbfe8f359b665250ad0e3c0",
+      "path": "src/Audio/Inverno/part062.wav"
+    },
+    {
+      "sha256": "78a04e6ab97c791c20161d28ea91654cf86e51ee28211302582f6f5cfa30ef73",
+      "path": "src/Audio/Inverno/part063.wav"
+    },
+    {
+      "sha256": "1391b060691fe90bbff0e2007ab48e879cde6b462a1f4da60031405e4283d2d2",
+      "path": "src/Audio/Inverno/part064.wav"
+    },
+    {
+      "sha256": "1e776745750756cedd13b66d5258c20b90e4aa3bbee1fc4208a3b0f6f249aa1e",
+      "path": "src/Audio/Inverno/part065.wav"
+    },
+    {
+      "sha256": "0996fe283caa866b76d2093bd2a4fa5658abd199e73dcf07eabf95b4bed3df3d",
+      "path": "src/Audio/Inverno/part066.wav"
+    },
+    {
+      "sha256": "42992c4d537cb110091a067d0c621a13c6fc3435a9a0838cc6c7746593b133b1",
+      "path": "src/Audio/Inverno/part067.wav"
+    },
+    {
+      "sha256": "f82d56be7461d2fbaa07edb47c9f51814f225051bb17fdb5d96bb3d4d481ca3f",
+      "path": "src/Audio/Inverno/part068.wav"
+    },
+    {
+      "sha256": "06ed2315718c63510459e6c9a23efd65bbf254951e474e033d17743e9bca08f1",
+      "path": "src/Audio/Inverno/part069.wav"
+    },
+    {
+      "sha256": "133230b7cab1ebef416e48f3b39b29d80b52ef267d87b59e47c05dd40a19bb75",
+      "path": "src/Audio/Inverno/part070.wav"
+    },
+    {
+      "sha256": "9418991f951a0f08663f200d6c0cf4f2d5632e551492eab63332882899d79c39",
+      "path": "src/Audio/Inverno/part071.wav"
+    },
+    {
+      "sha256": "d40de8b0bbca16749265c3461db93d067eeb41785f09e63e017447561d98b6e0",
+      "path": "src/Audio/Inverno/part072.wav"
+    },
+    {
+      "sha256": "0ff36754dbd3948cc0c629f3b0f694fb03acc151d3e74b6744cb03b9c33a10a8",
+      "path": "src/Audio/Inverno/part073.wav"
+    },
+    {
+      "sha256": "23e9d0f217ed4e14d2bba14700928a3786c35a874849bd3684b188ec901eec00",
+      "path": "src/Audio/Inverno/part074.wav"
+    },
+    {
+      "sha256": "b0ccc3f6fbc3713e64ff8c61f83dc7105668bb402b9765a62e5f1af767fdd813",
+      "path": "src/Audio/Inverno/part075.wav"
+    },
+    {
+      "sha256": "ab9db677d1b59c497dbc6689d0672b37dc77a19b8cd8b7b1569f3256f9210fbf",
+      "path": "src/Audio/Inverno/part076.wav"
+    },
+    {
+      "sha256": "deae7114dc861c0372cccc81a2cddef1a1a54b54c58f77b19665262bd570edfa",
+      "path": "src/Audio/Inverno/part077.wav"
+    },
+    {
+      "sha256": "1ac71c9340364270bce1dac8d292f30bacdc0761f777fdadb89c42df4faa75ee",
+      "path": "src/Audio/Inverno/part078.wav"
+    },
+    {
+      "sha256": "53a6544f18daf0083494e60e8219bb13500357a145ffb28ba6d13ad9e2c26200",
+      "path": "src/Audio/Inverno/part079.wav"
+    },
+    {
+      "sha256": "0b39b5f95d8664f859aa065869b8a1b5712caf0650d906b328dc232a51ba5fca",
+      "path": "src/Audio/Inverno/part080.wav"
+    },
+    {
+      "sha256": "864fab68096745620e048f0a42e5acc25891c2735296ef5e2792bec7823d3d77",
+      "path": "src/Audio/Inverno/part081.wav"
+    },
+    {
+      "sha256": "765064eea1e567ce019bd0f1b7e19d4e419a8392cbd78ef54cc889144b579c0e",
+      "path": "src/Audio/Inverno/part082.wav"
+    },
+    {
+      "sha256": "a6c36e6b88e65378c474749bec1162ea0b9e022287e6c78fac3a49e34061d886",
+      "path": "src/Audio/Inverno/part083.wav"
+    },
+    {
+      "sha256": "2c30fc3bf42fe924409a9630a8d76263a478af3d9b8882cca3e708e26f0abac0",
+      "path": "src/Audio/Inverno/part084.wav"
+    },
+    {
+      "sha256": "532fd6423f80912643a6ba9a6c1b92d88d9834972c550aec41c9e600b255501e",
+      "path": "src/Audio/Inverno/part085.wav"
+    },
+    {
+      "sha256": "33e77b047793c93441838049a54894232d284ea97fa7289a02be69fa732e0187",
+      "path": "src/Audio/Inverno/part086.wav"
+    },
+    {
+      "sha256": "9407d8b97147c25110fd1bddb3a760d7f71d38bfefb8fd69be5f4247951616ca",
+      "path": "src/Audio/Inverno/part087.wav"
+    },
+    {
+      "sha256": "ed9584fff27d9582464d136fcec1d50d32145fe8cfb32c9a7f1f7b4df5a94050",
+      "path": "src/Audio/Inverno/part088.wav"
+    },
+    {
+      "sha256": "82bb17ecc767d159968789e000cd421279706f67fc84e6f57b734256b1f5e6c2",
+      "path": "src/Audio/Inverno/part089.wav"
+    },
+    {
+      "sha256": "64b7bd40015ce5ec9613f543349e299b3945e01e5420e83bfbd4e1cd98923bfb",
+      "path": "src/Audio/Inverno/part090.wav"
+    },
+    {
+      "sha256": "a3ea7388692502fbbca3fd2ba551dc43bf7840d7ed06a3405d646e081c39bdb3",
+      "path": "src/Audio/Inverno/part091.wav"
+    },
+    {
+      "sha256": "ded8e5443010990336b20281af4a28c8a786195b9890ea36fd03722d1097b489",
+      "path": "src/Audio/Inverno/part092.wav"
+    },
+    {
+      "sha256": "d10e81920b3129939bd99a0138f8d6fba9b5794107ebf49fe867c7301fd7504f",
+      "path": "src/Audio/Inverno/part093.wav"
+    },
+    {
+      "sha256": "0af341823d614749d006d3ebf1e45f97d94c2732fb5c79fbbaef95fc83d758f6",
+      "path": "src/Audio/Inverno/part094.wav"
+    },
+    {
+      "sha256": "fd81bc900bba0b3debfc6864129b84b8d0e2fc6bdde0ee3c698d3a333690e86e",
+      "path": "src/Audio/Inverno/part095.wav"
+    },
+    {
+      "sha256": "8ef69e9ec13f10a693c866afc401033287b37c9a760c17153506ef6ce279ff7d",
+      "path": "src/Audio/Inverno/part096.wav"
+    },
+    {
+      "sha256": "78af9472a6b9b3f3fd6dad09e11c1208784a729755645ac50a2782531da9e680",
+      "path": "src/Audio/Inverno/part097.wav"
+    },
+    {
+      "sha256": "b61ff31dad0356c1eec2525fe2b2f43b95c11d5120e3493cbc88dec8c0646b65",
+      "path": "src/Audio/Inverno/part098.wav"
+    },
+    {
+      "sha256": "a175a357e24c3ed4d7a7af0939f8ba4b3704fbe753505ebbb6c8034951d15880",
+      "path": "src/Audio/Inverno/part099.wav"
+    },
+    {
+      "sha256": "b5a3f483fd8fa7b2b5fb048b9cfec34049b22d204220d84d225033904ca294c5",
+      "path": "src/Audio/Inverno/part100.wav"
+    },
+    {
+      "sha256": "d59fb4de2084a1308a65377dcdf653f940d4562261fcf40336c10da384b3ec6c",
+      "path": "src/Audio/Inverno/part101.wav"
+    },
+    {
+      "sha256": "6c38c964f6700d178af2a152982de0e17c4a978c3013b3c313984f6c3be7a937",
+      "path": "src/Audio/Inverno/part102.wav"
+    },
+    {
+      "sha256": "6c9129b52086821cb9a8771d856f19bee34715e0933a5692d7114a2433a6f6e3",
+      "path": "src/Audio/Inverno/part103.wav"
+    },
+    {
+      "sha256": "c9dbf5320d850091809d51a2a6f1a3d202c2a0d6ce5c6b373890a2f039595bfa",
+      "path": "src/Audio/Inverno/part104.wav"
+    },
+    {
+      "sha256": "0a31c391a25be85cd33a88a7a8383b4acace16f8eed8e386c6ef92e2fa721253",
+      "path": "src/Audio/Inverno/part105.wav"
+    },
+    {
+      "sha256": "af1b7e22fa0b6f013de60497f0e936b209b92156fa12a295a1cdd60f45cf9265",
+      "path": "src/Audio/Inverno/part106.wav"
+    },
+    {
+      "sha256": "3262216f9fa2fc8575ebfda57e1fe1fb04f4ecf3b5005f7a6871fb5dc2081b9f",
+      "path": "src/Audio/Inverno/part107.wav"
+    },
+    {
+      "sha256": "3d5eb9ea27a225162aec42180ae2079ca39a1e7d2f63a0cd0d21628a288c5fa3",
+      "path": "src/Audio/Inverno/part108.wav"
+    },
+    {
+      "sha256": "12d996d40eb532e0fdd0e23f4ee1fca1c6dd8b2becf694bc36d422f13c52a005",
+      "path": "src/Audio/Inverno/part109.wav"
+    },
+    {
+      "sha256": "9ee7748e6fb287930c17bf7cde552709d8e4815b1a5a246a4c346b20be827328",
+      "path": "src/Audio/Inverno/part110.wav"
+    },
+    {
+      "sha256": "c858212a6cf6b65db9e273e948864a30b2b5946fee92164c965f2aad1c11f618",
+      "path": "src/Audio/Inverno/part111.wav"
+    },
+    {
+      "sha256": "d645ba625a2444966c4dc8b33a555a789e2e5689539fccdc6ed3c1ac41290762",
+      "path": "src/Audio/Inverno/part112.wav"
+    },
+    {
+      "sha256": "31e2b24bc541cdd4c7ff18a2bc3f9132e751ffd7dee7edfbe72a125bdd63eb26",
+      "path": "src/Audio/Inverno/part113.wav"
+    },
+    {
+      "sha256": "088d65cb2c4d3db3ab461bfd55a289f7f0ed5478621206c923974fc858611d48",
+      "path": "src/Audio/Inverno/part114.wav"
+    },
+    {
+      "sha256": "29300cabc3daba7d7facae116153b39b7a935cc1aa84ebe4c5cce3e88b8a47d4",
+      "path": "src/Audio/Inverno/part115.wav"
+    },
+    {
+      "sha256": "a5de00118458ca93a3503b8f8c877979395f1c2ba473e939ca70e68f39520e82",
+      "path": "src/Audio/Inverno/part116.wav"
+    },
+    {
+      "sha256": "cd79f2e9bfcd2d8182fe44071ff7c3d2a89a9296dee3f6c4d2450129a58b7ff4",
+      "path": "src/Audio/Inverno/part117.wav"
+    },
+    {
+      "sha256": "d9598b9e22106a911d73e13a8ad08152c36bec14eba881f93e3502cf0d8174cd",
+      "path": "src/Audio/Inverno/part118.wav"
+    },
+    {
+      "sha256": "4c433105fa90d9d3380fe8141e86ecfddb5bc9e0da5627044cf6939208fd6d92",
+      "path": "src/Audio/Inverno/part119.wav"
+    },
+    {
+      "sha256": "ca79b4985a96fd11ead20013a8eac4c209c94f85a0e58a49ab0edbdcfceb0aa4",
+      "path": "src/Audio/Inverno/part120.wav"
+    },
+    {
+      "sha256": "6793a27ec9538820498fae48b62441ac1608d8d49ed5e49fac17c3d0b4037587",
+      "path": "src/Audio/Inverno/part121.wav"
+    },
+    {
+      "sha256": "84350eff62c17f6cf34622dbc881bb45f15d0e966552a90e5150885a342aed7f",
+      "path": "src/Audio/Inverno/part122.wav"
+    },
+    {
+      "sha256": "c4f5d6c3d11f34d364cc6a3cd10c2430044ee1b37fdc8edd2294fa3c4d304d16",
+      "path": "src/Audio/Inverno/part123.wav"
+    },
+    {
+      "sha256": "4cc3d89d80859466c2577b6be77eccd58dae3b01408d11104549f49c65c50b2a",
+      "path": "src/Audio/Inverno/part124.wav"
+    },
+    {
+      "sha256": "5c8f11a7d679c5a8b3d2d88de3b9d525b350406b9e60623c7c3846d9c23c216a",
+      "path": "src/Audio/Inverno/part125.wav"
+    },
+    {
+      "sha256": "db39c2557a7c059703c86ed6e0564dd0542488d63b80b8700819c23bd20f59b2",
+      "path": "src/Audio/Inverno/part126.wav"
+    },
+    {
+      "sha256": "a68578ddb98235b2f43852816661695bdfdc14d9b5a61b6cdc2b0bd4cdae23f2",
+      "path": "src/Audio/Inverno/part127.wav"
+    },
+    {
+      "sha256": "4a63241cadd9f7f5b434b133225ba03c83aa63712d9de9a7eae72059badb6b6a",
+      "path": "src/Audio/Inverno/part128.wav"
+    },
+    {
+      "sha256": "c064bdc35f530e9f6d219090922472dfd713526f01a903b51a390c94872853ec",
+      "path": "src/Audio/Inverno/part129.wav"
+    },
+    {
+      "sha256": "bd6a56d3a4d116ab70a92bb95f319508a955f7bc8b8c555875f84324bb1dceb7",
+      "path": "src/Audio/Inverno/part130.wav"
+    },
+    {
+      "sha256": "d7b6e22e81adfcbba9aa19c35c334a7b97a8cdb351621a2f4281724b55ddeb44",
+      "path": "src/Audio/Inverno/part131.wav"
+    },
+    {
+      "sha256": "52357a2123385792e0c31175414db6d19d7af9e53356f0e536dcb952bd4155b8",
+      "path": "src/Audio/Inverno/part132.wav"
+    },
+    {
+      "sha256": "d511b4af10e8e199897538a642f5ad4d6b4f616d8c462da35803d46eb481b41d",
+      "path": "src/Audio/Inverno/part133.wav"
+    },
+    {
+      "sha256": "eb2e2ce8b795a66ed04a9ef0539d0b4064e870fc22aff6bc50bf3218c234053d",
+      "path": "src/Audio/Inverno/part134.wav"
+    },
+    {
+      "sha256": "e8769bf490c424f6cf4ac0907395203365ffa6d850a3f0bed411ea9475bdda9c",
+      "path": "src/Audio/Inverno/part135.wav"
+    },
+    {
+      "sha256": "c40c7fc35c786d8bb9886c8ca54c1e3b9f844c7970e67fa2b1f19e062ef05aef",
+      "path": "src/Audio/Inverno/part136.wav"
+    },
+    {
+      "sha256": "a2e27def9861164c8f07db3db2e679f3af28404a057a5a9bac2304aa33978e6d",
+      "path": "src/Audio/Inverno/part137.wav"
+    },
+    {
+      "sha256": "9953bf52f160c86968d6d4a157a062e78f0cf38afa5ef49e7eb49a87a21f1ca1",
+      "path": "src/Audio/Inverno/part138.wav"
+    },
+    {
+      "sha256": "c14073a4379087b41cc2392c8040c7a02c3b40621379510828d075e3541fe06c",
+      "path": "src/Audio/Inverno/part139.wav"
+    },
+    {
+      "sha256": "4b1f7ac690a7ed2ca00b381d0f6808d1ea248ce4fa2e164a7f18172f066a00fc",
+      "path": "src/Audio/Inverno/part140.wav"
+    },
+    {
+      "sha256": "0301dbb4d9b45a462422b7e6ecd13f6a515ab7b37d876eb1cd72d6f16d5aa26d",
+      "path": "src/Audio/Inverno/part141.wav"
+    },
+    {
+      "sha256": "a08e0022a5bc7bc188742381428b52ec0a80346cca2cee2023258d38396724b8",
+      "path": "src/Audio/Inverno/part142.wav"
+    },
+    {
+      "sha256": "352c0c36a4cfcf86af1c96477c2b8a881dead860158ee9a0d2abd822c48c11b2",
+      "path": "src/Audio/Inverno/part143.wav"
+    },
+    {
+      "sha256": "01faabb7296f76342ed60d34d0ce3537d20f13cead90c7ce11789ce72150a29e",
+      "path": "src/Audio/Inverno/part144.wav"
+    },
+    {
+      "sha256": "10a4887495b438a6af04280d3ae847cdabd70bdf0d6731520d4c2f109ae11d42",
+      "path": "src/Audio/Inverno/part145.wav"
+    },
+    {
+      "sha256": "91c3e171fe667227765c76657a9fe0ce69794485073b479bdf37852e6620e307",
+      "path": "src/Audio/Inverno/part146.wav"
+    },
+    {
+      "sha256": "ebf62e9e6303c45eb22c2e53534214dfd6f4c108343598ab1df5f815290e403b",
+      "path": "src/Audio/Inverno/part147.wav"
+    },
+    {
+      "sha256": "f3822c0db8e33cd390d97878c9d3ebb02a760f51bfb6f180f1c23e370f3c991e",
+      "path": "src/Audio/Inverno/part148.wav"
+    },
+    {
+      "sha256": "ccef5c9dcbea393c670bb88a7b064880c5c613b058477256b18e4d5eb9f50067",
+      "path": "src/Audio/Inverno/part149.wav"
+    },
+    {
+      "sha256": "9b0dc913d6a68115127498e99f4ceb46c3574dded5f4e743c1a5598e6c51cba7",
+      "path": "src/Audio/Inverno/part150.wav"
+    },
+    {
+      "sha256": "a55306b63792d3c2e9f9ee204c7ca2f38352f8885c3d1733422d5411ee2d0828",
+      "path": "src/Audio/Inverno/part151.wav"
+    },
+    {
+      "sha256": "765fe29b0b7f07b3d11c759544615cd0794cb6f0db402851f7704e70b9ab8d10",
+      "path": "src/Audio/Inverno/part152.wav"
+    },
+    {
+      "sha256": "f3d9acb88b5eec65bf70c6ccfde9988e479556ea49a3ffe32cccfbf06d193d57",
+      "path": "src/Audio/Inverno/part153.wav"
+    },
+    {
+      "sha256": "b09db3b948d55d4f8eb74da26e7cae8562c80764c09022746ab65c5bf83af11f",
+      "path": "src/Audio/Inverno/part154.wav"
+    },
+    {
+      "sha256": "b9c4c870a7eabf7b310ab1f90d04763aed193279958ef8e877ba88d17db9d269",
+      "path": "src/Audio/Inverno/part155.wav"
+    },
+    {
+      "sha256": "6041765d3f2abfb02249b88e12fcb5c06284fbe1c7ca015b8af16c8dca10879d",
+      "path": "src/Audio/Inverno/part156.wav"
+    },
+    {
+      "sha256": "f2648aa63fc16caccb4b66dca598266b79c821d3cf1a680190f8f8952ce44c69",
+      "path": "src/Audio/Inverno/part157.wav"
+    },
+    {
+      "sha256": "d1a0df933d78db44003bcb55eb16b5493f75d48de76f5d2936d67ef1f9788895",
+      "path": "src/Audio/Inverno/part158.wav"
+    },
+    {
+      "sha256": "bde95c7257a3450c0a113d483c05e08faaf41925ae525766c8721bde07907d32",
+      "path": "src/Audio/Inverno/part159.wav"
+    },
+    {
+      "sha256": "4e41f4330a6cab802c098b7ff7251126b5cc04af550b89c192d976f0e04955b0",
+      "path": "src/Audio/Inverno/part160.wav"
+    },
+    {
+      "sha256": "7e9ca144978c1c19da42cdfbb41db3d29ff41f49dcf46da4a99277c66ddb9264",
+      "path": "src/Audio/Inverno/part161.wav"
+    },
+    {
+      "sha256": "67c9e6f6c97b90e47dc370ae4a8e30511987edf98852d1de5dad1d3287ad518a",
+      "path": "src/Audio/Inverno/part162.wav"
+    },
+    {
+      "sha256": "19318c75ea0b0f5d491361e1fb8be6ba8b85daf884155087f02a2b52ca1a84ec",
+      "path": "src/Audio/Inverno/part163.wav"
+    },
+    {
+      "sha256": "ccc8a8bb197291b38ce8c9359c8e3c3947a4d9a08cea66c8dc102206179c81ff",
+      "path": "src/Audio/Inverno/part164.wav"
+    },
+    {
+      "sha256": "f941f2eab3a0eb2aa5c57c47a1d847077c40a64527651968b754e9e0aff8c528",
+      "path": "src/Audio/Inverno/part165.wav"
+    },
+    {
+      "sha256": "dcfaf09e085b05df256559007edcd281e0742863e7f66050a1c5ee69bc7dc4e9",
+      "path": "src/Audio/Inverno/part166.wav"
+    },
+    {
+      "sha256": "73140f8d847a18e2c0ed45201936a20bd8e48d6fce7ce3383d75a526e4c4336c",
+      "path": "src/Audio/Inverno/part167.wav"
+    },
+    {
+      "sha256": "e7721cce4d688debaaf0aaac890f454e8f7c8c5f49565a2e3130bc5eb6f04b44",
+      "path": "src/Audio/Inverno/part168.wav"
+    },
+    {
+      "sha256": "6e230e89b3cd8b013316de6f92392b087b907db8bee24689cbe4562d9f38cc3f",
+      "path": "src/Audio/Inverno/part169.wav"
+    },
+    {
+      "sha256": "bf6189657ac0ed2f35ad769da9c4a618f08cf6a26172759315d4e380992e7547",
+      "path": "src/Audio/Inverno/part170.wav"
+    },
+    {
+      "sha256": "079fc01e72f0af4ab80a14683ae65872df23b2b8f50fcdea6472bbc2b1fa2798",
+      "path": "src/Audio/Inverno/part171.wav"
+    },
+    {
+      "sha256": "7c376ae4d10fe90ee192337c867bef1e85a70fc7a238e3c4c493d704a30d5064",
+      "path": "src/Audio/Inverno/part172.wav"
+    },
+    {
+      "sha256": "4f6d0863c54b85a05ba2c035cc466d62960f9898dcde7a21c52c30ec87271518",
+      "path": "src/Audio/Inverno/part173.wav"
+    },
+    {
+      "sha256": "b33b1288143ac21926671aa173ff701d5a500b32fde67a43528db7a12d891dbf",
+      "path": "src/Audio/Inverno/part174.wav"
+    },
+    {
+      "sha256": "ae71771e5e29f5afdfe16e49b2817d9c1029c1548ad30ad44a05900c6142844f",
+      "path": "src/Audio/Inverno/part175.wav"
+    },
+    {
+      "sha256": "41415d71c39668624c6bb64a6b4da9e278b8d22a7ccf5bdadc8eac8bae73cd73",
+      "path": "src/Audio/Inverno/part176.wav"
+    },
+    {
+      "sha256": "ccb010af696faa1af0aa9cb2a92bea80b208c73e494df9a10c9760dfd156a9cc",
+      "path": "src/Audio/Inverno/part177.wav"
+    },
+    {
+      "sha256": "7f995c6ab6572e02ffbe554300f1d405ea62a8527a7e4b9e0db31c1bcd7719a5",
+      "path": "src/Audio/Inverno/part178.wav"
+    },
+    {
+      "sha256": "0e111920dbac68b11cb86262c45f131a0c74672548c9ffa9dc05e1c69eed94d2",
+      "path": "src/Audio/Inverno/part179.wav"
+    },
+    {
+      "sha256": "812c078cae1e8ebc374ac9cf9fc9681bc965e4a5770ec85cdea98e69663bd044",
+      "path": "src/Audio/Inverno/part180.wav"
+    },
+    {
+      "sha256": "df9ce8a84974fbf24f2096804f16885da5842b9a1d9f571e6403d045f5b8033b",
+      "path": "src/Audio/Inverno/part181.wav"
+    },
+    {
+      "sha256": "92d4c8be3a1baaa4565050928811530a259533c0c98158a74c22828e6eb63bb0",
+      "path": "src/Audio/Inverno/part182.wav"
+    },
+    {
+      "sha256": "902761f28894425908bc9fc50fe7ece433dffc84ee71ee05501319b29d51bf27",
+      "path": "src/Audio/Inverno/part183.wav"
+    },
+    {
+      "sha256": "e2f1a788a7dcf022d7199413faa4b3e92b5bd527d114a13e415e9f6b498e6931",
+      "path": "src/Audio/Inverno/part184.wav"
+    },
+    {
+      "sha256": "46631084dc33bc6267dac50e4a3832e0c0bd32c5cb245b923e658942d6240e42",
+      "path": "src/Audio/Inverno/part185.wav"
+    },
+    {
+      "sha256": "d339bf0ef376220b485dc50c23b34eb8934b3cebd29a9fbc6c9053bc7fff1f4e",
+      "path": "src/Audio/Inverno/part186.wav"
+    },
+    {
+      "sha256": "f6a6a02711d04247610f2708c6ac0ed26202409afead47b369ed3707c1f8017a",
+      "path": "src/Audio/Inverno/part187.wav"
+    },
+    {
+      "sha256": "9ed0cb01026aa5d0d6877dfc08d850f8484864e51abfc663dd5bf047b57c2f77",
+      "path": "src/Audio/Inverno/part188.wav"
+    },
+    {
+      "sha256": "bab803bea29d93720fe39718fd24d0fa54b32f6af8163ff66530bca5c5b84873",
+      "path": "src/Audio/Inverno/part189.wav"
+    },
+    {
+      "sha256": "01674d63d97b432d844f1bbf22c604f45126f48abe558d6ca0cf1fe912af3e13",
+      "path": "src/Audio/Inverno/part190.wav"
+    },
+    {
+      "sha256": "e1df949df384c6d2fb315aa5e75259bc3b952798264bc30dfdd5f89172fe3433",
+      "path": "src/Audio/Inverno/part191.wav"
+    },
+    {
+      "sha256": "8badd9a417aa9b60f48e6dbc5411ec030981bc5a42052f29ce1718ace57a71e9",
+      "path": "src/Audio/Inverno/part192.wav"
+    },
+    {
+      "sha256": "108e96cf606735edc142776a37c8ea8650608fdae537fbda5e3caed3215cf48d",
+      "path": "src/Audio/Inverno/part193.wav"
+    },
+    {
+      "sha256": "27c21c22b086c5c979fcdbcb8cb0fbfebafe92aa0d462a2011fe1f1b23d5c378",
+      "path": "src/Audio/Inverno/part194.wav"
+    },
+    {
+      "sha256": "3b5a694cb17ba496b7d949063e01eb2e3ed42c916c45ef56131b191a432f69f2",
+      "path": "src/Audio/Inverno/part195.wav"
+    },
+    {
+      "sha256": "53c2f4d6d08d64c19a767adb42e0518822154c9df9a85621459c2c5836562c91",
+      "path": "src/Audio/Inverno/part196.wav"
+    },
+    {
+      "sha256": "2139d144b572086b1665e82d9f2103990b7feb7c30d42f3fcc1b20199d7c77e8",
+      "path": "src/Audio/Inverno/part197.wav"
+    },
+    {
+      "sha256": "d91f8ec8a528dc2e678851b8ae79c64abf8f3731cd4b457f30a433be7bff31be",
+      "path": "src/Audio/Inverno/part198.wav"
+    },
+    {
+      "sha256": "af77b68f9c7739bee33722b4d7d4cf364a7ebf0edef9528c9972b30a38ee9fd8",
+      "path": "src/Audio/Inverno/part199.wav"
+    },
+    {
+      "sha256": "b00996713e8221d752b189b811a0bfca1f92ddd5f59e783372b3ebc6357303fe",
+      "path": "src/Audio/Inverno/part200.wav"
+    },
+    {
+      "sha256": "362c6dbcd29d8337463b7415429ef6ba41cc80ee268dd3ea5c6eb922c573e182",
+      "path": "src/Audio/Inverno/part201.wav"
+    },
+    {
+      "sha256": "472a181fbced1ddb35512caf3d23361830b9126b3b536a3db081018265f882f4",
+      "path": "src/Audio/Inverno/part202.wav"
+    },
+    {
+      "sha256": "e4db8d2d204a9602a0d2fa48d401bee5e8b73a4b9d25af7a67d7ee6e66459015",
+      "path": "src/Audio/Inverno/part203.wav"
+    },
+    {
+      "sha256": "e1fa5ddf745af15ec66fe09bed116754545bef3e499a4df572b6a93bec1801ad",
+      "path": "src/Audio/Inverno/part204.wav"
+    },
+    {
+      "sha256": "695a82fb7390523463419e70762cd9ab6ee8ae17843f80da1e360b6cb91faddc",
+      "path": "src/Audio/Inverno/part205.wav"
+    },
+    {
+      "sha256": "be160437467ae0741805fbff15de8cba23c778786d7f3786ebfdfa4d471e9662",
+      "path": "src/Audio/Inverno/part206.wav"
+    },
+    {
+      "sha256": "76ad2eb706dc0a6e6009ff7b4e72a90e1a20d10759c74686f19be27285f347ca",
+      "path": "src/Audio/Inverno/part207.wav"
+    },
+    {
+      "sha256": "7ba9771c5164c5951a0ab52efbf05c0c395b59e55a05ecced9ab05580d98d014",
+      "path": "src/Audio/Inverno/part208.wav"
+    },
+    {
+      "sha256": "853b527a0f58c40b27016e2e6119fe110d0c1312394a02e2b55871888304c386",
+      "path": "src/Audio/Inverno/part209.wav"
+    },
+    {
+      "sha256": "96af2efbcff96acdff7ebed8d31f361502b001efd5eebe10e09a9ec260901ff9",
+      "path": "src/Audio/Inverno/part210.wav"
+    },
+    {
+      "sha256": "346bb94d828c6ea9356db0b00219824fcc2d93ada4f68d678edb371300db29dc",
+      "path": "src/Audio/Inverno/part211.wav"
+    },
+    {
+      "sha256": "b9cdd273da40329927f6fb734efa83a785ca5a88188806e4345ae7f40809983f",
+      "path": "src/Audio/Inverno/part212.wav"
+    },
+    {
+      "sha256": "113a8971dc03d96c9dbe2b4c47e799dc82e5c52049f5bf3693838c72de558160",
+      "path": "src/Audio/Inverno/part213.wav"
+    },
+    {
+      "sha256": "d8edbb588a41ac1c4d1f836f1e2f8d01552752b4d53e796e72108e47e6e78cd2",
+      "path": "src/Audio/Inverno/part214.wav"
+    },
+    {
+      "sha256": "16e080ebc1849fa5ab854fb9133ebdc1abdf6eddb82943fd52e251d39e7bd7dc",
+      "path": "src/Audio/Inverno/part215.wav"
+    },
+    {
+      "sha256": "19bbca042571c6abf24a624ddba3ce5ab7abbf00ffbab4d8a929f6c089698063",
+      "path": "src/Audio/Inverno/part216.wav"
+    },
+    {
+      "sha256": "7f2e3775d9a8c8c77db07a895419a5b92e600d2ff39f044a9237265516762de4",
+      "path": "src/Audio/Inverno/part217.wav"
+    },
+    {
+      "sha256": "9f0e31470cf82f5ba3fc08e1402d27afd61dbd2b93db1dfafb3b46ba1a2292b9",
+      "path": "src/Audio/Inverno/part218.wav"
+    },
+    {
+      "sha256": "d6d64d066b891eb299d44092d94432c0546d6ec7282313e0ec32960bc3f7c56d",
+      "path": "src/Audio/Inverno/part219.wav"
+    },
+    {
+      "sha256": "89b551516b820ba022c8efc80cb860cb2506512291782db1912032dbc87a8bc0",
+      "path": "src/Audio/MpVoiceFloor.cs"
+    },
+    {
+      "sha256": "6bfdc78880b4203454312a2f1b9d4c7b921088b9f4be826c1acb9676e52ca756",
+      "path": "src/Audio/MpVoiceFrame.cs"
+    },
+    {
+      "sha256": "9334dde61174d8ab202721967cb344dae35a5aee85ed3b988436ce6a5062c7bc",
+      "path": "src/Audio/MpVoiceReorderBuffer.cs"
+    },
+    {
+      "sha256": "f64bcf1089ad9e06e0f4efb92612d141b6f84fd4c25bfea273e175b68efff361",
+      "path": "src/Audio/MpVoiceStream.cs"
+    },
+    {
+      "sha256": "35df48790fbfd9fea820a6b0b8a1fc90822d6e1c91cb121c09a473dc2b2befa0",
+      "path": "src/Audio/MultiplayerVoice.cs"
+    },
+    {
+      "sha256": "06cbcd8e93ec81ed9428d552c95bf54132d2dca5fb61e9dd51ac763f0e4aa995",
+      "path": "src/Audio/ProductionCast.cs"
+    },
+    {
+      "sha256": "13ab9e9b7151f5a8750588fd2de580df27e244d5a1357fc0aa7d4d2d9652a438",
+      "path": "src/Audio/RadioAudioPlayer.cs"
+    },
+    {
+      "sha256": "87cfa3fedb9846d66862ba5806d50ef19dd7bc882a50b051318605b9c05c95e1",
+      "path": "src/Audio/RadioCaptionCanvas.cs"
+    },
+    {
+      "sha256": "9dfc696674867dc802775f5bbe7fb8faa4b18219efd35bb6b3356f415e9f67a4",
+      "path": "src/Audio/RadioCaptionIdentity.cs"
+    },
+    {
+      "sha256": "6ce9a481e06ed5646782a9c7885801e70ff6998a6a62531455e5478c8199bedc",
+      "path": "src/Audio/RadioCaptionModel.cs"
+    },
+    {
+      "sha256": "fe8029215758c3bba858538603f97e5f248a7d44a29a25579eec74b4b9a4478a",
+      "path": "src/Audio/RadioChannelPolicy.cs"
+    },
+    {
+      "sha256": "ccf9db0cdd2056ecaa4e9c3778cd9f7ac3ea83bc2f6082bbb0cf918ee321efe2",
+      "path": "src/Audio/RadioCueProcessor.cs"
+    },
+    {
+      "sha256": "121ae3d499979c2c6e4b0a05f5232efd50fd0eb91b61089b9e45758513f8e9a2",
+      "path": "src/Audio/RadioEffectProcessor.cs"
+    },
+    {
+      "sha256": "c7af2d378c69b90b37e79cdbe220cd6310f0b759650ff57bcbca6c40e568638e",
+      "path": "src/Audio/RadioHoldingPolicy.cs"
+    },
+    {
+      "sha256": "b2b6961baeb414212608760eef1001e17b5b84f0738a781237bcffc40eefff54",
+      "path": "src/Audio/RadioReceiveMix.cs"
+    },
+    {
+      "sha256": "68a0d7b9f74ebe15a6b687af492acea55d9c26dc681fe4880b142162eb905905",
+      "path": "src/Audio/RadioSpeakerPolicy.cs"
+    },
+    {
+      "sha256": "21e2bce70048eb1ec280200c483bab5bd552bdf6a0e4d32120e64e1b8f2d1dc5",
+      "path": "src/Audio/RadioSpeechPriority.cs"
+    },
+    {
+      "sha256": "c54fb9e3f3e891a267fe8a85109d795ff8f8c57af3beb54090fcdf05dddffb90",
+      "path": "src/Audio/ReceptionDsp.cs"
+    },
+    {
+      "sha256": "521b64e24aacc5acf1469961ea20b1c2ffa46e2e1e54ff43f5a6e6a3727eba99",
+      "path": "src/Audio/ReceptionFilter.cs"
+    },
+    {
+      "sha256": "c64c147cd627ee6e128298f7618f902ae4d2ef7f52bf3bf318a5e84bc096740a",
+      "path": "src/Audio/RecordedSpeechPipeline.cs"
+    },
+    {
+      "sha256": "e602afed2f092d400dd77ccf696e358bff4fa4a603f92be240637673c46ccf8a",
+      "path": "src/Audio/SidecarStatusHud.cs"
+    },
+    {
+      "sha256": "c45733af1c42f7c9b1aaf2c2e04b8b5393e5608cad7fbef0e0897630df7a2ee5",
+      "path": "src/Audio/SubtitleOverlay.cs"
+    },
+    {
+      "sha256": "565813f212a3fd2a8293055fd7c57a65f5400ec0aff4284d93a20e297357195c",
+      "path": "src/Audio/SupportExchangePlaybackGate.cs"
+    },
+    {
+      "sha256": "b9d043231ea6ff6191b4512776c0c41ce693f555e669724f1e1c83032c022371",
+      "path": "src/Audio/TerminalRadioBurst.cs"
+    },
+    {
+      "sha256": "50a005367c64a6ca562de02b480a700dc9b60a6460c1d1d0dd430cf3cfcba160",
+      "path": "src/Audio/VoicePoolPolicy.cs"
+    },
+    {
+      "sha256": "ffafec042d64130fe3b55b383df212640652379422dcc6822f41e398b73b137a",
+      "path": "src/Audio/WeakSignalDsp.cs"
+    },
+    {
+      "sha256": "255ab8fa6d7681d7b81de4efb300c086388b3c969571d3824c5d09dd155aa3a2",
+      "path": "src/Comms/AircraftSessionPolicy.cs"
+    },
+    {
+      "sha256": "62ea085f36220e2c1b38fcb83bfe1b71ae231f1e0aad36df40c72c7d8a06fde8",
+      "path": "src/Comms/AssignedAssistVector.cs"
+    },
+    {
+      "sha256": "0931fd122f86358af9620fc1a69624daacc2d322031e84d7e3aac8a9b853df69",
+      "path": "src/Comms/BattlefieldChatterFeed.cs"
+    },
+    {
+      "sha256": "d803f79b413e840b12790f6657f0b8eb76e2b448db7681c1a35a6f7e17bff34a",
+      "path": "src/Comms/BoundedInbox.cs"
+    },
+    {
+      "sha256": "4e89cd5d4ce38ed1acdca29187f8996b9fd912cc5fb3c2109a40da288a657cf6",
+      "path": "src/Comms/BrokenArrowDefenderMemory.cs"
+    },
+    {
+      "sha256": "47a85c67082cf2fb3885b58f3a9fbcbf49c27d972ce5aa8ce9ecfb77b37d9adb",
+      "path": "src/Comms/BrokenArrowEmergency.cs"
+    },
+    {
+      "sha256": "26602740397334db87e2817be5ec9f54ab1a950692cd74788aebf5dd0fdd9556",
+      "path": "src/Comms/CarrierCommsPolicy.cs"
+    },
+    {
+      "sha256": "38d113101f1abff82019e287c3dc8da4e1f3e02963dd4db38258afe788f8420d",
+      "path": "src/Comms/CasBriefingSession.cs"
+    },
+    {
+      "sha256": "c1e7414c3ad22b011b5b1702bc7308eddf0ff1bb1d0018f688ba81831b922808",
+      "path": "src/Comms/CasRecordedBriefing.cs"
+    },
+    {
+      "sha256": "649a444f319152a0ad8f4eda1bde2ab7393b764d05e329435ded4b7756c65819",
+      "path": "src/Comms/CommandAnnouncementPolicy.cs"
+    },
+    {
+      "sha256": "ccef73111a1de96bc9bba45297cb6ea4d5411b035e381aea5971d5ba5249686d",
+      "path": "src/Comms/CommandBaseAnnouncements.cs"
+    },
+    {
+      "sha256": "0ae70cbced2ece7e054b4bc25d63ccb1facee381905e385540640181837e443c",
+      "path": "src/Comms/CommandDispatch.cs"
+    },
+    {
+      "sha256": "24f145a3b49e330fda7548c6c4f94230af9036cc8fdd83c004287a92b87f07df",
+      "path": "src/Comms/CommsDirector.cs"
+    },
+    {
+      "sha256": "841e8999642be1b82e6c94f5d79874dbb3778d3f0457de952cd9b9bf26664ef5",
+      "path": "src/Comms/CommsDirectorAirspace.cs"
+    },
+    {
+      "sha256": "e6dde49316a554dd166e922a972e179e795c0865a3a69dbe5a05101313def3b1",
+      "path": "src/Comms/CommsDirectorCas.cs"
+    },
+    {
+      "sha256": "095fed29af8e16b6b52da092a4c8d6a2b08fe53d291d2a1d432b01435966dedf",
+      "path": "src/Comms/CommsDirectorCommand.cs"
+    },
+    {
+      "sha256": "c74f186e7f8422c180819dc42a67baf2635753a2127e3ce9823177fadc627794",
+      "path": "src/Comms/CommsDirectorFriendlyFire.cs"
+    },
+    {
+      "sha256": "66fe581c07cc00c7b62b71d8993c3c565e3b32f9d9c261e40d80970ebd6fd17a",
+      "path": "src/Comms/CommsDirectorNaval.cs"
+    },
+    {
+      "sha256": "cc560ddd3a22e90cb61bfe0e0e06b31e239cba5931170fc1b05ea3b809f129ef",
+      "path": "src/Comms/CommsDirectorNuclear.cs"
+    },
+    {
+      "sha256": "76a16548020e6887683b1d8d2347501944249149ba9b76f8274ada979f3fa5d5",
+      "path": "src/Comms/CommsDirectorPilots.cs"
+    },
+    {
+      "sha256": "370c7b1efef436dc8b4e77a8e70710460fcd9508735c3907e4060c32039b6255",
+      "path": "src/Comms/CommsDirectorTowerIncident.cs"
+    },
+    {
+      "sha256": "8d0ba3e8ed72a01c7407b96c613e4eb0cf19ddf80c4400f3bbee16fbce302ec6",
+      "path": "src/Comms/CommsDirectorTowerNuclear.cs"
+    },
+    {
+      "sha256": "058509c16769390067115744fb854fb91f3bfc1ce0915e6742a57d45f690e070",
+      "path": "src/Comms/CounterBatteryPolicy.cs"
+    },
+    {
+      "sha256": "21a882daadac0de5600c3620998d1c4bf47d9685e1ecd8b3662748ac513b4043",
+      "path": "src/Comms/CounterBatteryTask.cs"
+    },
+    {
+      "sha256": "f17c2e08b0927aaab871803c8c8036dc611b1b5a7a28b4ec46768f0f8430e105",
+      "path": "src/Comms/CriticalThreatPolicy.cs"
+    },
+    {
+      "sha256": "3771cadf886cb421bd8d0ee471b682e918419576014b8da78694de46004e7aba",
+      "path": "src/Comms/DebugRadio.cs"
+    },
+    {
+      "sha256": "c62873fb4322d58d9125b5fad4a7bd8c0d92dcb7046e8c71d08363e9232b6344",
+      "path": "src/Comms/DeckPadProcedureController.cs"
+    },
+    {
+      "sha256": "7c84374d9295081b1b900484ec0faa61aca0cea33af135b2dfc64a4eb3e50721",
+      "path": "src/Comms/DeckPadProcedureSession.cs"
+    },
+    {
+      "sha256": "f795e8a645c05758a3f8be487c113155e91c83e9c9c8f30e082872e8b1c0c722",
+      "path": "src/Comms/DeterministicRadio.cs"
+    },
+    {
+      "sha256": "ae74bc06765910b1e005e89943c6215f09e8bb366358b00be14a2cc49658f5b0",
+      "path": "src/Comms/EasterEggConversation.cs"
+    },
+    {
+      "sha256": "a56729358122312e7d050fbe9c9f15611051c1323b281e93091b1c138bc74ad6",
+      "path": "src/Comms/EasterEggRadio.cs"
+    },
+    {
+      "sha256": "56bbd3f3f34f7a15374e8ab43a5421c522e1c80afff407822da32ed9def32f6b",
+      "path": "src/Comms/EasterRescueLedger.cs"
+    },
+    {
+      "sha256": "b56f74a3381731765f273ac9964aa625af19a38468598b7f08e0a126d5a1d4e5",
+      "path": "src/Comms/EmergencyArrival.cs"
+    },
+    {
+      "sha256": "176d3d6e551ed510119c5550093f267cc9a72e69cc4e7030b920415bf58799c7",
+      "path": "src/Comms/Events.cs"
+    },
+    {
+      "sha256": "8019c4a02e2e96db3fbf2262b08b2668e12493c378847db5ceb8d52106f2f53b",
+      "path": "src/Comms/ExpandedPlayerDialogue.cs"
+    },
+    {
+      "sha256": "8310b961e2c55032323b570fb4e7ed9a2334e1e92e2e220cf1d6fd1d258b0274",
+      "path": "src/Comms/FriendlyFireMemory.cs"
+    },
+    {
+      "sha256": "b5234e18b71ebe9890d1e621209ab782cbc27a049cf96f4bd160987675594cc4",
+      "path": "src/Comms/GameEventDispatch.cs"
+    },
+    {
+      "sha256": "bb84ae2d5db432762d2afeb1f00da8acf9b9395eec64894708d01b0a0a3cb41e",
+      "path": "src/Comms/GroundHailHistory.cs"
+    },
+    {
+      "sha256": "947cc304b400bdddfdd0639d71754c7eef2f7696e317e49cf7bb9b432e26ec30",
+      "path": "src/Comms/GroundSpeechPlayback.cs"
+    },
+    {
+      "sha256": "0da4bd122ce2754ec02c6752c73fca26eea493b96ae43bd5982048d38cb60f62",
+      "path": "src/Comms/GroundSupportAircraftFacts.cs"
+    },
+    {
+      "sha256": "8dc0ffe58f3f018a13c58042d27fa56d4568ec6d701bde522a90791a642aa1f7",
+      "path": "src/Comms/GroundSupportBrokenArrow.cs"
+    },
+    {
+      "sha256": "52eddadd94afcad2e66748901370a1cc1d24038904df8622435f8422ec8887ec",
+      "path": "src/Comms/GroundSupportCas.cs"
+    },
+    {
+      "sha256": "92564d08b2189ce0ab580d82516255a9fc62ec0ac1b418eb2a6008750541a32c",
+      "path": "src/Comms/GroundSupportCoordinator.cs"
+    },
+    {
+      "sha256": "1a0b325d211ea84cb402f1e57624c52ee2714ce67500ec750e1afc6d52e16432",
+      "path": "src/Comms/GroundSupportCounterBattery.cs"
+    },
+    {
+      "sha256": "72d0d63057f45323c5d58960f06c741a5c456266abccfe3d69f547467e84b6bd",
+      "path": "src/Comms/GroundSupportDeliveryState.cs"
+    },
+    {
+      "sha256": "a6d54dc1f9ce2e1c7a7ff90bd2f2ed24111a70bd33a988819fdd16fc52903e62",
+      "path": "src/Comms/GroundSupportLostContact.cs"
+    },
+    {
+      "sha256": "a503dccb8965a9e85ea64bb1d120ea266583e0e7c9b1a7e07fcc12a314108079",
+      "path": "src/Comms/GroundSupportRelays.cs"
+    },
+    {
+      "sha256": "c90ca241a7f9163f43e3e17bf8b47ba851df273f3294a06be44647d04a2b2c5a",
+      "path": "src/Comms/GroundSupportStatusChecks.cs"
+    },
+    {
+      "sha256": "bc1b38b5745b2c21d945539fa81f92746f11519bdffc3335699bae3fd2112ac1",
+      "path": "src/Comms/GroundSupportThreatTracker.cs"
+    },
+    {
+      "sha256": "8602502028e44cb9a3a8cc6e3fe33e714c725803009677465ae03dc1f3988f41",
+      "path": "src/Comms/GroundSupportTransitions.cs"
+    },
+    {
+      "sha256": "b8ff47fb4d7e0b4988b5e8ad90e0228aa182fe770ba0237136d4f150a83f854a",
+      "path": "src/Comms/GroundSupportUrgency.cs"
+    },
+    {
+      "sha256": "cc54e93145087e724ab66c6190eda89f8373fec9844821c01bf38cce49a4694d",
+      "path": "src/Comms/GroundThreatCategory.cs"
+    },
+    {
+      "sha256": "e175d68fd37ee63426838be19e7231a606602c8929a022eb19052ad950942a06",
+      "path": "src/Comms/InboundTracker.cs"
+    },
+    {
+      "sha256": "c7df8c887caaf3ea3626209c067ba06ef4bf213779014fa55d19f871b36e8edb",
+      "path": "src/Comms/InvernoAtc.cs"
+    },
+    {
+      "sha256": "3f5ac6ca9e8944578bd480e0186dd06007d66a6346f32094896afe308777f220",
+      "path": "src/Comms/KillReactionGate.cs"
+    },
+    {
+      "sha256": "4c61a2e4657efe249b594f2bc82afc9c69728c8cbe7440a14bc926be3bc90cd7",
+      "path": "src/Comms/LostContactPolicy.cs"
+    },
+    {
+      "sha256": "44ce24c99be0d8185992463d2107cc24ce03ede4880a72c8988c0357f7dabc8b",
+      "path": "src/Comms/MapMissionGrouping.cs"
+    },
+    {
+      "sha256": "1a7b75253429cbfd4a9a31c0a7ca023af34219bf51546c0fd95c617a9f08ae58",
+      "path": "src/Comms/MapTaskBoard.cs"
+    },
+    {
+      "sha256": "a512a77914e7d5c727b9ab933cb19e220ab9bc0c3997c4311c0d01dc15a0ee58",
+      "path": "src/Comms/MapTaskBoardModel.cs"
+    },
+    {
+      "sha256": "2aa2d961b4d4a5095b959f023ea9004d49f5ef52e8f4a8a678c5bb65eea63a71",
+      "path": "src/Comms/MassNuclearLaunch.cs"
+    },
+    {
+      "sha256": "e91f0304702bc86ab1227a866c6b0335cc94c82d3bc35f4edab5025d78df6536",
+      "path": "src/Comms/MicrophoneCommandRouting.cs"
+    },
+    {
+      "sha256": "f10cf4fb73bd5a835ce97cb17d3622ac37e1786aad1fb1e290fbd2463e11c8a4",
+      "path": "src/Comms/MissionTaskCoordinator.cs"
+    },
+    {
+      "sha256": "afdd702855c2e628b78c8ec712848ef2ee1e692f8e8e463af595034484d5069e",
+      "path": "src/Comms/MpBroadcastGate.cs"
+    },
+    {
+      "sha256": "08e42c9876a87d2ab9b075960bd65e4c813ff8721072e130accfc82e19a3f8cc",
+      "path": "src/Comms/MultiplayerMissions.cs"
+    },
+    {
+      "sha256": "31f3e41e2c2a3728c3b384c1cd980523af844a158e26b9c63bdb885f73e52328",
+      "path": "src/Comms/MultiplayerPlayerIdentity.cs"
+    },
+    {
+      "sha256": "f83759cf41434f88ec142665a623a475e7cc9ae70b015f812b832d6c33cd8b33",
+      "path": "src/Comms/MultiplayerRadio.cs"
+    },
+    {
+      "sha256": "6fb2b34fdd9775f72f0ba8d2f1bfce74580dbb54538df0ed565dcdec0bb4c6c1",
+      "path": "src/Comms/MultiplayerRadioPolicy.cs"
+    },
+    {
+      "sha256": "e7495b68042b77d29138e44e930a25f2e4230f9e5f963936e676d4f6fe77883c",
+      "path": "src/Comms/MultiplayerRadioProtocol.cs"
+    },
+    {
+      "sha256": "99e3bef580a1b9f517ace2cecaef78430835bf04ff9660b8014bcb41135f117d",
+      "path": "src/Comms/MultiplayerRadioTimeline.cs"
+    },
+    {
+      "sha256": "c7624b9c612f17ee9ad93db6b5fbdca48c43368fc05a844c989fceef57b5c5e0",
+      "path": "src/Comms/MultiplayerRecovery.cs"
+    },
+    {
+      "sha256": "8dd3dc4107869c62ba423e302fb9f2603cf47639d1c115f18d90ee0c241d8465",
+      "path": "src/Comms/MultiplayerStationReplies.cs"
+    },
+    {
+      "sha256": "0e9cd949ceb5b58853a20543879c778184e77a7226abe964a9de30725d349514",
+      "path": "src/Comms/MultiplayerSupport.cs"
+    },
+    {
+      "sha256": "6cb3edc04a7ec54672621355f57fe2cbfcf16b94127f324cafa8052b6b6b19ae",
+      "path": "src/Comms/MultiplayerTeamVoice.cs"
+    },
+    {
+      "sha256": "d29886fa08fb7d77536090ab737b1724ba2f362366ef683bbed3ad1c97f6a175",
+      "path": "src/Comms/MultiplayerTowerTraffic.cs"
+    },
+    {
+      "sha256": "f9860df552042c97541e7064972dd69f8cc100e8837c5f17ec46e664d080a60b",
+      "path": "src/Comms/NavalAmmunition.cs"
+    },
+    {
+      "sha256": "b8f8ff29f20b0122e33323cd7aec18e451af7fc4f9df03d14036275cfa8c588c",
+      "path": "src/Comms/NavalConditionExchange.cs"
+    },
+    {
+      "sha256": "bfb94962ac5d2d08cb668f5febb5df9780792127b2ef71e097803cb1191e9058",
+      "path": "src/Comms/NavalEvidence.cs"
+    },
+    {
+      "sha256": "62723e7f137a052b820ffe89baeefb0fb5a0e06d1ddb20224f879af2770b4e43",
+      "path": "src/Comms/NavalImpactPrediction.cs"
+    },
+    {
+      "sha256": "a22a60a38c5b7e395f930d1d28c6e819a1459d4b2fce16226165f2e291185ad3",
+      "path": "src/Comms/NavalMissileDamageContext.cs"
+    },
+    {
+      "sha256": "6b95f5e840657172f472d4cbb9f25b52447ff6f71300e463cee7e5559c5ccdb8",
+      "path": "src/Comms/NavalResupplyTask.cs"
+    },
+    {
+      "sha256": "749d01102753bf0df430073e9d068f3475927428fda101cba3d29bd25371290a",
+      "path": "src/Comms/NavalRoster.cs"
+    },
+    {
+      "sha256": "b7663fe2d25cd32e35f802a52da3c74278124054402ac4649c17f5efc030bcea",
+      "path": "src/Comms/NavalTestCoordinator.cs"
+    },
+    {
+      "sha256": "0d9e04155c8959b330fbbe303b676fcb207daabf20302e2d197fc16d80288ee2",
+      "path": "src/Comms/NuclearTowerEvidence.cs"
+    },
+    {
+      "sha256": "104d44722b61a7defcb307c1b1f0dc3a265984b51ecaaa57f003ed3fb574fcef",
+      "path": "src/Comms/OperationalRadio.cs"
+    },
+    {
+      "sha256": "d8869bd3514495d80d645cd4f92c14b5357130752c46d5b3aa2f914a7a018e1d",
+      "path": "src/Comms/PilotEventMemory.cs"
+    },
+    {
+      "sha256": "48431bada5b11bcca0611c65f90822250f0675ba3f2ef1a09fff350c4b6c8b1c",
+      "path": "src/Comms/PilotRtbMemory.cs"
+    },
+    {
+      "sha256": "7f91bdd31ac04bed77bc1ee65e191b2c3aa152827354a43ede2f7fd729b8ad99",
+      "path": "src/Comms/PlayerClearanceDelivery.cs"
+    },
+    {
+      "sha256": "8c421df5786a6ed2142d48f49f1094860246106facca5a3d10361f8133c01d3a",
+      "path": "src/Comms/PlayerDialogue.cs"
+    },
+    {
+      "sha256": "c11455dd504913f9a4e070017907663bd3af0d323452d8e4f9314bb37dd8655f",
+      "path": "src/Comms/PlayerRadioIdentity.cs"
+    },
+    {
+      "sha256": "5da880b6d9bb27581ada1a45d8e1d251144e5f9bfe9735770e8d69aa47720cef",
+      "path": "src/Comms/PlayerRecovery.cs"
+    },
+    {
+      "sha256": "86e327e6ff3a4d4acb956d4cda925290f9f47330992e378b12463ce65d57addb",
+      "path": "src/Comms/PlayerResponsePolicy.cs"
+    },
+    {
+      "sha256": "e9bed4a0e392296b782a606b9610dc65a8ee6c94c9cf619a968fff3a60029df1",
+      "path": "src/Comms/PlayerRtbReport.cs"
+    },
+    {
+      "sha256": "66905dbb26c7f446ffb3d58a5bf983e0277bc2f8da088168e21b5ec1076a80c3",
+      "path": "src/Comms/PlayerSortieHome.cs"
+    },
+    {
+      "sha256": "44795b6087612446b3e540c7a601eff5dba5db20147c490a205e23ca59b9b048",
+      "path": "src/Comms/PlayerTaskFeedback.cs"
+    },
+    {
+      "sha256": "9c3333b9d06316a9cf6e8dcf32cadae5de42585d3a563d4650e70e43454e3967",
+      "path": "src/Comms/ProceduralTowerController.cs"
+    },
+    {
+      "sha256": "bc78d017c14ed4155ecbf033f031aa203449e771909ac546aa99af3e2fa0ab00",
+      "path": "src/Comms/QuickRadio.cs"
+    },
+    {
+      "sha256": "a5301993916e06f6bde533bd20016c40be8b6945db5bbe2ebfdc694f1e336101",
+      "path": "src/Comms/RadioConversation.cs"
+    },
+    {
+      "sha256": "2cfc4f86f5c02fe6a4de809fcb600896397b4021c2891e63f5078b0eb3c103ce",
+      "path": "src/Comms/RadioLocation.cs"
+    },
+    {
+      "sha256": "0e6b4bb16e720c20e7dde2c6591a15c1f379733f383d3f2751e19f7b526a3eb6",
+      "path": "src/Comms/RadioNets.cs"
+    },
+    {
+      "sha256": "7f2ff7b9cee661477c15d39e506b053d0004d507a8a7c41df0a71b1f0477f6c9",
+      "path": "src/Comms/RadioPhraseRepairs.cs"
+    },
+    {
+      "sha256": "6d5069d445a5187f02ac8412c95e5e4dff2c398798a6567004fb1f29c5a9e96a",
+      "path": "src/Comms/RadioPttState.cs"
+    },
+    {
+      "sha256": "c5ef9e3b118db88092dba1d85cdc5ab484dc2704ae9ad37abdd43e73d1ae7677",
+      "path": "src/Comms/RadioSlots.cs"
+    },
+    {
+      "sha256": "0f765c80226bdb15d9ec34de82859f19ec15fc0f00270ccf8b295255847c09ce",
+      "path": "src/Comms/RadioText.cs"
+    },
+    {
+      "sha256": "d42db3f38787124cba5810103037b382d5d80c5e296d278eb11b0dc1572856bf",
+      "path": "src/Comms/RadioTypes.cs"
+    },
+    {
+      "sha256": "dd7b703f9a83155afa7bbc0cf52fa4d6d967b6e43ac65fa9d2ba4f620c8d8e5f",
+      "path": "src/Comms/RecordedControllerReports.cs"
+    },
+    {
+      "sha256": "1dfb3a007300c36f6b4fc2b5996d69b543e46904792ba60aaefe3d6f86961bb5",
+      "path": "src/Comms/RecordedRadioPolicy.cs"
+    },
+    {
+      "sha256": "b7dd9319887d7f2e84316e6223fbe87a6db3a5e04ac7ecc1ddc155e674760a09",
+      "path": "src/Comms/ReducedRadioCongestion.cs"
+    },
+    {
+      "sha256": "a6e4ce42fd07d6cdda774ee7bd3542657787aec3848ae2559dc6e50c1092806c",
+      "path": "src/Comms/SharedGroundVoiceHistory.cs"
+    },
+    {
+      "sha256": "75348367fd6b515b91fb1b79ee764edc06cfd9e6efad401b49200345cfae7d3e",
+      "path": "src/Comms/SharedMissionLedger.cs"
+    },
+    {
+      "sha256": "2b039bda5d91e6cbf35dff3f9b191ab34c95c9854a56788e9e4fa2bf524ff2da",
+      "path": "src/Comms/SharedRadioTimeline.cs"
+    },
+    {
+      "sha256": "de19354d3a493deb55b9761cfb46618c6257ecceac58684db773a55b0e2de53e",
+      "path": "src/Comms/SpeechText.cs"
+    },
+    {
+      "sha256": "15765f57ea888938f94c6bfbe2d3eb1aa2baef85b57314146954c155fa7cc7cc",
+      "path": "src/Comms/SplashCalls.cs"
+    },
+    {
+      "sha256": "05cfabac3b99ab390581bf16e8552bfdfdd55d067ed6c6909ac679ec91f1e01f",
+      "path": "src/Comms/StartupRadioGate.cs"
+    },
+    {
+      "sha256": "5db32d7213bbdd17855b6202df4b0c0267537dbc970d47d92d5e5700d925c24a",
+      "path": "src/Comms/StationTransmissionHistory.cs"
+    },
+    {
+      "sha256": "d88e6a4bee0ebb3d39592f9b4bd29a31af6bdf1122ac0dc611dfab729a7f5655",
+      "path": "src/Comms/StatusCheckPolicy.cs"
+    },
+    {
+      "sha256": "8c2b9f25e59ebc9a2f25c6ca968c946636f617d0e3b592e65763d7e68885e113",
+      "path": "src/Comms/SupportLocationPolicy.cs"
+    },
+    {
+      "sha256": "e6fa88153afc7f81abe504cfab92e98d2de25f2296af438a6245484077361e88",
+      "path": "src/Comms/TacticalCombatEvidence.cs"
+    },
+    {
+      "sha256": "ad6f35832170a939bb11c55922286520c97e93bb50a5ae5cc8e9b0027ab466a1",
+      "path": "src/Comms/TacticalRoutineFacts.cs"
+    },
+    {
+      "sha256": "0ae8cda18de7bbaafebcb65e8796cf0fa54e1fec0112c2fefa95a236d04a182d",
+      "path": "src/Comms/TacticalRoutineRadio.cs"
+    },
+    {
+      "sha256": "14461260b11dd0d54e332a707e52db24ef4e0232c6db575145427f6743852729",
+      "path": "src/Comms/TaskCancellation.cs"
+    },
+    {
+      "sha256": "3be11bcd942114ef0d5d14907653adfecc1fb3e9ff0b50c21090d19bff24a5c9",
+      "path": "src/Comms/TowerAcknowledgement.cs"
+    },
+    {
+      "sha256": "07fae8606e835da303fb8a890734a1f244d76b3edf9e39217a682be2336dcec7",
+      "path": "src/Comms/TowerAirspace.cs"
+    },
+    {
+      "sha256": "cfe3b255443abb26ed6b0171777e24270071cb2f44c17dd09e8cb6720033b464",
+      "path": "src/Comms/TowerDepartureContext.cs"
+    },
+    {
+      "sha256": "458348522524d1b10d947bd9768e5f01f6cde55b6ab0afd9c68df80328abb7dd",
+      "path": "src/Comms/TowerDepartureHandoff.cs"
+    },
+    {
+      "sha256": "ce1bb8738632e2106d34e62685707c0ab2202a85af7655a63e224ed62af8f2a8",
+      "path": "src/Comms/TowerDepartureMode.cs"
+    },
+    {
+      "sha256": "40dbe683686515fb5ac16ed168674fd0d1aec75f6d57ebdee70cbda851e75964",
+      "path": "src/Comms/TowerDepartureOccupancyPolicy.cs"
+    },
+    {
+      "sha256": "7abe7c294fb2a2663fbd061b19717fac4a14a94c63b2b5ff3e11a1530259fa9a",
+      "path": "src/Comms/TowerIncidentSequence.cs"
+    },
+    {
+      "sha256": "3f3753f16261cc62031354e22b69b4c5410f0e8cb4d0b7fa73f0278f8f9c40cf",
+      "path": "src/Comms/TowerProcedureCoverage.cs"
+    },
+    {
+      "sha256": "0f06812319a40fc2f4a8dbb77e04b05dc9fa0a803ef24a0d880448f896a91a80",
+      "path": "src/Comms/TowerProcedureSession.cs"
+    },
+    {
+      "sha256": "8ea90bfdf9b9aabac27bb0732baf98b7c76cecc19b2f5ee1e985c2bd08a140d3",
+      "path": "src/Comms/TowerRadioNames.cs"
+    },
+    {
+      "sha256": "461dc9eabf7df29cb537e8d73099c37fd1060c5c7ea17f5e9e30704e231cbce3",
+      "path": "src/Comms/TowerReadbackMatcher.cs"
+    },
+    {
+      "sha256": "c83f0c8b6ea28146fc36ec5a0b890323c476bf75bce50a11072baa53eb7008a9",
+      "path": "src/Comms/TowerReadbackPhrases.cs"
+    },
+    {
+      "sha256": "6a6a582ddb23681298b96a13555ebe841f0df97567ab2cbe22d064f61994b6e7",
+      "path": "src/Comms/TowerReadbackSession.cs"
+    },
+    {
+      "sha256": "5d59ac9be819df5fe1bdd33c5686596c1c6d200da0ccbd1b3b8886ce8ae78a5c",
+      "path": "src/Comms/TowerReplyContext.cs"
+    },
+    {
+      "sha256": "85de5d9773ac9674ab67b423952a4c80a205bb697da7e3bf2dec0f9f4a9db008",
+      "path": "src/Comms/TowerRunwaySelection.cs"
+    },
+    {
+      "sha256": "8d5bcf99dd6f69a6867e793e686a0c4279261cc0a777088bf847172b973f27a8",
+      "path": "src/Comms/TowerTrafficAuthority.cs"
+    },
+    {
+      "sha256": "223fb6e01328443db7c33e7b183eb7912dc041308ae721ac6ccea36a2ee596ac",
+      "path": "src/Comms/TransmissionQueue.cs"
+    },
+    {
+      "sha256": "bb1eaf6290d9cba578d184993595bd286a7be991b0dcc4035b68fd50e07bb3ad",
+      "path": "src/Comms/VoiceIntentParser.cs"
+    },
+    {
+      "sha256": "81d61b4afda3259d8e9f97d66fd23581620f648bb3c3efbd025a939cbb32dc8e",
+      "path": "src/Comms/WeaponBrevityClassifier.cs"
+    },
+    {
+      "sha256": "999797de273be2833e044a6806562408d7261eb883a778d79aa7f8b7055ef82d",
+      "path": "src/ContentPaths.cs"
+    },
+    {
+      "sha256": "1d513a5a88077cfcc406ab3402c6c0b518594ba4896a7bd98d70a2f8acacb7a0",
+      "path": "src/ContentSetup.cs"
+    },
+    {
+      "sha256": "9212e60871ff9f4039e469ec0199d509e64ca2eeaa7237278b8580f73ad2cf06",
+      "path": "src/ContentSetupView.cs"
+    },
+    {
+      "sha256": "10d52078ff596092fc07fb0da27ba27736fe7c1c7132c4b51b79d61e2c788299",
+      "path": "src/FixedControllerSetting.cs"
+    },
+    {
+      "sha256": "3f00e7790bb83f18c2761c42c6bcf1a6793f2133ddbad2bd892387b81ca6d825",
+      "path": "src/Game/AircraftCallsignCycle.cs"
+    },
+    {
+      "sha256": "e3685cbff801c2c3e32af08230f22953f6b1e6608bd1fbc0919ee8d11ef94045",
+      "path": "src/Game/AircraftRosterExport.cs"
+    },
+    {
+      "sha256": "e7439355beeecd31a26f912fa2ba275cd970da8742fddc08ee1ccfbae183c080",
+      "path": "src/Game/AirfieldRadioRelays.cs"
+    },
+    {
+      "sha256": "1104414e5aaa312c62ce24e951c05805756ebd9765034d60b8e7417cdf821466",
+      "path": "src/Game/AssignedTrackGraphic.cs"
+    },
+    {
+      "sha256": "3b387e404cc7c78dfecbe7c4489f17361b2cd97009b77773c631db56ee5ab2bf",
+      "path": "src/Game/AttackObservationGate.cs"
+    },
+    {
+      "sha256": "0e097315410c23f3f6186ab8aff75ac063aff6d1603571f898488c0c472d83f2",
+      "path": "src/Game/CallsignRoster.cs"
+    },
+    {
+      "sha256": "0ccc9931657e1ff3ef45ac528f083ceb07b06e17827a3fb7bfc1b89372c75730",
+      "path": "src/Game/CasTrackVisuals.cs"
+    },
+    {
+      "sha256": "18ca0f9515be889cf092084a4331ab7908d36a2eeea04347f9011e546d675c21",
+      "path": "src/Game/CombatEventPatches.cs"
+    },
+    {
+      "sha256": "faf2ab1c06bc6d6e973f59d09c65582734595959d18c9646455062f78c975b80",
+      "path": "src/Game/CounterBatteryHud.cs"
+    },
+    {
+      "sha256": "63d40642f97d68c66bc79bfc6f755e2a585512f97df60d19c4ec3318a9540de5",
+      "path": "src/Game/CounterBatterySearchVisual.cs"
+    },
+    {
+      "sha256": "0ed0f3ec45621069278954f22f0f4922cfe4819165e483d879569a9fa80740d8",
+      "path": "src/Game/DebugAircraftSpawner.cs"
+    },
+    {
+      "sha256": "17a686a08bda926398003035bec070e4e58874e1cb3c4e62171341ffc51acd95",
+      "path": "src/Game/EasterRescueTelemetry.cs"
+    },
+    {
+      "sha256": "378346f221c91509dacc2e8818c1629b89fa65320cc27c0b8b3fb0162605d9ab",
+      "path": "src/Game/FirstRunWelcome.cs"
+    },
+    {
+      "sha256": "62d14d2d042f8c8de52164ba79f3b2c7d2613a747f53d3bd78bc46dfc27bca47",
+      "path": "src/Game/FormationSymbolGraphic.cs"
+    },
+    {
+      "sha256": "87c1997224b73cb4f0899cb39374b9365fdc62befb08df222d5694c520e517b5",
+      "path": "src/Game/FormationSymbolPolicy.cs"
+    },
+    {
+      "sha256": "1c393ad9c296b0b70a84d2828f414ab912fdbff77eaa1c644e85ed750cbb8a5e",
+      "path": "src/Game/FriendlyFireTelemetry.cs"
+    },
+    {
+      "sha256": "c3d57fc8ec00c51c374bcbfb27c99142ff41f68a71895f8a26ce4045d6dc888b",
+      "path": "src/Game/FriendlyTacticalRegistry.cs"
+    },
+    {
+      "sha256": "68298db54030770b5bc39a008ebeeddefd40dc56c66c9f087dea45ead050c676",
+      "path": "src/Game/GameAdapter.cs"
+    },
+    {
+      "sha256": "58f09e350de1fe8e86025ff692e141bd6b937e8f3bac721391b2c6d7c03eddc5",
+      "path": "src/Game/GroundSupportHud.cs"
+    },
+    {
+      "sha256": "87468a8b40daab4290fb3c713bbbc159700a472c517010ac4095e316cf0129c6",
+      "path": "src/Game/GroundSupportMapHighlight.cs"
+    },
+    {
+      "sha256": "ec2c7c395118028b775aace7bc39bdc213e5473ceaf74831939218c67213885a",
+      "path": "src/Game/GroundSupportPatches.cs"
+    },
+    {
+      "sha256": "759374f6a0551a6244a5ca360f44e12f2d4287636aa470f84b32e1e78cbaf912",
+      "path": "src/Game/HeadsetRadioSurface.cs"
+    },
+    {
+      "sha256": "0c61585472087804ec90fae4ab8d755529de5eab5c38ffbbf90c055a98295b18",
+      "path": "src/Game/IGameAdapter.cs"
+    },
+    {
+      "sha256": "9990fbde972884c54f4ff527b088b9750d87418454c3e14dbf3d59328e361b7b",
+      "path": "src/Game/ImmersionPatches.cs"
+    },
+    {
+      "sha256": "a59a7727ef3a5c5af2f95ed34ca13842ed07f60b035766ad482fe6f874e3f8b4",
+      "path": "src/Game/InvernoAirfield.cs"
+    },
+    {
+      "sha256": "38d1fe5efb6ca37233da0fe4e3a0ad073ea61f5d08312efa37bfdefce37ed587",
+      "path": "src/Game/LocationInventoryExport.cs"
+    },
+    {
+      "sha256": "aa544bc50371aac30891b4107f80df6104a3d813c40d9d71b888050b63d557e7",
+      "path": "src/Game/MapTaskLocateHighlight.cs"
+    },
+    {
+      "sha256": "9cca921e784127ff3dce46299c1591085347f429fc4fd77a122ae455570a2519",
+      "path": "src/Game/MapTaskPanel.cs"
+    },
+    {
+      "sha256": "8547e750915ba19a1ee3234fa1293201106a107bc26122ceddcc904e154c7273",
+      "path": "src/Game/MissionCommsPatches.cs"
+    },
+    {
+      "sha256": "cbd409c4b2898e123a9fce63971ad0b420af73f82c79883939a0f5ef9e76fe54",
+      "path": "src/Game/MultiplayerRoster.cs"
+    },
+    {
+      "sha256": "2d0d5a6076333cec8413cc1fb6faa520bf395e91e84696ac93ddd9041e73c2e6",
+      "path": "src/Game/NativeFormationMarker.cs"
+    },
+    {
+      "sha256": "ebd00f77fece4a2a82c4949cfd0fc0177d26e3d0a82e8646d37e1a306d1d1832",
+      "path": "src/Game/NativeMovementGoal.cs"
+    },
+    {
+      "sha256": "464eeb931294683b24229e3cbe8140d70361394bab5e9a35cffcbc89b2912a93",
+      "path": "src/Game/NativeRunwaySuitability.cs"
+    },
+    {
+      "sha256": "349c25ca730079b998aca579818bf6c5e8b89a2805857ada11d542405d5684ce",
+      "path": "src/Game/NativeTowerIncidents.cs"
+    },
+    {
+      "sha256": "629e2ece67318a8c898d7f75bf6dcdd8e187a076676ae4e49f6db79771ee156f",
+      "path": "src/Game/NativeTowerTelemetry.cs"
+    },
+    {
+      "sha256": "ef34058fdaa72d84611f50e79ecb4613da5f84cfecb8094888a88f5d26f514de",
+      "path": "src/Game/NativeTowerTraffic.cs"
+    },
+    {
+      "sha256": "c5ac8fe2212801af02f91adb690048c64b1d27e75673204e73a924975c6a73b0",
+      "path": "src/Game/NavalAmmoTelemetry.cs"
+    },
+    {
+      "sha256": "b35352370914064a72845eba217975d5f0277d5bd6ed0f03238443f1f830f899",
+      "path": "src/Game/NavalAssistVisuals.cs"
+    },
+    {
+      "sha256": "75caef1b1e7b5ab637b4fa3cc08e625c09a74bbbc6dde7e03d49fb4c3e8e7d9e",
+      "path": "src/Game/NavalDamageTelemetry.cs"
+    },
+    {
+      "sha256": "5e6a541f8fc3364356de7e4c3a7b4d14f2d9119cedd4164dfd5efb2674023112",
+      "path": "src/Game/NavalPatches.cs"
+    },
+    {
+      "sha256": "13cbfc83b0f4fae7bd25c181af64e49d22d12938ca1b515ba07076a3552f89a8",
+      "path": "src/Game/NavalSupplyTelemetry.cs"
+    },
+    {
+      "sha256": "fccbbdc96c59f4ac83901d3ba653e8ef7bb2c1fbeda6f74d43ece68dcde980ec",
+      "path": "src/Game/NuclearTowerTelemetry.cs"
+    },
+    {
+      "sha256": "b6c69004ecaec8bfee815f57046f01c549bf8bba2f15b57292956934ae6eb557",
+      "path": "src/Game/PhysicalTargetCallsignPatch.cs"
+    },
+    {
+      "sha256": "4bea052a8c146b71822873aa041ce40e2ff37f7d7bfbe78281ad3bde575911f0",
+      "path": "src/Game/PilotRtbPatches.cs"
+    },
+    {
+      "sha256": "7c88a1f8173f64a761862d7e9fc45f0d684f48e3b50b4b995d2fff55ac29eea5",
+      "path": "src/Game/PilotTelemetryPatches.cs"
+    },
+    {
+      "sha256": "111d460a933d8cbed53970a3dbeab820440874ad8d2ce62fcda01cbff04d4514",
+      "path": "src/Game/PlayerTaskFeedback.cs"
+    },
+    {
+      "sha256": "afd39c0de736538aaeba52739a978cf267506ec9a84c200ca09d349621e00783",
+      "path": "src/Game/QuickRadioMenu.cs"
+    },
+    {
+      "sha256": "1dbfa4e6f6b9483d9b3274274cacde83a947e05c7ad3cf9ec4b270a389a617dc",
+      "path": "src/Game/QuickRadioMenuModel.cs"
+    },
+    {
+      "sha256": "7dc712cf9e67b638d7dfae50526894c3ff14b2eab499d8f7bbaac2dde993a841",
+      "path": "src/Game/RadioHudCompactView.cs"
+    },
+    {
+      "sha256": "0cc456f75fe91b8c2b96fbf7ba083364825e900e6d799fdc0342efd9516e57d7",
+      "path": "src/Game/RadioHudView.cs"
+    },
+    {
+      "sha256": "5acee6653c6f010a6a6dbc9b909e9d4a01d42eb9b37c08cb3ed454da64a196d4",
+      "path": "src/Game/RadioInputDiagnostics.cs"
+    },
+    {
+      "sha256": "7138ed7f68f032ec407b1ae5af6576f8227cfa10ce9e7abfdbadff0de1b25f1d",
+      "path": "src/Game/RadioNetPanel.cs"
+    },
+    {
+      "sha256": "c86dd353656d3e016440ccbb138861c901681a341a64cf29253e88affd9d5224",
+      "path": "src/Game/RadioReceiveActivity.cs"
+    },
+    {
+      "sha256": "8443258171a258c9ccee67a994f944a2f565f0a405f2f686ef231c318ec7b9d2",
+      "path": "src/Game/RadioReceptionWorld.cs"
+    },
+    {
+      "sha256": "3f764c4f40acb941008c7add3317873f990e08424ec178f8c3b418c362cf7383",
+      "path": "src/Game/RadioRelayMapOverlay.cs"
+    },
+    {
+      "sha256": "ea186a187f80a0153e191ca3da124e1d0d13de7af22a12eae87f5fe213b13879",
+      "path": "src/Game/RadioRelayPolicy.cs"
+    },
+    {
+      "sha256": "8a974987005721698bdc1db8a61113731b027aaed772fe375cec6ae9af65e107",
+      "path": "src/Game/RadioSettingsMenu.cs"
+    },
+    {
+      "sha256": "611fc46d68e400002a6d3738a35d3ecf8c4d92c3ca2679a8f8701bd7a68b1156",
+      "path": "src/Game/RadioSettingsModel.cs"
+    },
+    {
+      "sha256": "486fd60208380628d06294b35739cf53f9e8119e6bcdb3f0fba3028637318db0",
+      "path": "src/Game/RadioShortcut.cs"
+    },
+    {
+      "sha256": "54eaef2029d801a0936b5b575fccb6950e813f93712bf289ab7244037d9bbff3",
+      "path": "src/Game/RadioTutorial.cs"
+    },
+    {
+      "sha256": "fc32e8197c6b5d34ce8f056c36ce1569024fbbbc2a87f7857c7653d2ebfcf538",
+      "path": "src/Game/RuntimePatches.cs"
+    },
+    {
+      "sha256": "4f99875a2fe7f741a673fddad9733b27188040a555fba66766850365ad62c767",
+      "path": "src/Game/RunwayRosterExport.cs"
+    },
+    {
+      "sha256": "856008a111b0916569dc133f29822b6607f6770ad1c45ba86a8f6d58c1f0b839",
+      "path": "src/Game/Snapshot.cs"
+    },
+    {
+      "sha256": "15d703d4c2104b04f34a01cec0ce8d701a19af02231e31908c006f54a674aee4",
+      "path": "src/Game/StatePoller.cs"
+    },
+    {
+      "sha256": "d23fbcaa3e0cb0c2fbb52d16b6f2a6852757b54808bd5b3a810e5fcbb24cd21b",
+      "path": "src/Game/StrategicDefenseTelemetry.cs"
+    },
+    {
+      "sha256": "e5f7a7ea860c629bb1aff8214dead2f14d3a2dc53f91c52826bdd2a6280da52a",
+      "path": "src/Game/StrategicReleaseDedup.cs"
+    },
+    {
+      "sha256": "1635546d9b9b5b742f78b532227710c23faabe8e8fbb460db1d0b42a4f13329e",
+      "path": "src/Game/TacticalCombatPatches.cs"
+    },
+    {
+      "sha256": "ee1c1571e8e11c87ac37dd714a9a5f723ca881ca6839c8f6b17a9245e052cb30",
+      "path": "src/Game/TacticalLabelLayout.cs"
+    },
+    {
+      "sha256": "affeccc860c7fd6fac005574847fe7c41fe3e32218f1f49866e8e20d68027b7a",
+      "path": "src/Game/TacticalTaskVisuals.cs"
+    },
+    {
+      "sha256": "9f27bfaade7979e98b31ccfab7cf658a507df93ebec6cfd862f186cec52067a8",
+      "path": "src/Game/TowerControlWorld.cs"
+    },
+    {
+      "sha256": "4625f62929af9d209a4f323f49314e7bb09667ea13327295a92c9c1c2aa3402d",
+      "path": "src/Game/TowerCoverageMap.cs"
+    },
+    {
+      "sha256": "318089e048c013c87a55ed01c66b7dba5a93d4ab00e6d1b837821670a7d99ac2",
+      "path": "src/Game/VwsCompatibility.cs"
+    },
+    {
+      "sha256": "6a52237c0aa3b59c70880ec982ba39b44c8a3f292be74409b98ffe065f3c7353",
+      "path": "src/Game/WeaponPatches.cs"
+    },
+    {
+      "sha256": "433e5b2a7477385b178061f0a1d12fb075cad1fc0339bb0d2fef7bbde7f5689e",
+      "path": "src/NvidiaSpeechAddon.cs"
+    },
+    {
+      "sha256": "1ef09ec36133bac7039be36ca87005537ba7c45c55bdf5710298d7649858c360",
+      "path": "src/Overwatch.csproj"
+    },
+    {
+      "sha256": "4e83e794a9f9876c2f2939d637f451e3f421743dd3c60546a76cb64e161a26fb",
+      "path": "src/Plugin.cs"
+    },
+    {
+      "sha256": "b04a20623ff047fc349cc4418e38d5122be40fb1a66b41406c123cadf7c4f5f0",
+      "path": "src/RadioRuntime.cs"
+    },
+    {
+      "sha256": "14f8ebe80ce88fadc91c8fb2ddfe44508bca0de363db6d0e18d15371cddb9415",
+      "path": "src/RadioSessionLog.cs"
+    },
+    {
+      "sha256": "fb385ecd06ed889673bcd09484d4ef32f8ae83ef1fba82706b739064461d7847",
+      "path": "src/ReleaseAssemblyInfo.cs"
+    },
+    {
+      "sha256": "1bc7c9155cac0aeea9ef2c0cf605eaf960326f324f65e29c8bd9ab4160f88024",
+      "path": "src/RuntimeFrameGate.cs"
+    },
+    {
+      "sha256": "65fc2941761459959d52efedebf1ffa6c8b704d9d47bb5ca7dc4c8e803542f17",
+      "path": "src/Speech/CasComponentLibrary.cs"
+    },
+    {
+      "sha256": "054c33afb85ce0e81ee13894fbc8afebe2f90b6fd1acdd18971bf3d96df2553b",
+      "path": "src/Speech/DecodedAudioCache.cs"
+    },
+    {
+      "sha256": "11958129fac20eb9198497922b786db5823fea938d7e19f1272dc7e78275257d",
+      "path": "src/Speech/InvernoTransmission.cs"
+    },
+    {
+      "sha256": "b5a1e2b4e90e07c1fd96a2ca6a65793350b348c0db4556dba44546c780965233",
+      "path": "src/Speech/MiniJson.cs"
+    },
+    {
+      "sha256": "0d852757e1157ef2b491c852ba4f128b4dadca31f688f5bd54e9187054db0035",
+      "path": "src/Speech/ModularRadioRecipe.cs"
+    },
+    {
+      "sha256": "ede64256261d8891d00a182d08fed714994f5baad2e38d8b4f4622a8f8da0b03",
+      "path": "src/Speech/NumberSpeech.cs"
+    },
+    {
+      "sha256": "485d592ccb9bf82befbcb710c750c876ed69d7964e46a96f87584a52c77c05d3",
+      "path": "src/Speech/PhraseEngine.cs"
+    },
+    {
+      "sha256": "741c84d4f81669e576a2a68d9ecde627778356f20918e235cca2375a920bf58e",
+      "path": "src/Speech/phrases.json"
+    },
+    {
+      "sha256": "023c5176b3780f17797244b916e676e34f2b1f8e9018d19be5cd934e2f151635",
+      "path": "src/Speech/PlayerAddressBook.cs"
+    },
+    {
+      "sha256": "067cedc4127c4e2d6bd4d74c579c24d077f025cde67800886c7d8e521f9ed3fc",
+      "path": "src/Speech/RadioSpeechChunks.cs"
+    },
+    {
+      "sha256": "6b4c3a6fe3ad40873dd39cdcab62b505675a1902be25dae857c7270e3a614a3d",
+      "path": "src/Speech/RadioSpeechContext.cs"
+    },
+    {
+      "sha256": "eb99f7b90ab8f588c59040acbfac355b712b8a43d5adfe45c1bd26de0fe88c8f",
+      "path": "src/Speech/RecordedAudioProvider.cs"
+    },
+    {
+      "sha256": "9f9e201a8f3d9f84aa88ba4095824ad93762d43763485a77e3c803a87d07f9d2",
+      "path": "src/Speech/RecordedRadioLibrary.cs"
+    },
+    {
+      "sha256": "52fc20728d6da86280a51aebeb129b834873e017e95a73b93e28c54bed5d1ea6",
+      "path": "src/Speech/ServiceHealthPolicy.cs"
+    },
+    {
+      "sha256": "97f66ed590aed58c9b7017a993c0b617b76608dc1e7e34c45b65e3cd851c5954",
+      "path": "src/Speech/SidecarSupervisor.cs"
+    },
+    {
+      "sha256": "e03f7006a2a0ab188e5e9fa16c9c88cfbeab260983d652fe2bf5f2037c64b131",
+      "path": "src/Speech/SpeechRecognitionVocabulary.cs"
+    },
+    {
+      "sha256": "1d26165552b8645fe6b51892f4afa0e1235040f985ff264cf10e31acf9c09130",
+      "path": "src/Speech/SpeechTranscriptFilter.cs"
+    },
+    {
+      "sha256": "78d35fc1c78a1e3a0b379fecbc055f5c4c52cc32c1264e8348aafa652e1f920e",
+      "path": "src/Speech/SplashRecording.cs"
+    },
+    {
+      "sha256": "f3d0242ce290ef03cb2a9d03a7dc8d288080752a687f45a0ca103ae03bad72e8",
+      "path": "src/Speech/VoiceCommandController.cs"
+    },
+    {
+      "sha256": "7e7fb1ff216ad32950da2411b7b943ce750b258b23ba1e68ed02b6e6c4b9c945",
+      "path": "src/Speech/VorbisAudio.cs"
+    },
+    {
+      "sha256": "60da3d317c93de9a23484d96d1dd3fb96ce630bd32d3024b3a83d7312b071b98",
+      "path": "src/Speech/WaveCodec.cs"
+    },
+    {
+      "sha256": "e8b8cf5e2c3fcec1da5a1d7139b781ed033f2916c109ede8814bb20299f2d628",
+      "path": "tests/AssignedCast.Tests.cs"
+    },
+    {
+      "sha256": "99f422bb1b2f91b421f229e0529ea3f2bc401655e217a3d1ef6e02d07c773e9d",
+      "path": "tests/fallback-contracts.json"
+    },
+    {
+      "sha256": "8ddd3f8d67cc25af104bd0185080fa944e6051a2588f208814d8a0b4e2b43820",
+      "path": "tests/Inbox.Tests.cs"
+    },
+    {
+      "sha256": "abe6c8e884bdd1de53d62f11b33dba514d6a0c72cecd9955a65dc7b776d3cb03",
+      "path": "tests/Inverno.csv"
+    },
+    {
+      "sha256": "e79bb4b46605f1b74ae9bf3b3e81fc7077cb93b5858551cd8631a5132a81bcf4",
+      "path": "tests/MissionLedger.Tests.cs"
+    },
+    {
+      "sha256": "bc895f74e2d3c2c7c37bdf7f9f51e45cff58ebba4c54562bacf6d7523881229e",
+      "path": "tests/Pipeline.Tests.cs"
+    },
+    {
+      "sha256": "edb274442a233c4a85d174b20b277e3bdf534367ebda226eb5cc714773981e1d",
+      "path": "tests/ReplacementPolicies.Tests.cs"
+    },
+    {
+      "sha256": "1012788007ddedf26afbc9e3e5e7f0c2438fce5364a2014c58f8d8832e8130c5",
+      "path": "tests/Routing-verification.json"
+    },
+    {
+      "sha256": "9bab3a8e9becf446c063d0402900a872988adc91e208624bbcc5485cc0781379",
+      "path": "tests/TeamVoice.Tests.cs"
+    },
+    {
+      "sha256": "a49a400936a253a5acd188744c8f73150d73cbc59129dc2957f7e41eabf23872",
+      "path": "tests/Test-All.ps1"
+    },
+    {
+      "sha256": "d12fb11c485d48622be3c5452a7fb203ee044fb45a43984cdc64bb91be4c7877",
+      "path": "tests/Test-AssignedCast.ps1"
+    },
+    {
+      "sha256": "3e1a203399fbb1b70dc0c53f7c26ed57da56eb8beea07ac6091b5883715ee8ac",
+      "path": "tests/Test-ControllerAuthority.ps1"
+    },
+    {
+      "sha256": "989ef633ed01ca97987dd71329659c3cf8663fc4812f8a614247645cf5e8e5cc",
+      "path": "tests/Test-Datalink.ps1"
+    },
+    {
+      "sha256": "40c9ec542c64ef5d3d42200bee86fbad127e111e0ceaad657f20ce817695e6e2",
+      "path": "tests/Test-FallbackContracts.py"
+    },
+    {
+      "sha256": "687b6d89ea597a6c5502f98b21551abf0d3c64bb0d43697f99ff8bd352806681",
+      "path": "tests/Test-GroundRoster.ps1"
+    },
+    {
+      "sha256": "f1178b47d88974a9910d0b1630e68d8ee370b6aa63946ac64b2e0891c00d913f",
+      "path": "tests/Test-Inbox.ps1"
+    },
+    {
+      "sha256": "284774611f84a65de63becb7908a0a6b9a984194fec55738d07fcd80e5ef040e",
+      "path": "tests/Test-Installer.py"
+    },
+    {
+      "sha256": "63c0e3ba814b0aa9116e24680ae78d3a139f8d4c2bf187e4d6818f137b16219f",
+      "path": "tests/Test-Inverno.ps1"
+    },
+    {
+      "sha256": "0e43d39d3430adedbca75633708da7ca4ff196a39f1c57fed8e77f014f291cae",
+      "path": "tests/Test-Launcher.py"
+    },
+    {
+      "sha256": "ff1cdb961a91b5f766896971e0e43c21654ce4ff27e2cf6008ddd074153dba66",
+      "path": "tests/Test-Missions.ps1"
+    },
+    {
+      "sha256": "f48ee2971cadb32cb0d4ebdc4d5f36811ba9ed1c28370b008920f3d19bfa0cd8",
+      "path": "tests/Test-Pipeline.ps1"
+    },
+    {
+      "sha256": "4d9cfb6bfc80ec69ea373dbc93950ff7fca9b2c646eb01b90113c951250a5f2b",
+      "path": "tests/Test-Release-Gates.py"
+    },
+    {
+      "sha256": "9be67b268202cb703b20336746f93cad2c4be403c6d894bbece357d07e23e573",
+      "path": "tests/Test-ReplacementPolicies.ps1"
+    },
+    {
+      "sha256": "c0ab951746e12ad2a698cffbfc64e88e85114cf05a62f424bceb99ce859497e9",
+      "path": "tests/Test-ReportedRadioRequests.ps1"
+    },
+    {
+      "sha256": "9b45c873a75d3a3967221b92db0a5dc99eda3eb251a542a55de1bae4ec85af48",
+      "path": "tests/Test-Rewrite.ps1"
+    },
+    {
+      "sha256": "eac4834eabe40d7a97f73eb630883da742f2c9cab2a4486e7b706f599d196b83",
+      "path": "tests/Test-Routing.ps1"
+    },
+    {
+      "sha256": "cb53ceee47abf72a37ce47f5622001fd3c2809be133723d03d060ab9efaacec8",
+      "path": "tests/Test-SplashCalls.ps1"
+    },
+    {
+      "sha256": "1aab471e2c2d6cb4db359807ea0e375911f34a7569f69443ce3ba1fe9e67b706",
+      "path": "tests/Test-TeamVoice.ps1"
+    },
+    {
+      "sha256": "5c4cdcfa491ccd1a29e2ee2d53bd25d8054300af764b805bc51f217933360e1a",
+      "path": "tests/Test-TowerStrikes.ps1"
+    },
+    {
+      "sha256": "6c598e4bfe2e0851adb0adf8ca78f76fa23bbf7b0948aae8cda47aa11cca47c0",
+      "path": "tests/Test-Worker.py"
+    },
+    {
+      "sha256": "43a6a8c0501de2e7a837e5163af9fb3e7332180c3b1ec8efacc58e1d0bd59e8e",
+      "path": "tests/VoiceOrdering.Tests.cs"
+    },
+    {
+      "sha256": "08e4ea5ffe20037cea0f34a424fee6722898cee7f85cd23cbf2b72847c2c36f8",
+      "path": "third-party/NVorbis-MIT.txt"
+    },
+    {
+      "sha256": "30b9a7b800005ac24c594696cf27bdcdd6f987457c18efab4ee3a6adf84513fc",
+      "path": "third-party/NVorbis/Codebook.cs"
+    },
+    {
+      "sha256": "3ff4302abee8efb2d9a93c3bb532d9d94f95462a29951822cea546b2da4ab26b",
+      "path": "third-party/NVorbis/Contracts/HuffmanListNode.cs"
+    },
+    {
+      "sha256": "0ec7593ad57be8c2f7738bda20c38165d1c220f234dbf891b50fb439b3a4d2a3",
+      "path": "third-party/NVorbis/Contracts/ICodebook.cs"
+    },
+    {
+      "sha256": "dd23f28306c8d2e6343892f105eebbb1f54d5450274aeffa52d6a11abd3f466a",
+      "path": "third-party/NVorbis/Contracts/IContainerReader.cs"
+    },
+    {
+      "sha256": "1d896391232e2ddd72b0e2eb5bc5b34dc4ef75e38491c7c09c5c3987a0de97ff",
+      "path": "third-party/NVorbis/Contracts/IFactory.cs"
+    },
+    {
+      "sha256": "9996bb8b658fa4f2df4b83d02529f634d438c29a279524d552cdff664da847a2",
+      "path": "third-party/NVorbis/Contracts/IFloor.cs"
+    },
+    {
+      "sha256": "09f55d7d5be1b6f00263918d6ccccdccf7e602c9bbe456d3e939378e38c67841",
+      "path": "third-party/NVorbis/Contracts/IFloorData.cs"
+    },
+    {
+      "sha256": "7bee496cb02480f259e802a80973a24220ba3530b1d371de5d4b3e52d6cdfb1c",
+      "path": "third-party/NVorbis/Contracts/IHuffman.cs"
+    },
+    {
+      "sha256": "8451446604607bea99b31a086a9a15cb158ecad2e674fc21cc94776330ced95b",
+      "path": "third-party/NVorbis/Contracts/IMapping.cs"
+    },
+    {
+      "sha256": "f5c460fd13b0c48eaeb8d8c1da6325989940b8152c9821f865b8dc6dec6b80a8",
+      "path": "third-party/NVorbis/Contracts/IMdct.cs"
+    },
+    {
+      "sha256": "c5552fd9f1361841a14d931da4e50bd8255c9d7e6505924c91a2b4f553bd0e20",
+      "path": "third-party/NVorbis/Contracts/IMode.cs"
+    },
+    {
+      "sha256": "4c10c41718da628a81dbf471ab21338e78e7a7d8db15b927188f55bc3f350707",
+      "path": "third-party/NVorbis/Contracts/IPacket.cs"
+    },
+    {
+      "sha256": "17685ac7babf86cc60252e692eb01e54e0a2911ba39b7ae51145efbfc3c9fb45",
+      "path": "third-party/NVorbis/Contracts/IPacketProvider.cs"
+    },
+    {
+      "sha256": "1931d87de1e7db0269a7731b0159d8665878771e53ccc235d9b225e8238b179a",
+      "path": "third-party/NVorbis/Contracts/IResidue.cs"
+    },
+    {
+      "sha256": "ef886651df6d76cc149e7f2cccd6a021b204ae82db5d0165d43bfa658bb242a2",
+      "path": "third-party/NVorbis/Contracts/IStreamDecoder.cs"
+    },
+    {
+      "sha256": "3ce02038bd8a8d3348861a9c2f842635cd9056a2939454994ea1cd903c0c464a",
+      "path": "third-party/NVorbis/Contracts/IStreamStats.cs"
+    },
+    {
+      "sha256": "cc4cacf25dbe9addbfbba79a548f21262c1a37b8864a1d3a89126d498adec599",
+      "path": "third-party/NVorbis/Contracts/ITagData.cs"
+    },
+    {
+      "sha256": "001813b49dd3068ce0fc16a9da6cb243b116b95583b2a786ae58fd0653cca85c",
+      "path": "third-party/NVorbis/Contracts/IVorbisReader.cs"
+    },
+    {
+      "sha256": "81bc321253d3ab7f9fe8bc65addd5c4a03d9d55fc0adcd924cfd5dbc9d47df6e",
+      "path": "third-party/NVorbis/Contracts/Ogg/ICrc.cs"
+    },
+    {
+      "sha256": "fb97d627612cda5a057e30a562326ab1ac788c81a52d769bc0290b253aa58a66",
+      "path": "third-party/NVorbis/Contracts/Ogg/IForwardOnlyPacketProvider.cs"
+    },
+    {
+      "sha256": "2f1526a2fb1af047b184ac7b765823f995871a16538909cff8e6d360784e0336",
+      "path": "third-party/NVorbis/Contracts/Ogg/IPacketReader.cs"
+    },
+    {
+      "sha256": "5065593e4d4395055aaa743baf7b438bade33fc35ba439b786d589f404709107",
+      "path": "third-party/NVorbis/Contracts/Ogg/IPageData.cs"
+    },
+    {
+      "sha256": "09cd2f7969b8a18a7b3ec33af644650837689afb119a6026b95b3825362f3279",
+      "path": "third-party/NVorbis/Contracts/Ogg/IPageReader.cs"
+    },
+    {
+      "sha256": "cab9c164c47d7c21ec8adc03210c38e4f1b4aded28bcf8b0ef7bc0e3baab3a83",
+      "path": "third-party/NVorbis/Contracts/Ogg/IStreamPageReader.cs"
+    },
+    {
+      "sha256": "bac547a39fb943dc118fbf39362013c2a2d9fb8665fc498ef85d035ab8558a83",
+      "path": "third-party/NVorbis/Contracts/Ogg/PageFlags.cs"
+    },
+    {
+      "sha256": "76c86d366535177f5daeb39cbc1a20d4fec0696ffa6b97393c5b58214d322b1f",
+      "path": "third-party/NVorbis/Contracts/ParameterChangeEventArgs.cs"
+    },
+    {
+      "sha256": "216c76165c90405d0b739d191fccce73f028efed6d7eaa45424ae3783f302ff8",
+      "path": "third-party/NVorbis/DataPacket.cs"
+    },
+    {
+      "sha256": "a843c98ee180bfdad4bdd8abe2c748c0329155225dd0521da1a952ed5c864a04",
+      "path": "third-party/NVorbis/Extensions.cs"
+    },
+    {
+      "sha256": "4389c470055a7d839300cb0b6425930b1a3f6f5f28665a9ba25bd543257aedd8",
+      "path": "third-party/NVorbis/Factory.cs"
+    },
+    {
+      "sha256": "5928d04b3864dab6679096494984f5317b5322b01d4de6183426df85f5cfa308",
+      "path": "third-party/NVorbis/Floor0.cs"
+    },
+    {
+      "sha256": "bc160cdc91373ebd1d28b32768eb0c8cfd498301f0740aa2894d76ff70d37279",
+      "path": "third-party/NVorbis/Floor1.cs"
+    },
+    {
+      "sha256": "4a59283e83bc849a582aeea8d009c1549f1220b945a24512eafa384833f73b56",
+      "path": "third-party/NVorbis/Huffman.cs"
+    },
+    {
+      "sha256": "970f855fe54d7897279414db0d079f8507860197aa0172c49b20a90d5e478da5",
+      "path": "third-party/NVorbis/IContainerReader.cs"
+    },
+    {
+      "sha256": "f57ec37e5f86fba6fcaa5d893f8d9a58bfbb941d48c05bc16de065d75ef25e89",
+      "path": "third-party/NVorbis/IPacketProvider.cs"
+    },
+    {
+      "sha256": "95e8fa480082396349e0fd615b20e7b747b7863cfab261ee2ccb63451851703e",
+      "path": "third-party/NVorbis/IVorbisStreamStatus.cs"
+    },
+    {
+      "sha256": "192e536d83ed07778f7f64ab47bb04026dba9551ae72050bb48354f719ab3f5d",
+      "path": "third-party/NVorbis/Mapping.cs"
+    },
+    {
+      "sha256": "be6705691fb662bc92c969420201dc30e7214a513e7c8a71dc5574a58d985b0a",
+      "path": "third-party/NVorbis/Mdct.cs"
+    },
+    {
+      "sha256": "28290bd5b793c13d9ea2a2b4eb24124fa5756dbaf97c5009063b2ae63da26187",
+      "path": "third-party/NVorbis/Mode.cs"
+    },
+    {
+      "sha256": "88adddfa35cdbdefd5f22bda62bad9a208312075beec7093c3f71e3f8f655719",
+      "path": "third-party/NVorbis/NewStreamEventArgs.cs"
+    },
+    {
+      "sha256": "57668dc8f4d19caf235fd275991476d028f4b538844817f08dec687cf0dd91c0",
+      "path": "third-party/NVorbis/NVorbis.csproj"
+    },
+    {
+      "sha256": "018af2ae3fbea7fba80d15befb579f28fd3cc20d75831d147a4837068ed42d2f",
+      "path": "third-party/NVorbis/Ogg/ContainerReader.cs"
+    },
+    {
+      "sha256": "687f79583e3447c1e7e566482b64c223b8aab2150430011a5686a4d862e0f67e",
+      "path": "third-party/NVorbis/Ogg/Crc.cs"
+    },
+    {
+      "sha256": "f1c249bb1c34799dc64a37a770b9dd41af22874cd7088059f6f7de4adc676cfd",
+      "path": "third-party/NVorbis/Ogg/ForwardOnlyPacketProvider.cs"
+    },
+    {
+      "sha256": "b471d66425fa1d7d3b1402edcd3ef7e0f4c4bfb69fa175a0750f99691dfafa33",
+      "path": "third-party/NVorbis/Ogg/ForwardOnlyPageReader.cs"
+    },
+    {
+      "sha256": "fce8255089df6d10a0a8e7c6e039e9ecd942879e1dfc2c26b5ef8ff04cb9e24d",
+      "path": "third-party/NVorbis/Ogg/Packet.cs"
+    },
+    {
+      "sha256": "9a0118dc3b76721ee943d3608625047637a4f5bba71044781a56d6eb923c2733",
+      "path": "third-party/NVorbis/Ogg/PacketProvider.cs"
+    },
+    {
+      "sha256": "fc72a220c70d52e373feb611fc0351473c85c50bf6208d1eae338dde2344595c",
+      "path": "third-party/NVorbis/Ogg/PageReader.cs"
+    },
+    {
+      "sha256": "3c9f4398d271b9dfed5a8a54fa9f83b925410e22878999aa52ac14c4440d66d3",
+      "path": "third-party/NVorbis/Ogg/PageReaderBase.cs"
+    },
+    {
+      "sha256": "0daa1a0e0b07851fc26f33e2f10c8e8d84b759a07a740ce6902ab16e97923aba",
+      "path": "third-party/NVorbis/Ogg/StreamPageReader.cs"
+    },
+    {
+      "sha256": "355e688720a9430d84b207d5990ed4131ef3043799e098e659996d59f2daff06",
+      "path": "third-party/NVorbis/Residue0.cs"
+    },
+    {
+      "sha256": "1ade196f16f0d414304f9b762ca9983472f1bc8f815064c7f8fa108c6c25294e",
+      "path": "third-party/NVorbis/Residue1.cs"
+    },
+    {
+      "sha256": "cc361d4f590a14b66f62f02da3ca6dfb7d86f342c3a10cc35df30efba102f904",
+      "path": "third-party/NVorbis/Residue2.cs"
+    },
+    {
+      "sha256": "a92ba25b74a0249d0a5b8274be6a0afdf270916130e71b4b0e1ba11a976e5e57",
+      "path": "third-party/NVorbis/StreamDecoder.cs"
+    },
+    {
+      "sha256": "2f82fc32bbdf50a8d3ef984727b1ac7917103ec6278b33847a6758159861cc60",
+      "path": "third-party/NVorbis/StreamStats.cs"
+    },
+    {
+      "sha256": "5366f5ad3519c4404379762c024aa5638945652aa9a8a66d55da0406f53e32f5",
+      "path": "third-party/NVorbis/TagData.cs"
+    },
+    {
+      "sha256": "3cfcca7984d80fc0e60cbf95378e7654ea9859143647c90ee14d9083f92249c9",
+      "path": "third-party/NVorbis/Utils.cs"
+    },
+    {
+      "sha256": "9017f51c09b296e4a172c91879e947ce598647361b458412c0223cb29c9240e2",
+      "path": "third-party/NVorbis/VorbisReader.cs"
+    },
+    {
+      "sha256": "9aaed08d2e991a0e6b239363d37f955bacfa3782390af8f4fa6739f7302e0279",
+      "path": "third-party/OVERWATCH.Vorbis.AssemblyInfo.cs"
+    },
+    {
+      "sha256": "e6c4901ea56b4b4c33a656256d915804c23a84223423f627c87cd7139e21b881",
+      "path": "third-party/OVERWATCH.Vorbis.csproj"
+    },
+    {
+      "sha256": "67f1aa8e72dbcab95135f9d436ee5936e46c454f5fae1c1bbbc4459a5519096f",
+      "path": "tools/Check-Release.py"
+    }
+  ],
+  "live_gameplay_tested": false,
+  "authorship_certified": false,
+  "development_build": "1.12.0",
+  "binary_sha256": "6fbc95a80646df5aa641048827c9f7ce5d1f2a1959dfbc0567ca105aa257c7f0"
+}

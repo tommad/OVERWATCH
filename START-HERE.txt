@@ -1,0 +1,18 @@
+OVERWATCH 1.12 | Nuclear Option 0.35 | Windows x64
+Full installation with recordings and offline CPU speech recognition
+
+1. Close Nuclear Option. In Steam, select Manage > Browse local files.
+   The game folder contains NuclearOption.exe.
+2. Install BepInEx 5 x64 if needed. Launch the game once and close it.
+3. Upgrading? Back up your configuration and move the old OverwatchRadio
+   folder outside BepInEx. Remove manager installations through the manager.
+4. Extract the Full ZIP into the game folder. Merge the BepInEx folders.
+   Check for BepInEx/plugins/OverwatchRadio/Overwatch.dll.
+5. Launch the game. Open Settings > OVERWATCH to set your mic and bindings.
+   Use this same version on every PC in a multiplayer session.
+
+To uninstall, close the game and move OverwatchRadio outside BepInEx.
+To roll back, restore the previous folder and matching configuration.
+
+Built against 0.35.4. Live flight and multiplayer checks remain open.
+https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.12.0

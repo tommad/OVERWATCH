@@ -39,9 +39,7 @@ namespace Overwatch.Comms
             string prefix = callsign + ", Overwatch. ";
             if (!CasComponentLibrary.Current.Register(prefix, parts, out string body))
             {
-                string bearing = NumberSpeech.Bearing(GPos.Bearing(snapshot.Player.Position, assist.Position));
-                string range = RadioText.FormatRange(GPos.Distance2D(snapshot.Player.Position, assist.Position), snapshot.Units);
-                _output.ShowSubtitle(RadioRole.Awacs, assist.Title + ". Bearing " + bearing + ", range " + range + ".", 8f);
+                _log?.LogWarning("Assigned assist vector unavailable. Missing recorded components.");
                 return;
             }
 

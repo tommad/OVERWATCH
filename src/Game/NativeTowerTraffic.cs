@@ -19,7 +19,7 @@ namespace Overwatch.Game {
   static string Key(Airbase.Runway r)=>r.airbase.GetInstanceID()+"/"+r.index;
   static bool Alive(Aircraft a)=>a!=null&&!a.disabled&&a.unitState!=Unit.UnitState.Destroyed&&!a.HasEjected();
   static bool Grounded(Aircraft a)=>a.IsLanded()||(a.gearDeployed&&a.radarAlt<2&&a.speed<45);
-  static string Name(Airbase b)=>RadioLocation.Name(b.SavedAirbase==null?null:b.SavedAirbase.DisplayName,b.name);
+  static string Name(Airbase b)=>InvernoAirfield.Name(b);
   internal static void Release(uint owner){
    Reservations.Release(owner);if(!Entries.TryGetValue(owner,out var e))return;Entries.Remove(owner);
    if(e.Runway==null)return;
@@ -44,7 +44,7 @@ namespace Overwatch.Game {
    if(aircraft==null)return answer;
    Airbase field=null;var all=MissionManager.GetAllAirbase();if(all==null)return answer;
    foreach(var pair in all){var b=pair.Value;if(b==null||b.AttachedAirbase||b.disabled||b.CurrentHQ!=hq||!string.Equals(Name(b),request.Field,StringComparison.Ordinal))continue;if(field!=null)return answer;field=b;}
-   if(field==null||field.runways==null||request.Runway>=field.runways.Length||Vector3.Distance(aircraft.transform.position,field.transform.position)>35000)return answer;
+   if(field==null||field.runways==null||request.Runway>=field.runways.Length||Vector3.Distance(aircraft.transform.position,(field.center!=null?field.center:field.transform).position)>35000)return answer;
    if(NativeTowerIncidents.Stations.TryGetValue(field.GetInstanceID(),out var tower)&&tower.Known&&tower.Offline){Release(owner);return answer;}
    var runway=field.runways[request.Runway];
    if(runway==null||runway.Start==null||runway.End==null||(bool)Direction.GetValue(runway)!=request.Reversed||request.Arrival&&!runway.Landing||!request.Arrival&&!runway.Takeoff||!GameAdapter.NativeRunwaySuitable(aircraft,runway,request.Arrival))return answer;

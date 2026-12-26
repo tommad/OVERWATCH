@@ -22,7 +22,7 @@ namespace Overwatch.Game
                 foreach(var pair in bases)
                 {
                     var airbase=pair.Value;if(airbase==null||airbase.AttachedAirbase||airbase.runways==null)continue;
-                    string name=RadioLocation.Name(airbase.SavedAirbase==null?null:airbase.SavedAirbase.DisplayName,airbase.name)??pair.Key;
+                    string name=InvernoAirfield.Name(airbase)??pair.Key;
                     for(int i=0;i<airbase.runways.Length;i++)
                     {
                         var runway=airbase.runways[i];if(runway==null)continue;

@@ -13,6 +13,10 @@ namespace Overwatch.Audio {
   }
   readonly Dictionary<RadioNet,Speaker> _speakers=new Dictionary<RadioNet,Speaker>();
   internal bool Foreground=>Speaking(RadioNetPanel.Selected);
+  internal bool HasAudibleVoice
+  {
+   get { foreach (var speaker in _speakers.Values) if (RadioAudioPlayer.Audible(speaker.Source)) return true; return false; }
+  }
   internal bool AnySpeaking{get{foreach(var s in _speakers.Values)if(s.Source!=null&&s.Source.isPlaying)return true;return false;}}
   internal bool Speaking(RadioNet net)=>_speakers.TryGetValue(net,out var s)&&s.Source!=null&&s.Source.isPlaying;
   internal void Read(MpKind kind,BinaryReader reader){var frame=MpVoiceFrame.Read(kind,reader,true);if(frame!=null&&frame.Owner!=MultiplayerRadio.LocalId)Receive(frame);}
@@ -57,7 +61,7 @@ namespace Overwatch.Audio {
      s.Clip=AudioClip.Create("OVERWATCH player radio",MpVoiceCodec.Frame*2,1,MpVoiceCodec.Rate,true,s.Stream.Read);
      s.Host=new GameObject("OVERWATCH player RX "+s.Net);s.Host.transform.SetParent(host.transform,false);
      s.Source=s.Host.AddComponent<AudioSource>();s.Reception=s.Host.AddComponent<ReceptionFilter>();
-     s.Reception.Configure(cfg.RadioReceptionEnabled.Value?RadioReceptionWorld.Quality(s.Net):1,cfg.RadioReceptionStrength.Value,cfg.RadioCharacter.Value,cfg.RadioDistortion.Value,cfg.OverlordRadioStrength.Value);
+     s.Reception.Configure(cfg.RadioReceptionEnabled.Value?RadioReceptionWorld.Quality(s.Net):1,cfg.RadioReceptionStrength.Value,cfg.RadioCharacter.Value,cfg.RadioDistortion.Value,cfg.RecordedRadioStrength.Value);
      s.Source.clip=s.Clip;s.Source.loop=true;s.Source.spatialBlend=0;s.Source.playOnAwake=false;s.Source.ignoreListenerPause=false;
      AudioSettings.GetDSPBufferSize(out int length,out int count);
      s.OutputSafety=(double)length*Math.Max(1,count)/Math.Max(1,AudioSettings.outputSampleRate)+.04;

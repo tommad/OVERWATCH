@@ -69,10 +69,7 @@ namespace Overwatch.Comms
         void ObservePlayerKill(Snapshot world,RadioEvent fact)
         {
             _groundSupport.HandlePlayerKill(fact.SubjectId);CompleteAssignedTarget(fact.SubjectId,world.Time);
-            if(!_config.SplashCalls.Value||fact.SubjectId==0||!_announcedPlayerKills.Add(fact.SubjectId))return;
-            CancelVectorCalls();
-            var detail=CommonSlots();detail["type"]=RadioText.SpokenUnitName(fact.SubjectName);
-            Queue(RadioRole.Awacs,fact.Type,fact.SubjectIsAircraft?"awacs_splash_air":"awacs_splash_ground",detail,world.Time,60,4,15,false);
+            RecordSplash(world, fact);
         }
         void ObservePlayerVoice(Snapshot world,RadioEvent fact)
         {

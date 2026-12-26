@@ -6,11 +6,11 @@ using System.Text.RegularExpressions;
 namespace Overwatch.Speech
 {
     // Metadata is loaded once. PCM decoding/checksums only run on the voice worker.
-    internal sealed class CasComponentLibrary
+    internal sealed partial class CasComponentLibrary
     {
         internal static CasComponentLibrary Current=new CasComponentLibrary();
         internal static volatile bool Enabled=true;
-        private sealed class Part {internal string Key,Text,File,Hash,Contour;}
+        private sealed class Part {internal string Key,Text,File,Hash,Contour; internal Func<ClipData> LocalClip;}
         private readonly Dictionary<string,Part> _parts=new Dictionary<string,Part>(StringComparer.Ordinal);
         private readonly Dictionary<string,string> _phrases=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string,string> _locationAliases=new Dictionary<string,string>(StringComparer.Ordinal);
@@ -33,7 +33,7 @@ namespace Overwatch.Speech
                     var fields = MiniJson.ParseObject(row);
                     if (fields == null) continue;
                     string key=MiniJson.ExtractString(fields,"key"),file=MiniJson.ExtractString(fields,"file"),text=MiniJson.ExtractString(fields,"text"),hash=MiniJson.ExtractString(fields,"sha256"),voice=MiniJson.ExtractString(fields,"voice"),contour=MiniJson.ExtractString(fields,"contour");
-                    if(voice!="overlord"||!Regex.IsMatch(key??"",@"^[a-z0-9_/-]{1,96}$")||string.IsNullOrWhiteSpace(text)||text.Length>512||
+                    if(voice!="control01"||!Regex.IsMatch(key??"",@"^[a-z0-9_/-]{1,96}$")||string.IsNullOrWhiteSpace(text)||text.Length>512||
                        string.IsNullOrEmpty(file)||file!=Path.GetFileName(file)||!VorbisAudio.SupportedName(file)||
                        !Regex.IsMatch(hash??"",@"^[a-fA-F0-9]{64}$")||(contour!="sentence"&&contour!="continuation"))continue;
                     string path=Path.Combine(root,file);if(!File.Exists(path))continue;
@@ -41,19 +41,21 @@ namespace Overwatch.Speech
                     if(key.StartsWith("location/",StringComparison.Ordinal))bank._locationAliases[LocationAlias(text)]=key;
                 }
             }
+            if (bank.Count > 0) bank.AddSplashParts(RecordedRadioLibrary.Current.Addresses);
             Current=bank;
         }
         internal bool Has(string key)=>Enabled&&_parts.ContainsKey(key);
         internal bool RegisterStandalone(string key,out string text){text=null;if(!Enabled||!_parts.TryGetValue(key,out var part))return false;if(!RegisterWithHeader(part.Text,new string[0],key,out var ignored))return false;text=part.Text;return true;}
+        private static string SpokenLocation(string name) => Overwatch.Comms.InvernoAtc.LocationName(name);
         internal string RecoveryField(string name){
             if(!Enabled||string.IsNullOrWhiteSpace(name))return null;
-            string wanted=BaseName("Nearest usable friendly airfield is "+name+".");
+            string wanted=BaseName("Nearest usable friendly airfield is "+SpokenLocation(name)+".");
             foreach(var p in _parts.Values)if(p.Key.StartsWith("recovery/field/",StringComparison.Ordinal)&&BaseName(p.Text)==wanted)return p.Key;
             return null;
         }
         internal string HomePlateField(string name){
             if(!Enabled||string.IsNullOrWhiteSpace(name))return null;
-            string wanted=BaseName("Home plate is "+name+".");
+            string wanted=BaseName("Home plate is "+SpokenLocation(name)+".");
             foreach(var p in _parts.Values)if(p.Key.StartsWith("rtb/home-plate/",StringComparison.Ordinal)&&BaseName(p.Text)==wanted)return p.Key;
             return null;
         }
@@ -66,12 +68,12 @@ namespace Overwatch.Speech
             var match=Regex.Match(phrase??"",@"^Target area (inside|north of|northeast of|east of|southeast of|south of|southwest of|west of|northwest of) (.+)\.$",RegexOptions.IgnoreCase);
             if(!Enabled||!match.Success)return new string[0];
             string prefix="location-prefix/"+match.Groups[1].Value.ToLowerInvariant().Replace(" of","");
-            string wanted=BaseName(match.Groups[2].Value);if(!Has(prefix))return new string[0];
+            string wanted=BaseName(SpokenLocation(match.Groups[2].Value));if(!Has(prefix))return new string[0];
             foreach(var p in _parts.Values)if((p.Key.StartsWith("alert/impact-location/",StringComparison.Ordinal)||p.Key.StartsWith("location-name/",StringComparison.Ordinal))&&BaseName(p.Text)==wanted)return new[]{prefix,p.Key};
             return new string[0];
         }
         private static string BaseName(string value)=>Regex.Replace((value??"").ToLowerInvariant(),@"[^a-z0-9]","").Replace("ninertwo","92").Replace("ninetwo","92");
-        internal string AlertLocation(string name){if(!Enabled||string.IsNullOrWhiteSpace(name))return null;string wanted=BaseName("of "+name+".");foreach(var p in _parts.Values)if(p.Key.StartsWith("alert/location/",StringComparison.Ordinal)&&BaseName(p.Text)==wanted)return p.Key;return null;}
+        internal string AlertLocation(string name){if(!Enabled||string.IsNullOrWhiteSpace(name))return null;string wanted=BaseName("of "+SpokenLocation(name)+".");foreach(var p in _parts.Values)if(p.Key.StartsWith("alert/location/",StringComparison.Ordinal)&&BaseName(p.Text)==wanted)return p.Key;return null;}
         internal bool Register(string fullPrefix,IList<string> bodyKeys,out string body)
             =>RegisterWithHeader(fullPrefix,bodyKeys,PlayerHeader(fullPrefix),out body);
         private static string PlayerHeader(string prefix)
@@ -83,12 +85,12 @@ namespace Overwatch.Speech
             =>RegisterWithHeader(fullPrefix,bodyKeys,vicinity?"header/area-alert":"header/overwatch",out body);
         internal bool RegisterAreaAlert(string name,IList<string> bodyKeys,out string text){
             text=null;if(!Enabled||string.IsNullOrWhiteSpace(name))return false;
-            string wanted=BaseName("Any units in the vicinity of "+name+", Overwatch.");
+            string wanted=BaseName("Any units in the vicinity of "+SpokenLocation(name)+", Overwatch.");
             foreach(var p in _parts.Values)if(p.Key.StartsWith("alert/opening/",StringComparison.Ordinal)&&BaseName(p.Text)==wanted){string prefix=p.Text+" ";if(!RegisterWithHeader(prefix,bodyKeys,p.Key,out var body))return false;text=prefix+body;return true;}return false;
         }
         internal bool RegisterNuclearAlert(string name,IList<string> bodyKeys,out string text){
             text=null;if(!Enabled||string.IsNullOrWhiteSpace(name))return false;
-            string wanted=BaseName("Any units in the vicinity of "+name+", Overwatch. Immediate warning! Nuclear weapon inbound!");
+            string wanted=BaseName("Any units in the vicinity of "+SpokenLocation(name)+", Overwatch. Immediate warning! Nuclear weapon inbound!");
             foreach(var p in _parts.Values)if(p.Key.StartsWith("alert/nuclear-opening/",StringComparison.Ordinal)&&BaseName(p.Text)==wanted){
                 string prefix=bodyKeys!=null&&bodyKeys.Count>0?p.Text+" ":p.Text;
                 if(!RegisterWithHeader(prefix,bodyKeys,p.Key,out var body))return false;text=prefix+body;return true;
@@ -100,7 +102,7 @@ namespace Overwatch.Speech
         }
         internal bool RegisterImpactLocations(IList<string> names,out string text){
             text=null;if(names==null||names.Count==0||names.Count>12||!_parts.TryGetValue("alert/impact-header",out var header))return false;
-            var keys=new List<string>();foreach(string name in names){string key=null;foreach(var p in _parts.Values)if(p.Key.StartsWith("alert/impact-location/",StringComparison.Ordinal)&&BaseName(p.Text)==BaseName(name)){key=p.Key;break;}if(key==null)return false;keys.Add(key);}
+            var keys=new List<string>();foreach(string name in names){string key=null;foreach(var p in _parts.Values)if(p.Key.StartsWith("alert/impact-location/",StringComparison.Ordinal)&&BaseName(p.Text)==BaseName(SpokenLocation(name))){key=p.Key;break;}if(key==null)return false;keys.Add(key);}
             if(keys.Count>1){if(!Has("targets/and"))return false;keys.Insert(keys.Count-1,"targets/and");}
             if(!RegisterWithHeader(header.Text+" ",keys,header.Key,out var body))return false;text=header.Text+" "+body;return true;
         }
@@ -119,7 +121,7 @@ namespace Overwatch.Speech
             return true;
         }
         internal bool IsPrepared(string voice,string text)
-        {if(!Enabled||voice!="overlord")return false;lock(_planGate)return _plans.ContainsKey(text);}
+        {if(!Enabled||voice!="control01")return false;lock(_planGate)return _plans.ContainsKey(text);}
         internal string[] ExportPlan(string text)
         {
             lock(_planGate){if(!Enabled||text==null||!_plans.TryGetValue(text,out var parts))return new string[0];
@@ -138,22 +140,37 @@ namespace Overwatch.Speech
         private ClipData Read(Part part)
         {
             lock(_audioGate)if(_audio.TryGet(part.Key,64,out var hit))return hit;
-            byte[] bytes=File.ReadAllBytes(part.File);if(bytes.Length>1024*1024)throw new InvalidDataException("CAS component too large");
-            using(var hash=SHA256.Create())if(!string.Equals(BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-",""),part.Hash,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("CAS component checksum changed");
-            var clip=WavParser.Parse(bytes);if(clip.SampleRate!=24000||clip.Samples==null||clip.Samples.Length<960||clip.Samples.Length>24000*20)throw new InvalidDataException("Invalid CAS component PCM");
+            var clip = part.LocalClip != null ? part.LocalClip() : ReadCatalogClip(part);
+            if(clip.SampleRate!=24000||clip.Samples==null||clip.Samples.Length<960||clip.Samples.Length>24000*20)throw new InvalidDataException("Invalid CAS component PCM");
             foreach(float sample in clip.Samples)if(float.IsNaN(sample)||float.IsInfinity(sample)||Math.Abs(sample)>1)throw new InvalidDataException("Invalid CAS sample");
             lock(_audioGate)_audio.Add(part.Key,clip,64);return clip;
         }
+        private static ClipData ReadCatalogClip(Part part)
+        {
+            byte[] bytes=File.ReadAllBytes(part.File);if(bytes.Length>1024*1024)throw new InvalidDataException("CAS component too large");
+            using(var hash=SHA256.Create())if(!string.Equals(BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-",""),part.Hash,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("CAS component checksum changed");
+            return WavParser.Parse(bytes);
+        }
+        private static bool IsConjunction(Part part) => part.Key == "targets/and" || part.Key == "splash/and";
+
         internal bool TryRead(string voice,string text,out ClipData clip)
         {
-            clip=null;if(!Enabled||voice!="overlord")return false;Part[] parts;
+            clip=null;if(!Enabled||voice!="control01")return false;Part[] parts;
             lock(_planGate)if(!_plans.TryGetValue(text,out parts))return false;
             try
             {
                 var clips=new ClipData[parts.Length];var gaps=new int[parts.Length];int length=0;
                 for(int i=0;i<parts.Length;i++)
                 {
-                    clips[i]=Read(parts[i]);gaps[i]=i==0?0:(int)(24000*(parts[i-1].Contour=="sentence"?.10:parts[i].Key=="targets/and"||parts[i-1].Key=="targets/and"?.025:.055));
+                    clips[i] = Read(parts[i]);
+                    if (i > 0)
+                    {
+                        var previous = parts[i - 1];
+                        double pause = previous.Key == "splash/track" ? .040
+                            : previous.Contour == "sentence" ? .10
+                            : IsConjunction(parts[i]) || IsConjunction(previous) ? .025 : .055;
+                        gaps[i] = (int)(24000 * pause);
+                    }
                     length+=clips[i].Samples.Length+gaps[i];if(length>24000*60)throw new InvalidDataException("CAS composition exceeds one minute");
                 }
                 var joined=new float[length];int offset=0;

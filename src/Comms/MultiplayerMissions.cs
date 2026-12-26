@@ -28,7 +28,7 @@ namespace Overwatch.Comms
     {
         static readonly SharedMissionLedger MissionLedger=new SharedMissionLedger();
         static readonly Dictionary<uint,SharedMissionContract> RemoteMissions=new Dictionary<uint,SharedMissionContract>();
-        static readonly Dictionary<uint,(uint Request,int Aircraft)> MissionPeerAircraft=new Dictionary<uint,(uint,int)>();
+        static readonly Dictionary<uint,(uint Request,int Aircraft,SharedMissionContract Contract)> MissionPeerAircraft=new Dictionary<uint,(uint,int,SharedMissionContract)>();
         static bool _missionApproved;
         static uint _missionRequest;
         static int _missionAircraft,_missionWorld,_missionTeam;
@@ -72,7 +72,7 @@ namespace Overwatch.Comms
             var aircraft=Player(peer)?.Aircraft;var world=RadioRuntime.RecognitionSnapshot;
             if(aircraft==null||aircraft.disabled||aircraft.HasEjected()||world==null||!world.InMission)return false;
             var scope=new Snapshot {Player=GameAdapter.ReadPlayer(aircraft)};
-            scope.Contacts.AddRange(world.Contacts);scope.RadarEmitters.AddRange(world.RadarEmitters);scope.UnitLifecycles.AddRange(world.UnitLifecycles);
+            scope.Contacts.AddRange(world.Contacts);scope.UnitLifecycles.AddRange(world.UnitLifecycles);
             return targets.All(id=>MapTaskBoardPolicy.KnownMissionTarget(scope,role,id));
         }
         static bool ReadMissionServer(INetworkPlayer peer,uint owner,MpKind kind,BinaryReader reader)
@@ -87,7 +87,7 @@ namespace Overwatch.Comms
                 bool granted=HostKnowsMission(peer,role,targets)&&MissionLedger.Reserve(owner,request,role,targets,join,now,out contract);
                 // Revalidate the canonical target set too: a partial join cannot bypass range checks.
                 if(granted&&!HostKnowsMission(peer,contract.Role,contract.Targets)){MissionLedger.Commit(owner,request,false,now);granted=false;}
-                if(granted)MissionPeerAircraft[owner]=(request,Player(peer).Aircraft.GetInstanceID());
+                if(granted)MissionPeerAircraft[owner]=(request,Player(peer).Aircraft.GetInstanceID(),contract);
                 Send(peer,MpKind.MissionGrant,w=>{w.Write(request);w.Write(granted);if(granted){w.Write(contract.Key);w.Write((byte)contract.Role);WriteMissionTargets(w,contract.Targets);}});
                 SendMissionState();return true;
             }
@@ -96,7 +96,7 @@ namespace Overwatch.Comms
                 uint request=reader.ReadUInt32();bool accepted=reader.ReadBoolean();
                 var aircraft=Player(peer)?.Aircraft;
                 bool context=MissionPeerAircraft.TryGetValue(owner,out var expected)&&expected.Request==request&&aircraft!=null&&!aircraft.disabled&&!aircraft.HasEjected()&&aircraft.GetInstanceID()==expected.Aircraft;
-                if(reader.BaseStream.Position==reader.BaseStream.Length)MissionLedger.Commit(owner,request,accepted&&context,now);
+                if(reader.BaseStream.Position==reader.BaseStream.Length)MissionLedger.Commit(owner,request,accepted&&context&&HostKnowsMission(peer,expected.Contract.Role,expected.Contract.Targets),now);
                 if(expected.Request==request)MissionPeerAircraft.Remove(owner);
                 SendMissionState();return true;
             }
@@ -149,7 +149,15 @@ namespace Overwatch.Comms
             if(!Active)return;float now=Time.unscaledTime;
             MissionLedger.Expire(now);
             if(Host&&RadioRuntime.RecognitionSnapshot?.HasUnitSnapshot==true)
-                MissionLedger.Reconcile(new HashSet<uint>(RadioRuntime.RecognitionSnapshot.UnitLifecycles.Where(unit=>unit.Disabled).Select(unit=>unit.Id)));
+            {
+                var world=RadioRuntime.RecognitionSnapshot;
+                var unavailable=new HashSet<uint>(world.UnitLifecycles.Where(unit=>unit.Disabled).Select(unit=>unit.Id));
+                foreach(var contract in MissionLedger.Contracts.Values)
+                    foreach(uint id in contract.Targets)
+                        if((contract.Role==FlightMissionRole.Sead||world.UnitLifecycles.Any(u=>u.Id==id&&u.RequiresTrack))&&
+                            !world.TryCurrentContact(id,out _))unavailable.Add(id);
+                MissionLedger.Reconcile(unavailable);
+            }
             foreach(uint owner in MissionPeerAircraft.Keys.Where(id=>!Peers.Values.Contains(id)).ToArray())MissionPeerAircraft.Remove(owner);
             if(_missionRequest!=0&&now-_missionRequestedAt>6){_missionRequest=0;_output?.ShowSubtitle(RadioRole.System,"Mission request timed out. Previous task retained.",5);}
             if(now>=_missionLeaseAt){_missionLeaseAt=now+5;uint active=_director?.SharedMissionKey??0;MissionLedger.Lease(LocalId,active,now);if(!Host)SendHost(MpKind.MissionLease,w=>w.Write(active));}

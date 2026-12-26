@@ -1,12 +1,12 @@
 # Release status & playtest checklist
 
-[Manual](README.md) · [Download OVERWATCH 1.11](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.1.1) · [What’s next](ROADMAP.md)
+[Manual](README.md) · [Download OVERWATCH 1.12](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.12.0) · [What’s next](ROADMAP.md)
 
-## 1.11 verification
+## 1.12 verification
 
-- **Tower and tasking.** The recording provider verified all six airport prompt takes and the dedicated Overwatch tasking prompt. All 14 automated suites passed, including 108 radio regression checks.
-- **Opal playtest.** The pre-release build played Opal’s own Tower recording. Both spoken choices reached the appropriate procedure. The vertical request held while the aircraft was outside the pad, and conventional departure progressed through lineup, clearance and airborne handoff.
-- **Open playtests.** Verify vertical clearance from an available pad, carrier procedures, and live matched-build co-op. [1.11 release and matching source](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.1.1)
+Built against Nuclear Option 0.35.4 (Steam build 27635720). All 20 [automated suites](../verification/results.json) passed. These include 59 ground roster checks, 163 radio request checks and tests for Inverno, tower strikes, controller authority, datalink and splash calls.
+
+Live flight and multiplayer testing of this build remain open. Check a fresh launch, both departure choices, radio volume during music, friendly HUD labels and tower incidents. With a matched host and client, confirm that losing an emitter track clears the marker and stops vectors.
 
 ## Previous release
 

@@ -1,6 +1,6 @@
 # OVERWATCH roadmap
 
-[Player manual](README.md) · [Current release](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.1.1)
+[Player manual](README.md) · [Current release](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.12.0)
 
 ## 2.0 — AI tasking and coordinated operations
 

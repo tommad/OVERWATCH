@@ -19,11 +19,7 @@ namespace Overwatch.Comms
         }
         private static bool TrackKeys(List<string> keys,CasTarget target,bool bare,bool final)
         {
-            int n=TrackNumber(target);if(n==0)return false;string key=(bare?"track-number/":"track/")+n+(final?"/final":"/continuing");
-            if(CasComponentLibrary.Current.Has(key)){keys.Add(key);return true;}
-            // Higher existing IDs keep all digits. Never modulo or renumber.
-            if(!bare)keys.Add("track/prefix");string digits=n.ToString();
-            for(int i=0;i<digits.Length;i++)keys.Add("digit/"+digits[i]+(final&&i==digits.Length-1?"/final":"/continuing"));return true;
+            return CasComponentLibrary.Current.AppendTrack(keys, TrackNumber(target), bare, final);
         }
         private static bool Assignment(List<string> keys,IList<CasTarget> targets)
         {

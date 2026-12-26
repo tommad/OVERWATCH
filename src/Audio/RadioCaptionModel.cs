@@ -7,7 +7,7 @@ using System.Globalization;
 using Overwatch.Comms;
 
 namespace Overwatch.Audio {
- internal enum RadioCaptionKind {Speech,Transcript,Notice,TextOnly}
+ internal enum RadioCaptionKind {Speech,Transcript,Notice}
  internal sealed class RadioCaptionCard {
   internal int Id,Priority,Page,Pages;
   internal RadioNet Net;
@@ -132,7 +132,7 @@ namespace Overwatch.Audio {
    foreach(var entry in chosen){
     Pagination(entry,capacity);int page=Page(entry,now);float alpha=entry.Live||float.IsPositiveInfinity(entry.Until)?1:Math.Max(0,Math.Min(1,(entry.Until-now)/.4f));
     string display=entry.FinalText==null?entry.Pages[page]:RadioCaptionText.Pages(entry.FinalText,capacity).Last();
-    frame.Cards.Add(new RadioCaptionCard{Id=entry.Id,Net=entry.Net,Speaker=entry.Speaker,Text=display,Status=entry.Interrupted?"SIGNAL LOST":entry.Kind==RadioCaptionKind.TextOnly?"TEXT":entry.Kind==RadioCaptionKind.Transcript?"YOU":entry.Live?"RX":"",Page=entry.Interrupted?1:page+1,Pages=entry.Interrupted?1:entry.Pages.Length,
+    frame.Cards.Add(new RadioCaptionCard{Id=entry.Id,Net=entry.Net,Speaker=entry.Speaker,Text=display,Status=entry.Interrupted?"SIGNAL LOST":entry.Kind==RadioCaptionKind.Transcript?"YOU":entry.Live?"RX":"",Page=entry.Interrupted?1:page+1,Pages=entry.Interrupted?1:entry.Pages.Length,
      Primary=frame.Cards.Count==0,Monitored=entry.Net!=selected&&entry.Net!=RadioNet.Auto,Urgent=entry.Urgent,Live=entry.Live,Priority=entry.Priority,Alpha=alpha});
    }return frame;
   }

@@ -1,12 +1,11 @@
 using System;using System.Collections.Generic;using Overwatch.Game;using Overwatch.Speech;
 namespace Overwatch.Comms {
  internal sealed partial class CommsDirector {
-  readonly TowerIncidentSequence _towerIncident=new TowerIncidentSequence();
-  Snapshot _incidentSnapshot;int _incidentBase;float _lastTowerThreat=-999;
+  Snapshot _incidentSnapshot;
   const string IncidentVoice="tower-incident-maris";
   sealed class ConventionalTowerCall {
    internal TowerIncidentFact Fact;internal TowerIncidentSequence Sequence;internal int CompletedStep=-1;
-   internal float LastThreat=-999;
+   internal float LastThreat=-999;internal int HeardHit;
   }
   readonly Dictionary<int,ConventionalTowerCall> _towerIncidents=new Dictionary<int,ConventionalTowerCall>();
   bool LocalTowerOffline(){
@@ -20,7 +19,7 @@ namespace Overwatch.Comms {
    foreach(var f in NativeTowerIncidents.Stations.Values)if(f.Friendly&&f.Offline&&(f.AirbaseId==_homeAirbaseInstanceId||f.AirbaseId==_towerProcedure.AirbaseId))return true;
    return false;
   }
-  void ResetTowerIncident(){_towerIncident.Reset();_towerIncidents.Clear();_incidentBase=0;_lastTowerThreat=-999;TowerIncidentPlayback.Reset();ResetNuclearTowerIncidents();}
+  void ResetTowerIncident(){_towerIncidents.Clear();TowerIncidentPlayback.Reset();ResetNuclearTowerIncidents();}
   void CancelTowerClearances(){
    _queue.RemoveAll(item=>item.Role==RadioRole.Tower&&!TowerIncidentPlayback.IsIncident(item.Type));
    if(_output is Overwatch.Audio.RadioAudioPlayer audio)audio.CutTowerForLoss();
@@ -31,27 +30,30 @@ namespace Overwatch.Comms {
    _queue.RemoveAll(item=>item.Type==RadioEventType.TowerThreatReport&&item.SubjectId==towerId);
    if(_output is Overwatch.Audio.RadioAudioPlayer audio)audio.CutTowerThreat(towerId);
   }
-  bool IncidentPackReady(){foreach(string k in new[]{"threat","impact","check1","check2","offline","cev"})if(!RecordedRadioLibrary.Current.Has(IncidentVoice,k))return false;return true;}
-  bool QueueTowerIncident(string key,RadioRole role,RadioEventType type,float now){
-   var library=RecordedRadioLibrary.Current;if(!library.TryPick(IncidentVoice,key,null,out var line))return false;
-   return QueueText(role,type,line.Text,now,type==RadioEventType.TowerImpact?110:95,8,0,false,duplicateWindowSeconds:0,bypassStartupHold:true,recordedVoice:Overwatch.Audio.VoicePoolPolicy.Prefix+library.BindSelected(line));
-  }
   bool TryIncidentLine(TowerIncidentFact fact,string key,out RecordedRadioLine line){
    line=null;var library=RecordedRadioLibrary.Current;
-   if(key=="impact")return library.TryPick(IncidentVoice,key,null,out line);
-   string voice=key=="threat"?Overwatch.Audio.ProductionCast.Current.TowerVoice(fact.Name):"overlord";
+   if(key=="impact"||key=="hit"){
+    string station=NativeTowerIncidents.IsMaris(fact.Name)?"Maris Airport":fact.Name;
+    return library.TryPick(IncidentVoice,key=="hit"?"tower_hit":"tower_lost",new Dictionary<string,string>{{"tower_station",station}},out line);
+   }
+   string voice=key=="threat"?Overwatch.Audio.ProductionCast.Current.TowerVoice(fact.Name):"control01";
    if(voice!=null&&library.TryPick(voice,"tower_incident_"+key,new Dictionary<string,string>{{"tower_station",fact.Name}},out line))return true;
    return NativeTowerIncidents.IsMaris(fact.Name)&&library.TryPick(IncidentVoice,key,null,out line);
   }
-  bool IncidentPackReady(TowerIncidentFact fact){foreach(string key in new[]{"threat","impact","check1","check2","offline","cev"})if(!TryIncidentLine(fact,key,out _))return false;return true;}
+  static bool ReceiveIncident(TowerIncidentFact fact,RadioRole role,RadioEventType type,int priority){
+   if(MultiplayerRadio.Host)return true;
+   return RadioNetPanel.CanReceive(role,type,priority)&&
+    (!RadioNetPanel.Active||RadioNetPolicy.For(role,type)!=RadioNet.Tower||TowerControlWorld.CanHear(fact.Name,type));
+  }
   static bool ConventionalLossValid(TowerIncidentFact fact,int serial)=>fact.Known&&fact.Offline&&!fact.NuclearLoss&&fact.LossSerial==serial&&(fact.Friendly||fact.FriendlyAtLoss);
   bool QueueTowerIncident(ConventionalTowerCall call,string key,RadioRole role,RadioEventType type,float now){
    var fact=call.Fact;if(!TryIncidentLine(fact,key,out var line))return false;
-   int serial=fact.LossSerial,step=call.Sequence.Step;
-   Func<bool> valid=key=="threat"?(Func<bool>)(()=>fact.Known&&!fact.Offline&&fact.Friendly):()=>ConventionalLossValid(fact,serial)&&call.Sequence.Step==step;
+   int serial=fact.LossSerial,hit=fact.HitSerial,step=call.Sequence.Step;
+   bool live=key=="threat"||key=="hit";
+   Func<bool> valid=live?(Func<bool>)(()=>fact.Known&&!fact.Offline&&fact.Friendly&&fact.HitSerial==hit&&fact.LossSerial==serial):()=>ConventionalLossValid(fact,serial)&&call.Sequence.Step==step;
    GroundSpeechPlayback.Plan(fact.TowerId,line.Text,new GroundSpeechReceipt{
     SpeakerStation=step<3?fact.Name:"Overwatch",FinishOnCancel=key!="threat",SilentOnDestroyed=true,Valid=valid,CompletionValid=valid,
-    OnFinished=()=>{if(key!="threat")call.CompletedStep=step;}
+    OnFinished=()=>{if(!live)call.CompletedStep=step;}
    });
    return QueueText(role,type,line.Text,now,type==RadioEventType.TowerImpact?110:95,8,0,false,duplicateWindowSeconds:0,subjectId:fact.TowerId,bypassStartupHold:true,recordedVoice:Overwatch.Audio.VoicePoolPolicy.Prefix+RecordedRadioLibrary.Current.BindSelected(line));
   }
@@ -61,29 +63,40 @@ namespace Overwatch.Comms {
    UpdateNuclearTowerIncidents(snapshot);
    if(!_config.RecordedRadioEnabled.Value)return;
    foreach(var fact in NativeTowerIncidents.Stations.Values){
-   if((!fact.Friendly&&!fact.FriendlyAtLoss)||fact.NuclearLoss||fact.TowerId==0||!IncidentPackReady(fact))continue;
-   if(!_towerIncidents.TryGetValue(fact.AirbaseId,out var call)){
-    var sequence=NativeTowerIncidents.IsMaris(fact.Name)?_towerIncident:new TowerIncidentSequence();
+   if((!fact.Friendly&&!fact.FriendlyAtLoss)||fact.NuclearLoss||!fact.Known||fact.TowerId==0)continue;
+   if(!_towerIncidents.TryGetValue(fact.AirbaseId,out var call)||call.Fact!=fact){
+    var sequence=new TowerIncidentSequence();
     _towerIncidents[fact.AirbaseId]=call=new ConventionalTowerCall{Fact=fact,Sequence=sequence};
    }
    var incident=call.Sequence;
    if(incident.Observe(fact,snapshot.Time)){call.CompletedStep=-1;CutTowerThreat(fact.TowerId);if(LocalTowerOffline())CancelTowerClearances();_log.LogInfo("Tower incident: confirmed loss of "+fact.Name+"; serial="+fact.LossSerial+"; starting station-isolated checks and CEV broadcast.");}
    if(!fact.Offline){
-    if(snapshot.Time-fact.LastInbound<2&&snapshot.Time-call.LastThreat>90&&GPos.Distance2D(snapshot.Player.Position,fact.Position)<50000){
+    // Surviving damage interrupts the radio once, without inventing an outage.
+    if(call.HeardHit!=fact.HitSerial&&snapshot.Time-fact.LastHit<2){
+     CutTowerThreat(fact.TowerId);
+     if(!ReceiveIncident(fact,RadioRole.Tower,RadioEventType.TowerImpact,4)||
+        QueueTowerIncident(call,"hit",RadioRole.Tower,RadioEventType.TowerImpact,snapshot.Time))call.HeardHit=fact.HitSerial;
+     continue;
+    }
+    if(snapshot.Time-fact.LastInbound<2&&snapshot.Time-call.LastThreat>90&&
+       (MultiplayerRadio.Host||GPos.Distance2D(snapshot.Player.Position,fact.Position)<50000)&&
+       ReceiveIncident(fact,RadioRole.Tower,RadioEventType.TowerThreatReport,3)){
      if(QueueTowerIncident(call,"threat",RadioRole.Tower,RadioEventType.TowerThreatReport,snapshot.Time))call.LastThreat=snapshot.Time;
     }continue;
    }
    if(incident.Waiting){
-    if(call.CompletedStep==incident.Step)incident.Advance(snapshot.Time);
+    if(call.CompletedStep==incident.Step||!ReceiveIncident(fact,incident.Step==0?RadioRole.Tower:RadioRole.Awacs,incident.Pending,incident.Step==0?4:3))
+     incident.Advance(snapshot.Time);
     else if(snapshot.Time-incident.PendingSince>60){incident.Advance(snapshot.Time);_log.LogInfo("Tower incident: "+fact.Name+" skipped an unheard sequence part after its deadline.");}
     continue;
    }
    if(!incident.Ready(snapshot.Time))continue;
    int step=incident.Step;var type=TowerIncidentSequence.Type(step);var role=step==0?RadioRole.Tower:RadioRole.Awacs;
-   if(!MultiplayerRadio.Host&&!RadioNetPanel.CanReceive(role,type,step==0?4:3)){incident.Advance(snapshot.Time);continue;}
+   if(!ReceiveIncident(fact,role,type,step==0?4:3)){incident.Advance(snapshot.Time);continue;}
    // The playback scheduler owns per-net occupancy; unrelated Command audio must not delay a Tower hail.
    string key=step==0?"impact":step==1?"check1":step==2?"check2":step==3?"offline":"cev";
    if(QueueTowerIncident(call,key,role,type,snapshot.Time))incident.Queued(snapshot.Time);
+   else if(snapshot.Time-incident.Due>=2)incident.Advance(snapshot.Time);
    }
   }
  }

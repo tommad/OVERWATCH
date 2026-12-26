@@ -62,7 +62,7 @@ namespace Overwatch.Comms {
   bool QueueExperienceText(string text,Snapshot s,int priority,int field=0,Func<bool> condition=null){
    int aircraft=s.Player.AircraftInstanceId,mission=s.MissionInstanceId;
    GroundSpeechPlayback.Plan(0,text,new GroundSpeechReceipt{SilentOnDestroyed=true,Valid=()=>_experienceSnapshot!=null&&_experienceSnapshot.InMission&&_experienceSnapshot.Player.Valid&&_experienceSnapshot.Player.AircraftInstanceId==aircraft&&_experienceSnapshot.MissionInstanceId==mission&&!_experienceSnapshot.Player.Destroyed&&!_experienceSnapshot.Player.Ejected&&(condition==null||condition())&&(field==0||RecoveryFieldAvailable(_experienceSnapshot,field))});
-   return QueueText(RadioRole.Awacs,RadioEventType.VoiceCommandResponse,text,s.Time,priority,8,0,false,duplicateWindowSeconds:3,bypassStartupHold:true,recordedVoice:RecordedAudioProvider.OverlordVoiceId);
+   return QueueText(RadioRole.Awacs,RadioEventType.VoiceCommandResponse,text,s.Time,priority,8,0,false,duplicateWindowSeconds:3,bypassStartupHold:true,recordedVoice:RecordedAudioProvider.CommandRadioVoiceId);
   }
   Snapshot _experienceSnapshot;
   void RespondPlayerMayday(Snapshot s,string text){

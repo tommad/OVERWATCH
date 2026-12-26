@@ -35,7 +35,6 @@ namespace Overwatch.Audio
     /// Workers return plain audio; Tick alone evaluates game-world receipts.</summary>
     internal sealed class RecordedSpeechPipeline
     {
-        public delegate void SubtitleFallback(RadioRole role, string text, float displaySeconds);
         internal const int MaximumPending = 16, MaximumReady = 24, MaximumWorkers = 4;
         internal const long MaximumReadyBytes = 64L * 1024 * 1024;
         private sealed class Work
@@ -55,14 +54,14 @@ namespace Overwatch.Audio
         private long _nextId, _readyBytes;
         private RecordedAudioProvider _client;
         private ManualLogSource _log;
-        private SubtitleFallback _fallback;
+        private readonly HashSet<RadioEventType> _missingAudio = new HashSet<RadioEventType>();
         private Func<RadioRole, RadioEventType, Func<ClipData, ClipData>> _captureEffect;
         internal long ReadyBytes { get { lock (_gate) return _readyBytes; } }
         internal int ReadyCount { get { lock (_gate) return _ready.Count; } }
 
-        public void Initialize(RecordedAudioProvider client, ManualLogSource log, SubtitleFallback subtitleFallback,
+        public void Initialize(RecordedAudioProvider client, ManualLogSource log,
             Func<RadioRole, RadioEventType, Func<ClipData, ClipData>> captureEffect = null)
-        { _client = client; _log = log; _fallback = subtitleFallback; _captureEffect = captureEffect; }
+        { _client = client; _log = log; _captureEffect = captureEffect; }
         public void Detach() { lock (_gate) { PurgeAll(); _client = null; } }
         private int Revision(RadioEventType type) => _revisions.TryGetValue(type, out var value) ? value : 0;
         private bool Current(PendingSpeech item) => item.Session == _session && item.Revision == Revision(item.Type);
@@ -97,8 +96,13 @@ namespace Overwatch.Audio
                     var work = _completed.Dequeue();
                     var item = work.Item;
                     if (!Current(item) || !Live(item, now)) continue;
-                    if (work.Failed) { _fallback?.Invoke(item.Role, item.Text, item.DisplaySeconds); continue; }
-                    if (work.Audio?.Samples == null || work.Audio.Samples.Length == 0) continue;
+                    if (work.Failed || work.Audio?.Samples == null || work.Audio.Samples.Length == 0)
+                    {
+                        // Never display the requested script as if it were a received call.
+                        if (_missingAudio.Add(item.Type))
+                            _log?.LogWarning($"Skipped unvoiced radio call [{item.Role}/{item.Type}]. Further misses of this type are suppressed for this session.");
+                        continue;
+                    }
                     AddReady(new ReadyClip
                     {
                         Role = item.Role, Type = item.Type, Text = item.Text,
@@ -235,6 +239,7 @@ namespace Overwatch.Audio
             lock (_gate)
             {
                 _session = unchecked(_session + 1);
+                _missingAudio.Clear();
                 _pending.Clear(); _ready.Clear(); _readyBytes = 0; _completed.Clear();
                 // Cancelled workers retain physical slots until they complete.
             }
@@ -256,6 +261,18 @@ namespace Overwatch.Audio
             }
             clip = default; return false;
         }
+        internal bool HasPendingSpeech(Predicate<string> matches)
+        {
+            lock (_gate)
+            {
+                foreach (var item in _pending) if (matches(item.Text)) return true;
+                foreach (var work in _workers.Values) if (Current(work.Item) && matches(work.Item.Text)) return true;
+                foreach (var work in _completed) if (Current(work.Item) && matches(work.Item.Text)) return true;
+                foreach (var item in _ready) if (matches(item.Text) || matches(item.CaptionText)) return true;
+                return false;
+            }
+        }
+
         public bool HasWorkForRole(RadioRole role)
         {
             lock (_gate) return _ready.Exists(x => x.Role == role) ||

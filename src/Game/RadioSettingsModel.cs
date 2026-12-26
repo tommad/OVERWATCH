@@ -17,6 +17,7 @@ namespace Overwatch.Game {
         internal RadioSettingsModel(Config c) {
             _cfg=c;
             Add("Audio","Radio volume",c.Volume,"Overall volume of received radio traffic.",0,1,false,true);
+            Add("Audio","Music during radio traffic",c.MusicDuringRadio,"Percentage of normal dynamic music volume while transmitting or receiving. Set to 100% to disable ducking.",0,1,false,true);
             Add("Audio","Monitored channels during selected traffic",c.MonitoredRadioLevel,"Other monitored channels return to full volume when your selected channel is silent.",0,1,false,true);
             Add("Audio","Separate radio nets",c.IndependentRadioNets,"Allow one transmission on each radio net at the same time.");
             Add("Audio","Radio filtering",c.RadioEffectEnabled);
@@ -65,6 +66,7 @@ namespace Overwatch.Game {
             Add("HUD","HUD vertical position",c.RadioHudY,"",0,1,false,true);
             Add("HUD","Task HUD markers",c.MissionHudMarker);
             Add("HUD","Friendly support HUD markers",c.GroundSupportHudMarker);
+            Add("HUD","Friendly HUD callsigns",c.FriendlyAircraftCallsigns,"Show assigned callsigns for selected friendly aircraft, ground units and ships.");
             Add("HUD","Friendly map callsigns",c.FriendlyFormationLabels);
             Add("HUD","Relay coverage on hover",c.RadioRelayMapCoverage);
             Add("Gameplay","Shared approach and tower areas",c.TowerAirspaceEnabled,"Approach manages arrivals outside local tower zones; both use the Tower channel.");

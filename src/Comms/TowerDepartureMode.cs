@@ -31,7 +31,7 @@ namespace Overwatch.Comms {
     internal sealed class TowerDepartureModeExchange {
         readonly int _aircraft, _mission, _field;
         float _finishedAt = float.PositiveInfinity;
-        internal TowerDepartureMode Mode;
+        internal TowerDepartureMode Mode { get; private set; }
         internal TowerDepartureModeExchange(Snapshot world, AirbaseInfo field) {
             _aircraft = world.Player.AircraftInstanceId;
             _mission = world.MissionInstanceId;
@@ -46,11 +46,27 @@ namespace Overwatch.Comms {
         internal bool CanReply(float capturedAt, float now, float lifetime) =>
             Mode == TowerDepartureMode.None && _finishedAt <= capturedAt && capturedAt < _finishedAt + lifetime &&
             capturedAt <= now && now - capturedAt <= lifetime;
+
+        internal bool TrySelect(Snapshot world, AirbaseInfo field, TowerDepartureMode mode, float capturedAt, float now, float lifetime) {
+            if ((mode != TowerDepartureMode.Vertical && mode != TowerDepartureMode.Conventional) ||
+                !Matches(world, field) || !TowerDepartureModePolicy.CanOffer(world.Player, field) ||
+                !CanReply(capturedAt, now, lifetime)) return false;
+            Mode = mode;
+            return true;
+        }
     }
 
     internal sealed partial class CommsDirector {
         TowerDepartureModeExchange _departureMode;
-        const string DepartureModeHint = "Say vertical takeoff, conventional takeoff, or standard.";
+        string DepartureModeHint {
+            get {
+                if (!_config.QuickRadioEnabled.Value) return "Say vertical takeoff, conventional takeoff, or standard.";
+                string menu = _config.QuickRadioOpen.Value + " on Tower";
+                return _config.VoiceCommandsEnabled.Value
+                    ? "Say vertical or conventional, or choose with " + menu + "."
+                    : "Choose vertical or conventional takeoff with " + menu + ".";
+            }
+        }
 
         bool TryDepartureModeField(Snapshot world, out AirbaseInfo field) {
             field = default;
@@ -94,21 +110,24 @@ namespace Overwatch.Comms {
             return true;
         }
 
-        void SelectDepartureMode(Snapshot world, string callsign, TowerDepartureMode mode) {
-            if (_departureMode == null || !TryDepartureModeField(world,out var field) || !_departureMode.Matches(world,field)) return;
-            _departureMode.Mode=mode;
+        bool SelectDepartureMode(Snapshot world, string callsign, TowerDepartureMode mode, float capturedAt, float now) {
+            if (_departureMode == null || !TryDepartureModeField(world,out var field) ||
+                !_departureMode.TrySelect(world, field, mode, capturedAt, now, RadioConfirmationLifetime)) return false;
+            _departureConfirmation = default;
             _towerPermit=null;
             _deckPad.Reset();
             _towerProcedure.Reset();
             MultiplayerRadio.ReleaseTowerTraffic();
             BindProcedureStation(field);
             _log.LogInfo("Tower departure selected: " + field.Name + " / " + mode);
+            _output.ShowSubtitle(RadioRole.System, mode + " takeoff requested. Await Tower clearance.", 3);
             if (mode == TowerDepartureMode.Vertical)
                 RespondDeckPad(world,callsign,false,false);
-            else {
-                if (!_towerProcedure.Begin(world.Player,field,false)) return;
+            else if (_towerProcedure.Begin(world.Player,field,false))
                 RespondProcedure(world,callsign,false);
-            }
+            else
+                QueueVoiceResponse(RadioRole.Tower, RadioEventType.VoiceCommandResponse, "tower_unable", VoiceSlots(callsign), now);
+            return true;
         }
     }
 }

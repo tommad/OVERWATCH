@@ -113,13 +113,6 @@ namespace Overwatch.Game
         public float DistanceM;          // sort key; float.MaxValue when HasPosition is false
     }
 
-    public struct RadarEmitterInfo
-    {
-        public uint Id;
-        public string DisplayName;
-        public GPos Position;
-    }
-
     public struct MissileThreat
     {
         public uint Id;
@@ -139,7 +132,7 @@ namespace Overwatch.Game
         public float LengthM,AntiAir,AntiSurface;
         public bool IsHelicopter,IsCargoAircraft,HasRadarPayload;
         public UnityEngine.Vector3 Velocity;
-        public bool IsShip, IsBuilding;
+        public bool IsShip, IsBuilding, RequiresTrack;
         public uint Id;
         public string DisplayName;
         public GPos Position;
@@ -177,7 +170,17 @@ namespace Overwatch.Game
         public readonly List<BaseControlInfo> BaseControls=new List<BaseControlInfo>(32);
         public int BaseControlFactionId;
         public readonly List<ObjectiveInfo> Objectives = new List<ObjectiveInfo>(8);   // active, non-hidden
-        public readonly List<RadarEmitterInfo> RadarEmitters = new List<RadarEmitterInfo>(16); // hostile active surface emitters
+        // Only currently observed faction tracks can be selected or tasked.
+        internal bool TryCurrentContact(uint id, out ContactInfo contact)
+        {
+            if(id!=0)foreach(var c in Contacts)
+                if(c.Id==id&&c.Observed&&!c.IsMissile&&Comms.MapTaskBoardPolicy.Finite(c.Position))
+                { contact=c;return true; }
+            contact=default;
+            return false;
+        }
+
+        internal void SelectContact(uint id) => HasSelectedTarget=TryCurrentContact(id,out SelectedTarget);
 
         public void Clear()
         {
@@ -196,7 +199,6 @@ namespace Overwatch.Game
             StrategicDefenses.Clear();
             BaseControls.Clear(); BaseControlFactionId=0;
             Objectives.Clear();
-            RadarEmitters.Clear();
         }
     }
 }

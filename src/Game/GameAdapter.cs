@@ -26,9 +26,11 @@ namespace Overwatch.Game
         {
             // Inspect the actual fitted loadout, not the definition's available options,
             // the nose radar, or whether the pilot currently has radar switched on.
-            var mounts=aircraft==null?null:aircraft.loadout?.weapons;
+            var mounts=aircraft==null?null:aircraft.loadout?.mounts;
             if(mounts==null)return false;
-            foreach(var mount in mounts)if(mount!=null&&mount.radar)return true;
+            foreach(var mount in mounts)
+                if(mount.MountType == NuclearOption.SavedMission.MountType.Weapon &&
+                   mount.WeaponMount != null && mount.WeaponMount.radar) return true;
             return false;
         }
         private static int AircraftKind(global::Aircraft a)
@@ -85,7 +87,7 @@ namespace Overwatch.Game
             StrategicDefenseTelemetry.Fill(snapshot,localHq);
             global::Aircraft aircraft;
             if (!global::GameManager.GetLocalAircraft(out aircraft) || aircraft == null)
-            {FillUnits(snapshot,localHq);FillContacts(snapshot,localHq);FillRadarEmitters(snapshot,localHq);return true;}
+            {FillUnits(snapshot,localHq);FillContacts(snapshot,localHq);return true;}
 
             FillPlayer(snapshot, aircraft);
             FillFriendlyAirbases(snapshot, localHq,aircraft);
@@ -96,7 +98,6 @@ namespace Overwatch.Game
             foreach(var u in snapshot.UnitLifecycles)if(u.IsAircraft)snapshot.RadioRelays.Add(new RadioRelayInfo{Id=u.Id,Name=u.NativeName??u.ModelName,Position=u.Position,HeightM=Math.Max(50,u.Position.y),Friendly=u.IsFriendly,Operational=u.HasRadarPayload&&!u.Disabled&&!u.Grounded,Airborne=true});
             foreach(var u in snapshot.UnitLifecycles)if(RadioRelayPolicy.Naval(u))snapshot.RadioRelays.Add(new RadioRelayInfo{Id=u.Id,Name=u.NativeName??u.ModelName,Position=u.Position,HeightM=25,Friendly=u.IsFriendly,Operational=!u.Disabled,Naval=true});
             FillContacts(snapshot, localHq);
-            FillRadarEmitters(snapshot, localHq);
             FillSelectedTarget(snapshot, aircraft);
             FillMissileThreats(snapshot, aircraft);
             FillObjectives(snapshot, localHq, aircraft);
@@ -225,13 +226,29 @@ namespace Overwatch.Game
                     pads.Add(pad);
                 }
             var airfield=new AirbaseInfo();airfield.InternalName=field.name;airfield.InstanceId=field.GetInstanceID();
-            airfield.Name=RadioLocation.Name(field.SavedAirbase?.DisplayName,field.name)??"unnamed airfield";
+            airfield.Name=InvernoAirfield.Name(field)??"unnamed airfield";
             airfield.Position=ToGPos(global::GlobalPositionExtensions.GlobalPosition(field.center!=null?field.center:field.transform));
             airfield.RadiusM=field.GetRadius();airfield.IsCarrier=CarrierCommsPolicy.IsCarrierAirbase(field.AttachedAirbase,ski,arrestor);
             airfield.Runways=strips.ToArray();airfield.LandingPads=pads.ToArray();airfield.RunwayHeadingDeg=float.NaN;
+            InvernoAirfield.LabelParallel(airfield.Name, airfield.Runways);
             int chosen=TowerRunwaySelection.Select(airfield.Runways,pilot);
             if(chosen>=0){airfield.RunwayHeadingDeg=airfield.Runways[chosen].HeadingDeg;airfield.RunwayName=airfield.Runways[chosen].Name;}
             return airfield;
+        }
+
+        // 0.35 removed the crossing-landing query. ClearForTakeoff checks departure queues.
+        private static readonly System.Reflection.FieldInfo CrossingStrips =
+            typeof(global::Airbase.Runway).GetField("crossingRunways",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic |
+                System.Reflection.BindingFlags.Public);
+
+        private static bool CrossingLandingActive(global::Airbase.Runway strip)
+        {
+            var crossings = CrossingStrips?.GetValue(strip) as System.Collections.Generic.List<global::Airbase.Runway>;
+            if (crossings == null) throw new InvalidOperationException("Crossing runway data unavailable");
+            foreach (var other in crossings)
+                if (other != null && other.LandingsInProgress()) return true;
+            return false;
         }
 
         RunwayInfo DescribeRunway(global::Airbase.Runway strip,int index,bool reverse,bool assigned,bool landing,bool ready,global::Aircraft player)
@@ -247,7 +264,7 @@ namespace Overwatch.Game
             {
                 result.PlayerOnRunway=strip.AircraftOnRunway(player);
                 result.PlayerOnFinal=strip.AircraftOnApproach(player,5556,true)&&Vector3.Dot(player.transform.forward,direction)>.866f;
-                result.TrafficConflict=strip.OtherAircraftUsingRunway(player)||strip.CrossingRunwaysInUse()||_trafficAircraft.Any(traffic=>strip.AircraftOnRunway(traffic));
+                result.TrafficConflict=strip.OtherAircraftUsingRunway(player)||CrossingLandingActive(strip)||_trafficAircraft.Any(traffic=>strip.AircraftOnRunway(traffic));
                 result.TrafficKnown=global::UnitRegistry.allUnits!=null;
             }
             catch(Exception failure)
@@ -263,7 +280,7 @@ namespace Overwatch.Game
             foreach(var pair in all)
             {
                 var airbase=pair.Value;if(airbase==null||airbase.AttachedAirbase)continue;
-                string name=RadioLocation.Name(airbase.SavedAirbase==null?null:airbase.SavedAirbase.DisplayName,airbase.name);
+                string name=InvernoAirfield.Name(airbase);
                 if(string.IsNullOrWhiteSpace(name))continue;
                 Transform center=airbase.center!=null?airbase.center:airbase.transform;
                 snapshot.RadioLocations.Add(new AirbaseInfo{InstanceId=airbase.GetInstanceID(),Name=name,InternalName=pair.Key,
@@ -308,6 +325,7 @@ namespace Overwatch.Game
             fact.NativeName=unit.unitName;fact.ModelName=DisplayName(unit);fact.DisplayName=RadioName(unit);
             fact.Position=PositionOf(unit);fact.Velocity=unit.rb==null?Vector3.zero:unit.rb.velocity;
             fact.IsShip=unit is global::Ship;fact.IsBuilding=unit is global::Building;fact.IsAircraft=aircraft!=null;
+            fact.RequiresTrack=SurfaceDefense(unit);
             fact.IsGroundVehicle=unit is global::GroundVehicle;fact.IsMissile=unit is global::Missile;
             fact.Disabled=unit.disabled||unit.unitState==global::Unit.UnitState.Destroyed;
             fact.IsPlayer=MultiplayerRadioPolicy.HumanAircraft(global::GameManager.IsLocalAircraft(unit),WeaponPatchHelpers.HasHumanPilot(aircraft));
@@ -346,46 +364,27 @@ namespace Overwatch.Game
             foreach(var track in localHq.trackingDatabase.Values)
             {
                 if(track==null||!track.Observed()||!track.TryGetUnit(out var unit)||!EligibleEnemy(unit,localHq))continue;
-                snapshot.Contacts.Add(ContactFromUnit(unit,PersistentId(unit),ToGPos(track.GetPosition()),true,track.lastSpottedTime));
+                uint id=PersistentId(unit);
+                var position=ToGPos(track.GetPosition());
+                if(id==0||!MapTaskBoardPolicy.Finite(position))continue;
+                snapshot.Contacts.Add(ContactFromUnit(unit,id,position,true,track.lastSpottedTime));
             }
         }
 
         static bool EligibleEnemy(global::Unit unit,global::FactionHQ localHq) => unit!=null&&!unit.disabled&&!(unit is global::Missile)&&unit.NetworkHQ!=null&&unit.NetworkHQ!=localHq&&!global::GameManager.IsLocalAircraft(unit);
 
-        private static void FillRadarEmitters(Snapshot snapshot, global::FactionHQ localHq)
+        // Selection is only a reference to an existing team track. Never turn
+        // the aircraft's stored target into a fresh position or observation.
+        private static void FillSelectedTarget(Snapshot snapshot, global::Aircraft aircraft)
         {
-            var registry = global::UnitRegistry.allUnits;
-            if (registry == null || localHq == null) return;
-            foreach (var source in registry)
-            {
-                try
-                {
-                    if (!TrySurfaceEmitter(source, localHq, out var emitter)) continue;
-                    snapshot.RadarEmitters.Add(emitter);
-                }
-                catch (System.Exception) { /* Native destruction may invalidate one entry. */ }
-            }
-        }
-        private static bool TrySurfaceEmitter(global::Unit source, global::FactionHQ friendly, out RadarEmitterInfo emitter)
-        {
-            emitter = default(RadarEmitterInfo);
-            if (source == null || source.disabled || source is global::Aircraft || source is global::Missile) return false;
-            var faction = source.NetworkHQ;
-            if (faction == null || faction == friendly || !source.HasRadarEmission()) return false;
-            emitter.Position = PositionOf(source);
-            emitter.DisplayName = RadioName(source);
-            emitter.Id = PersistentId(source);
-            return true;
+            var selected = aircraft.weaponManager?.GetTargetList()?.LastOrDefault(unit => unit != null && !unit.disabled);
+            if (selected != null) snapshot.SelectContact(PersistentId(selected));
         }
 
-        private static void FillSelectedTarget(Snapshot snapshot,global::Aircraft aircraft)
-        {
-            var selected=aircraft.weaponManager?.GetTargetList()?.LastOrDefault(unit=>unit!=null&&!unit.disabled);
-            if(selected==null)return;
-            var contact=ContactFromUnit(selected,PersistentId(selected),PositionOf(selected),true,snapshot.Time);
-            snapshot.SelectedTarget=contact;snapshot.HasSelectedTarget=true;
-            if(EligibleEnemy(selected,aircraft.NetworkHQ)&&!snapshot.Contacts.Any(c=>c.Id==contact.Id))snapshot.Contacts.Add(contact);
-        }
+        private static bool SurfaceDefense(global::Unit unit) =>
+            !(unit is global::Aircraft) && !(unit is global::Missile) &&
+            (unit.radar is global::Radar || unit.definition != null && unit.definition.roleIdentity.antiAir > .1f ||
+             unit.definition is global::BuildingDefinition site && site.buildingType == global::BuildingType.RDR);
 
         private static void FillMissileThreats(Snapshot snapshot,global::Aircraft aircraft)
         {
@@ -400,7 +399,7 @@ namespace Overwatch.Game
             record.Observed=observed;record.LastSpottedTime=lastSpottedTime;
             record.DisplayName=DisplayName(unit);record.BogeyName=BogeyName(unit);
             record.IsAircraft=unit is global::Aircraft;record.IsMissile=unit is global::Missile;
-            record.IsAirDefense=unit.definition!=null&&unit.definition.roleIdentity.antiAir>.1f;
+            record.IsAirDefense=SurfaceDefense(unit);
             record.AltitudeMslM=position.y;record.HeadingDeg=HeadingOf(unit.transform);
             record.Velocity=unit.rb==null?Vector3.zero:unit.rb.velocity;
             return record;

@@ -38,9 +38,9 @@ namespace Overwatch
 
         public const string Name = "Overwatch | Dynamic Radio Network";
 
-        public const string Version = "1.1.1";
+        public const string Version = "1.12.0";
 
-        internal const string DisplayVersion = "1.11";
+        internal const string DisplayVersion = "1.12";
 
 
 
@@ -210,7 +210,7 @@ namespace Overwatch
 
             _runtimeReady=true;
 
-            Log.LogInfo($"{Name} {Version} loaded");
+            Log.LogInfo($"{Name} {Version} loaded [Nuclear Option 0.35 | {DisplayVersion}]");
 
             Log.LogInfo($"Config: Enabled={Cfg.Enabled.Value}, SubtitlesEnabled={Cfg.SubtitlesEnabled.Value}");
 
@@ -237,6 +237,19 @@ namespace Overwatch
         }
 
 
+
+        private void LateUpdate()
+        {
+            if (_runtimeReady && Cfg.Enabled.Value)
+                DynamicRadioMix.Tick(_output.RadioActivity, Cfg.MusicDuringRadio.Value);
+            else DynamicRadioMix.Restore();
+        }
+
+        private void OnDisable()
+        {
+            DynamicRadioMix.Restore();
+            PhysicalTargetCallsignPatch.Clear();
+        }
 
         private void OnGUI()
 
@@ -376,7 +389,7 @@ namespace Overwatch
 
         // Audio
 
-        public readonly ConfigEntry<float> Volume;
+        public readonly ConfigEntry<float> Volume, MusicDuringRadio;
 
         public readonly ConfigEntry<bool> RadioEffectEnabled;
 
@@ -430,7 +443,7 @@ namespace Overwatch
 
         public readonly ConfigEntry<bool> RadioMissileAlerts;
 
-        public readonly ConfigEntry<bool> OverlordVoiceEnabled;
+        public readonly ConfigEntry<bool> CommandRadioVoiceEnabled;
 
         public readonly ConfigEntry<bool> VoicePoolEnabled;
 
@@ -441,7 +454,7 @@ namespace Overwatch
 
         public readonly ConfigEntry<bool> OccasionalHesitations;
 
-        public readonly ConfigEntry<float> OverlordRadioStrength;
+        public readonly ConfigEntry<float> RecordedRadioStrength;
 
         public readonly ConfigEntry<string> TowerVoice;
 
@@ -625,7 +638,7 @@ namespace Overwatch
 
             FriendlyFormationLabels = f.Bind("Callouts", "FriendlyFormationLabels", true, "Blue map circles and stable callsigns for moving friendly vehicle groups.");
 
-            FriendlyAircraftCallsigns = f.Bind("Callouts", "FriendlyAircraftCallsigns", true, "Show friendly aircraft callsigns beneath aircraft types.");
+            FriendlyAircraftCallsigns = f.Bind("Callouts", "FriendlyAircraftCallsigns", true, "Show callsigns beneath the type of selected friendly units and on friendly aircraft.");
 
             GroundCombatAmbienceBoost = f.Bind("Radio", "GroundCombatAmbienceBoost", 1.8f, new ConfigDescription("Extra combat background intensity; multiplies the existing ambience setting.", new AcceptableValueRange<float>(1f, 2.5f)));
 
@@ -709,6 +722,8 @@ namespace Overwatch
 
 
 
+            MusicDuringRadio = f.Bind("Audio", "MusicDuringRadio", .25f,
+                new ConfigDescription("Fraction of dynamic music volume during radio traffic. Set to 1 for no reduction.", new AcceptableValueRange<float>(0f, 1f)));
             Volume = f.Bind("Audio", "Volume", 0.8f,
 
                 new ConfigDescription("Radio voice volume.", new AcceptableValueRange<float>(0f, 1f)));
@@ -813,7 +828,7 @@ namespace Overwatch
 
             RadioMissileAlerts = f.Bind("Audio", "RadioMissileAlerts", false, "Enable Overwatch missile alerts. Off by default to leave warnings to the game/VWS. Also requires Callouts/MissileWarning.");
 
-            OverlordVoiceEnabled = f.Bind("Audio", "OverlordVoiceEnabled", false, "Use the installed Overwatch recordings when the assigned voice pool is off.");
+            CommandRadioVoiceEnabled = f.Bind("Audio", "CommandRadioVoiceEnabled", false, "Use the installed Overwatch recordings when the assigned voice pool is off.");
 
             CommandAnnouncementsEnabled = f.Bind("Callouts", "CommandAnnouncementsEnabled", true, "Observe local native authorization and mission announcements. Only exact approved Command recordings play; missing recordings stay silent.");
 
@@ -824,9 +839,9 @@ namespace Overwatch
 
             OccasionalHesitations = f.Bind("Audio", "OccasionalHesitations", true, "Rare short uh/um in eligible noncritical AWACS responses, at most once per 90 seconds per voice. No hesitation in clearances, readbacks, distress or urgent support calls.");
 
-            OverlordRadioStrength = f.Bind("Audio", "OverlordRadioStrength", 0.65f,
+            RecordedRadioStrength = f.Bind("Audio", "RecordedRadioStrength", 0.65f,
 
-                new ConfigDescription("Extra radio treatment on local cloned voices, including Overlord and the voice pool: 0 keeps the model's own sound, 0.65 blends in the approved radio treatment, 1 applies it fully. Cues remain separately controlled.", new AcceptableValueRange<float>(0f, 1f)));
+                new ConfigDescription("Radio processing for clean recordings. Set 0 for dry speech, 0.65 for the default mix or 1 for full filtering. Cues have separate controls.", new AcceptableValueRange<float>(0f, 1f)));
 
             TowerVoice = f.Bind("Audio", "TowerVoice", "tower", "Recorded actor ID used for Tower.");
 
@@ -890,7 +905,7 @@ namespace Overwatch
 
                 new ConfigDescription("Spacing applied to routine target-navigation announcements.", new AcceptableValueRange<float>(10f, 120f)));
 
-            SplashCalls = f.Bind("Callouts", "SplashCalls", false, "Standalone splash / good-effect kill confirmations. CAS track updates remain independent.");
+            SplashCalls = f.Bind("Callouts", "SplashCalls", false, "Confirm your kills by hostile track number on Command. Groups kills for three seconds. CAS track updates remain independent.");
 
             MissileWarnings = f.Bind("Callouts", "MissileWarning", true, "Warn the pilot when an incoming missile is observed.");
 

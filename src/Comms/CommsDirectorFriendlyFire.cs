@@ -20,7 +20,7 @@ namespace Overwatch.Comms {
     if(line==null&&voice!=null)RecordedRadioLibrary.Current.TryPick(voice,"friendly_fire_"+call.Variant,slots,out line);
     // Each configured crew uses its own actor's exact identity binding. The
     // controller warning is only a recovery for a missing/corrupt recording.
-    if(line==null&&call.Hit){voice="overlord";role=RadioRole.Awacs;type=RadioEventType.FriendlyFireControl;
+    if(line==null&&call.Hit){voice="control01";role=RadioRole.Awacs;type=RadioEventType.FriendlyFireControl;
      string context=call.Kind==FriendlyVictimKind.Naval?"vessel":call.Kind==FriendlyVictimKind.Tower?"airfield":call.HeardCount>0?"continuing":"general";
      slots["recorded_status"]=context;slots["recorded_delivery"]="urgent";RecordedRadioLibrary.Current.TryPick(voice,"friendly_fire_overwatch",slots,out line);
     }

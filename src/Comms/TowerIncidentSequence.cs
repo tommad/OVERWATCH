@@ -3,10 +3,26 @@ namespace Overwatch.Comms {
  internal sealed class TowerIncidentFact {
   internal int AirbaseId,LossSerial;internal uint TowerId;internal string Name;
   internal bool Known,Offline,Friendly,FriendlyAtLoss,NuclearLoss;internal float LastInbound=-999,LastLoss=-999;internal Overwatch.Game.GPos Position;
-  internal void Observe(bool alive){if(Known&&!Offline&&!alive)ConfirmLoss(0);Known=true;Offline=!alive;if(alive){NuclearLoss=false;FriendlyAtLoss=false;}}
+  internal float LastHit=-999;
+  internal uint LastProjectile;
+  internal int HitSerial;
+  internal bool Hit(uint tower,uint missile,float now){
+   if(!Known||!Friendly||Offline||TowerId==0||tower!=TowerId||missile==0)return false;
+   if(now-LastHit<1.5f||missile==LastProjectile&&now-LastHit<10f)return false;
+   LastHit=now;LastProjectile=missile;HitSerial++;LastInbound=-999;return true;
+  }
+  internal void Observe(bool alive){
+   if(Known&&!Offline&&!alive)ConfirmLoss(0);
+   if(alive&&Offline){LastHit=LastInbound=-999;LastProjectile=0;}
+   Known=true;Offline=!alive;if(alive){NuclearLoss=false;FriendlyAtLoss=false;}
+  }
+  internal bool ConfirmStrike(float now,bool nuclear){
+   if(Offline&&Known)return false;
+   NuclearLoss=nuclear;ConfirmLoss(now);return true;
+  }
   internal void ConfirmLoss(float now){if(Offline&&Known)return;FriendlyAtLoss=Friendly;Known=true;Offline=true;LossSerial++;LastLoss=now;}
  }
- // Per-type playback receipts are safe here: the first release supports one station, Maris.
+ // Diagnostics only. Each tower advances using its own playback receipt.
  // Main-thread only; neither worker callbacks nor wall-clock time drive the sequence.
  internal static class TowerIncidentPlayback {
   static readonly int[] State=new int[Enum.GetValues(typeof(RadioEventType)).Length];

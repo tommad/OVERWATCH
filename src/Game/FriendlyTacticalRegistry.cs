@@ -40,9 +40,23 @@ namespace Overwatch.Game
         internal bool Active;
         private string _reservedCallsign;
         internal string RolePools,TypeOverrides;
-        internal void Reset(){Groups.Clear();SupportLabels.Clear();SupportIdentities.Clear();_membership.Clear();_groundSolo.Clear();_issuedGroundNames.Clear();_air.Clear();_airPools.Clear();_knownTracks.Clear();_nextTrack=0;_alive.Clear();_nextGround=0;_nextAir=0;_nextScan=0;Active=false;_airCycle=new AircraftCallsignCycle();_worldKnown=false;}
+        internal void Reset(){Groups.Clear();SupportLabels.Clear();SupportIdentities.Clear();_membership.Clear();_groundSolo.Clear();_issuedGroundNames.Clear();_retiredAt.Clear();_lastCompleteScan=float.NegativeInfinity;_air.Clear();_airPools.Clear();_knownTracks.Clear();_nextTrack=0;_alive.Clear();_nextGround=0;_nextAir=0;_nextScan=0;Active=false;_airCycle=new AircraftCallsignCycle();_worldKnown=false;}
         internal string UnitCallsign(uint id)
         {if(SharedRoster)return _sharedNames.TryGetValue(id,out var shared)?shared.Name:null;return AirCallsign(id)??(SupportIdentities.TryGetValue(id,out string name)?name:GroundCallsign(id))??(_knownTracks.TryGetValue(id,out string track)?track:null);}
+        // KillDisplay can arrive after the unit disappears. Never assign a new
+        // number from the kill event or substitute a game's persistent unit ID.
+        internal bool TryHostileTrackNumber(uint id, out int number)
+        {
+            number = 0;
+            if (id == 0) return false;
+            string name;
+            if (SharedRoster) name = SharedName(id, 3);
+            else _knownTracks.TryGetValue(id, out name);
+            const string prefix = "Track ";
+            return name != null && name.StartsWith(prefix, StringComparison.Ordinal)
+                && int.TryParse(name.Substring(prefix.Length), System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out number) && number > 0;
+        }
         internal string EnsureHostileTrack(UnitLifecycleInfo unit)
         {
             if(SharedRoster)return UnitCallsign(unit.Id);
@@ -111,13 +125,52 @@ namespace Overwatch.Game
             foreach(var group in Groups)if(string.Equals(group.Callsign,name,StringComparison.OrdinalIgnoreCase))return true;
             return false;
         }
-        internal void Update(Snapshot snapshot,string reservedCallsign=null)
+        // Only the authoritative roster allocates names. Never reclaim a name
+        // from a partial scan, a transient disappearance, or an active exchange.
+        private readonly Dictionary<string,float> _retiredAt = new Dictionary<string,float>(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _occupied = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private readonly List<string> _reusable = new List<string>();
+        private float _lastCompleteScan = float.NegativeInfinity;
+        private const float GroundReuseDelay = 30f;
+
+        private void RetireGroundNames(float now, Func<string,bool> held)
+        {
+            if (now - _lastCompleteScan > 5f) _retiredAt.Clear();
+            _lastCompleteScan = now;
+            _occupied.Clear();
+            foreach (var unit in _groundSolo)
+                if (_alive.ContainsKey(unit.Key)) _occupied.Add(unit.Value);
+            foreach (var formation in Groups) _occupied.Add(formation.Callsign);
+            foreach (string name in SupportIdentities.Values) _occupied.Add(name);
+            _reusable.Clear();
+            foreach (string name in _issuedGroundNames)
+            {
+                if (_occupied.Contains(name)) { _retiredAt.Remove(name); continue; }
+                if (!_retiredAt.TryGetValue(name, out float since)) { _retiredAt[name] = now; continue; }
+                if (now - since < GroundReuseDelay) continue;
+                if (held != null && held(name)) { _retiredAt.Remove(name); continue; }
+                _reusable.Add(name);
+            }
+            if (_reusable.Count == 0) return;
+            foreach (string name in _reusable)
+            {
+                _retiredAt.Remove(name);
+                _issuedGroundNames.Remove(name);
+            }
+            _remove.Clear();
+            foreach (var unit in _groundSolo)
+                if (!_issuedGroundNames.Contains(unit.Value)) _remove.Add(unit.Key);
+            foreach (uint id in _remove) _groundSolo.Remove(id);
+        }
+
+        internal void Update(Snapshot snapshot,string reservedCallsign=null,Func<string,bool> held=null)
         {
             if(_worldKnown&&(_worldMission!=snapshot.MissionInstanceId||_worldFaction!=snapshot.LocalFactionInstanceId||snapshot.Time<_worldTime-1f))Reset();
             _worldKnown=true;_worldMission=snapshot.MissionInstanceId;_worldFaction=snapshot.LocalFactionInstanceId;_worldTime=snapshot.Time;
-            if(SharedRoster){UpdateSharedGeometry(snapshot);return;}
+            if(SharedRoster){_retiredAt.Clear();UpdateSharedGeometry(snapshot);return;}
             _reservedCallsign=reservedCallsign?.Trim();
             Active=snapshot.InMission && snapshot.Player.Valid;
+            if(!snapshot.HasUnitSnapshot)_retiredAt.Clear();
             if(snapshot.Time<_nextScan)return;
             _nextScan=snapshot.Time+1f;
             _alive.Clear();
@@ -154,6 +207,7 @@ namespace Overwatch.Game
                 bool friendly=false;foreach(var u in snapshot.UnitLifecycles)if(u.Id==c.Id){friendly=u.IsFriendly;break;}
                 if(!friendly)_knownTracks[c.Id]="Track "+(++_nextTrack).ToString("00");
             }
+            if(!snapshot.HasUnitSnapshot)return;
             for(int g=Groups.Count-1;g>=0;g--)
             {
                 var group=Groups[g];_remove.Clear();
@@ -172,6 +226,7 @@ namespace Overwatch.Game
                 UpdateGeometry(group);
             }
             // Existing memberships are retained when a convoy stops or its leader is lost.
+            RetireGroundNames(snapshot.Time, held);
             // New groups require at least two moving, aligned friendly vehicles.
             foreach(var pair in _alive)
             {
@@ -186,7 +241,7 @@ namespace Overwatch.Game
                 string pool=CallsignRoster.Override(leader,TypeOverrides)??CallsignRoster.Pool(primary,RolePools);
                 string existing=null;foreach(uint id in members)if(_groundSolo.TryGetValue(id,out existing))break;
                 var group=new FriendlyGroundFormation {Id=leader.Id,Callsign=existing??GroundName(pool),Kind=FormationSymbolPolicy.ForRole(primary),Position=leader.Position,RadiusM=500};
-                foreach(uint id in members){group.Members.Add(id);_membership[id]=group;}
+                foreach(uint id in members){_groundSolo.Remove(id);group.Members.Add(id);_membership[id]=group;}
                 UpdateGeometry(group);
                 Groups.Add(group);
             }

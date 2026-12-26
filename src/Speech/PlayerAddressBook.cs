@@ -51,7 +51,7 @@ namespace Overwatch.Speech
             }
             return book;
         }
-        bool Controller(RecordedRadioLine line) => line.Voice == "overlord" ||
+        bool Controller(RecordedRadioLine line) => line.Voice == "control01" ||
             line.Key.StartsWith("tower_", StringComparison.Ordinal) || line.Key.StartsWith("approach_", StringComparison.Ordinal) ||
             line.Key.StartsWith("carrier_", StringComparison.Ordinal) || line.Key.StartsWith("vtol_", StringComparison.Ordinal) ||
             ((line.Key == "radio_check" || line.Key == "say_again") && _headers.ContainsKey(line.Voice + "\n1"));
@@ -60,6 +60,14 @@ namespace Overwatch.Speech
             if(slot<=1)return line;
             if(!Address.IsMatch(line.Text)){if(Overwatch.Comms.PlayerCallsignRoster.SlotFor(line.Pilot)==1){var copy=line.Copy();copy.Pilot=PlayerCallsignRoster.NameFor(slot);return copy;}return line;}
             if(PlayerCallsignRoster.NameFor(slot)==null)return null;
+            if (line.Inverno!=null) {
+                if(!HasHeader(line.Voice,slot))return null;
+                var variant=line.Copy();
+                variant.PlayerSlot=slot;
+                variant.Pilot=PlayerCallsignRoster.NameFor(slot);
+                variant.Text=Address.Replace(line.Text,"Falcon one-"+Number(slot),1);
+                return variant;
+            }
             string sha=line.Recipe==null?line.Sha256:line.Recipe.Hashes[0];
             // Queue speech may also name Falcon 1-1 as the OTHER aircraft.
             // Only the leading address belongs to the requesting player.
@@ -83,18 +91,23 @@ namespace Overwatch.Speech
             string[] small={"zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"};
             if(n<20)return small[n];string[] tens={"","","twenty","thirty","forty","fifty","sixty"};return tens[n/10]+(n%10==0?"":"-"+small[n%10]);
         }
+        internal bool HasHeader(string voice,int slot)=>_headers.ContainsKey(voice+"\n"+slot);
+        internal float[] HeaderSamples(string voice,int slot)
+        {
+            if(!_headers.TryGetValue(voice+"\n"+slot,out var h))throw new InvalidDataException("Missing player address");
+            byte[] bytes=File.ReadAllBytes(h.File);
+            if(bytes.Length>1024*1024)throw new InvalidDataException("Player address too large");
+            using(var sha=SHA256.Create())if(!string.Equals(BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-",""),h.Hash,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Player address checksum changed");
+            var clip=WavParser.Parse(bytes);
+            if(clip.SampleRate!=24000||clip.Samples.Length<480||clip.Samples.Length>240000)throw new InvalidDataException("Invalid player address");
+            return clip.Samples;
+        }
         internal ClipData Apply(RecordedRadioLine line,ClipData input)
         {
             if(line.PlayerSlot<=1)return input;
             if(input.SampleRate!=24000||input.Samples==null)throw new InvalidDataException("Invalid player-address PCM");
             float[] header=null;
-            if(line.AddressReplace)
-            {
-                var h=_headers[line.Voice+"\n"+line.PlayerSlot];byte[] bytes=File.ReadAllBytes(h.File);
-                if(bytes.Length>1024*1024)throw new InvalidDataException("Player address too large");
-                using(var sha=SHA256.Create())if(!string.Equals(BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-",""),h.Hash,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Player address checksum changed");
-                var clip=WavParser.Parse(bytes);if(clip.SampleRate!=24000||clip.Samples.Length<480||clip.Samples.Length>240000)throw new InvalidDataException("Invalid player address");header=clip.Samples;
-            }
+            if(line.AddressReplace)header=HeaderSamples(line.Voice,line.PlayerSlot);
             var result=new List<float>();int offset=0;
             foreach(var span in line.AddressSpans)
             {

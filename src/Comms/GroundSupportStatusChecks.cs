@@ -93,7 +93,7 @@ namespace Overwatch.Comms
             var control=new Dictionary<string,string>(slots);control["recorded_delivery"]="composed";
             var library=RecordedRadioLibrary.Current;
             return library.HasMatching(voice.Substring(VoicePoolPolicy.Prefix.Length),"post_status_report",slots)&&
-                library.HasMatching("overlord","post_status_request",control)&&library.HasMatching("overlord","post_status_ack",control);
+                library.HasMatching("control01","post_status_request",control)&&library.HasMatching("control01","post_status_ack",control);
         }
         private Dictionary<string,string> PlayableStatusContext(GroundSupportGroup group,StatusCheckExchange exchange,out string token)
         {

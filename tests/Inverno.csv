@@ -1,0 +1,36 @@
+Name,Radio,Parent,X,Y,Z,Radius,Pads,Directions,Mission
+Olis Airbase,Olis Tower,Olis Airbase,49574.0,385.2,2830.0,800,1,29 11,Inverno
+Larix Airbase,Larix Tower,Larix Airbase,-36117.0,112.0,62250.0,1300,1,18 36,Inverno
+Bayer Airbase,Bayer Tower,Bayer Airbase,23083.0,341.8,11047.0,1000,1,20 02,Inverno
+Badlands Airbase,Badlands Tower,Badlands Airbase,15374.0,849.7,-15775.0,1200,1,30 12,Inverno
+Kuria Airbase,Kuria Tower,Kuria Airbase,66087.0,548.2,-22457.0,2000,1,27 09,Inverno
+Baftan Airbase,Baftan Tower,Baftan Airbase,-11267.0,583.5,-30358.0,1500,0,32 14,Inverno
+Borealis International Airport,Borealis Tower,Borealis International Airport,-15673.0,99.0,50629.0,2500,1,23L 05R 23R 05L,Inverno
+Pathara Airport,Pathara Tower,Pathara Airport,50994.0,601.5,-51544.0,1500,1,34 16 33 15,Inverno
+Red Belt Airstrip,Red Belt Tower,Red Belt Airstrip,-29634.0,1355.0,-27806.0,1000,0,03 21,Inverno
+Karst Airbase,Karst Tower,Karst Airbase,-37870.8,337.7,17986.0,1250,0,21 03,Inverno
+Murani Airbase,Murani Tower,Murani Airbase,-48724.0,1683.0,5622.0,1500,1,18 36,Inverno
+Durgha Mountain Complex,Durgha Tower,Durgha Mountain Complex,40392.0,1085.0,-66836.0,1500,1,33 15,Inverno
+Tyrzo Airbase,Tyrzo Tower,Tyrzo Airbase,-3029.0,1251.1,6879.0,1500,1,13 31,Inverno
+Turowicz Spaceport,Turowicz Tower,Turowicz Spaceport,-52089.0,697.9,-64254.0,2500,1,03 21,Inverno
+Kramenka Airport,Kramenka Tower,Kramenka Airport,2853.0,634.8,-50393.0,2000,1,08 26 01 19,Inverno
+Lahar Airbase,Lahar Tower,Lahar Airbase,57441.0,512.0,63596.0,2000,1,21 03 25 07,Inverno
+"Wyvern airstrip, E4",Wyvern Control,Karst Airbase,-34079.1,328.8,39075.1,443,2,21 03,Cold Front
+Helibase J3,Juliet Three Control,Murani Airbase,-47285.8,1195.4,-13937.7,294,1,,Cold Front
+"Fissure station, I4",Fissure Control,Murani Airbase,-36457.6,924.6,-8679.6,379,2,,Cold Front
+"Midnight station, F7",Midnight Control,Tyrzo Airbase,-5815.5,1068.7,20653.5,1000,2,,Cold Front
+"Achernar fields, N5",Achernar Control,Red Belt Airstrip,-24620.3,677.8,-52513.5,422,2,,Cold Front
+Helibase J8,Juliet Eight Control,Badlands Airbase,1234.8,873.8,-11103.9,251,2,,Cold Front
+Helibase I6,India Six Control,Tyrzo Airbase,-11063.1,1246.5,-8307.3,1000,2,,Cold Front
+"N18 Highway strip, I7",November One Eight Control,Tyrzo Airbase,-4049.0,848.7,-2291.7,272,2,,Cold Front
+Helibase J11,Juliet One One Control,Badlands Airbase,35437.6,529.9,-18272.2,465,2,,Cold Front
+Helibase J5,Juliet Five Control,Karst Airbase,-28588.1,424.1,342.0,358,2,,Cold Front
+"N14 Highway strip, F8",November One Four Control,Bayer Airbase,9223.3,172.7,29166.5,1000,2,14 32,Cold Front
+Helibase I9,India Niner Control,Badlands Airbase,13178.1,724.3,-8555.1,336,2,,Cold Front
+Helibase G5,Golf Five Control,Karst Airbase,-21725.8,457.7,14808.9,529,2,,Cold Front
+Helibase J4,Juliet Four Control,Red Belt Airstrip,-30136.5,1230.5,-17222.0,508,2,,Cold Front
+Helibase F11,Foxtrot One One Control,Bayer Airbase,34968.4,414.1,24293.0,679,2,,Cold Front
+"The Ice Shelf, I3",Ice Shelf Control,Murani Airbase,-45033.0,2118.7,-1274.8,1000,1,,Cold Front
+"Red Belt Opencut, K4",Opencut Control,Red Belt Airstrip,-37327.3,895.3,-27196.8,336,2,,Cold Front
+Crown Vantage,Crown Vantage Control,Pathara Airport,45633.5,747.7,-50141.7,187,2,,16. Palace Arrest
+Royalist controlled airbase,Royalist Tower,Pathara Airport,51534.4,604.3,-51080.9,914,0,33 15,16. Palace Arrest

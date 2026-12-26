@@ -44,7 +44,7 @@ namespace Overwatch.Audio
             bool squelch = !noSquelch && _config.RadioSquelchEnabled.Value;
             float distortion = _config.RadioDistortion.Value;
             float breakup = _config.RadioBreakup.Value;
-            float nativeStrength = Mathf.Clamp(_config.OverlordRadioStrength.Value, 0f, 1f);
+            float nativeStrength = Mathf.Clamp(_config.RecordedRadioStrength.Value, 0f, 1f);
             var style = cues && _config.RadioCuesEnabled.Value
                 ? RadioCueProcessor.ForSpeaker(role, type, _config.AwacsCue.Value, _config.GroundCue.Value, _config.TowerCue.Value)
                 : RadioCueStyle.Off;

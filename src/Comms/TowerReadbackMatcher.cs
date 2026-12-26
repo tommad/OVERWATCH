@@ -19,7 +19,7 @@ namespace Overwatch.Comms
     }
     internal static class TowerReadbackMatcher
     {
-        static readonly Regex Runway = new Regex(@"\b(?:runway|rwy) (?<number>\d{1,2}|(?:zero|oh|one|two|three|tree|four|five|fife|six|seven|eight|nine|niner)(?: (?:zero|oh|one|two|three|tree|four|five|fife|six|seven|eight|nine|niner))?)(?: (?<side>left|right|center|centre|l|r|c))?\b",RegexOptions.Compiled);
+        static readonly Regex Runway = new Regex(@"\b(?:runway|rwy) (?<number>\d{1,2}|(?:zero|oh|one|two|three|tree|four|five|fife|six|seven|eight|nine|niner)(?: (?:zero|oh|one|two|three|tree|four|five|fife|six|seven|eight|nine|niner))?)(?: ?(?<side>left|right|center|centre|l|r|c))?\b",RegexOptions.Compiled);
         static readonly string[] Actions = { @"\b(?:clear|cleared|go) (?:for )?(?:take ?off|launch)\b", @"\b(?:clear|cleared) (?:to |for )?(?:land|landing|recover|recovery)\b", @"\b(?:switch|switching|contact|contacting)\b", @"\b(?:line|lining) up and wait\b" };
         static bool Action(string line,TowerReadbackKind kind) => (int)kind >= 0 && (int)kind < Actions.Length && Regex.IsMatch(line,Actions[(int)kind]);
         static string RunwayId(string line)
@@ -49,7 +49,7 @@ namespace Overwatch.Comms
                 if (kind == TowerReadbackKind.Handoff)
                 {
                     if (Regex.IsMatch(instruction, @"\b(?:switch|contact)\b[^.]*\b(?:when|once|after)\b")) continue;
-                    var match=Regex.Match(instruction,@"\b(?:switch|contact) (?:to )?(?<station>.+?)(?: on |$)");
+                    var match=Regex.Match(instruction,@"\b(?:switch|contact) (?:to )?(?<station>.+?)(?: on | report field in sight\b|$)");
                     if (!match.Success) return false;
                     station=match.Groups["station"].Value;
                 }

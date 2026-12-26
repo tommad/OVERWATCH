@@ -22,30 +22,33 @@ namespace Overwatch.Comms {
   sealed class PreparedRadio {internal ulong Epoch;internal uint Id;internal ClipData Audio;internal string Failure;}
   sealed class AudioChunkSend {internal INetworkPlayer Peer;internal uint Id;internal int Offset;}
   static readonly Dictionary<uint,MpScheduledCall> Timeline=new Dictionary<uint,MpScheduledCall>();
-  static readonly Dictionary<uint,GroundSpeechReceipt> OwnTimelineRequests=new Dictionary<uint,GroundSpeechReceipt>();
   static readonly Dictionary<uint,MpScheduledCall> FinishedTimeline=new Dictionary<uint,MpScheduledCall>();
   static readonly HashSet<uint> RetiredTimeline=new HashSet<uint>();static readonly Queue<uint> RetiredOrder=new Queue<uint>();
   static readonly ConcurrentQueue<PreparedRadio> PreparedTimeline=new ConcurrentQueue<PreparedRadio>();
   static readonly Queue<AudioChunkSend> GeneratedAudioSend=new Queue<AudioChunkSend>();
   static readonly SharedRadioClock TimelineClock=new SharedRadioClock();static readonly SharedRadioFloor TimelineFloor=new SharedRadioFloor();
+  internal static bool HasPendingSpeech(System.Predicate<string> matches){
+   foreach(var call in Timeline.Values)
+    if(!call.Ended && (matches(call.Reply?.Text)||matches(call.Receipt?.SharedSpeaker)))return true;
+   return false;
+  }
   static uint _timelineSerial,_timelineRequest;static double _timelinePing;
   internal static double SharedRadioNow=>_host?Time.unscaledTime:TimelineClock.At(Time.unscaledTime);
   static bool TimelineAddressed(RadioRole role,RadioEventType type)=>MpStationReply.Shared(role,type)&&type!=RadioEventType.PlayerAircraftDestroyed&&type!=RadioEventType.TowerNuclearPanic&&type!=RadioEventType.TowerThreatReport&&type!=RadioEventType.TowerImpact;
   internal static bool ScheduleOutbound(RadioRole role,RadioEventType type,string text,float seconds,uint subject,string voice,int priority){
    if(!Active||_replay||(!Public(role,type)&&!MpStationReply.Shared(role,type)))return false;
-   if(!Host&&!MpStationReply.Shared(role,type))return true;
+   if(!Host)return true;
    var receipt=GroundSpeechPlayback.Capture(subject,text);if(!GroundSpeechPlayback.IsValid(receipt))return true;
    if(OwnedByOther(subject)&&(receipt?.RequestOffer==true||type==RadioEventType.GroundSupportHail||type==RadioEventType.GroundSupportLead||type==RadioEventType.SupportCoordination||type==RadioEventType.NavalRequest))return true;
    string station=receipt?.SpeakerStation??(role==RadioRole.Tower?ProductionCast.Current.TowerStation??RadioNetPanel.TowerStation:"Overwatch");
    if(receipt?.SpeakerStation==null&&voice!=null&&voice.StartsWith(VoicePoolPolicy.Prefix,StringComparison.Ordinal))station=RecordedRadioLibrary.Current.StationFor(voice.Substring(VoicePoolPolicy.Prefix.Length),text)??station;
    var reply=new MpStationReply{Origin=LocalId,Sequence=++_timelineRequest,Role=role,Type=type,Text=text,Voice=voice,Seconds=seconds,Priority=priority,Station=station,Components=CasComponentLibrary.Current.ExportPlan(text)};
    byte flags=(byte)((receipt?.FinishOnCancel==true?1:0)|(receipt?.SilentOnDestroyed==true?2:0)|(receipt?.RequestOffer==true?4:0));
-   if(Host)HostOffer(reply,subject,flags,receipt);
-   else {if(OwnTimelineRequests.Count>=64)return true;OwnTimelineRequests[reply.Sequence]=receipt;SendHost(MpKind.TimelineRequest,w=>{WriteFramedReply(w,reply,false);w.Write(subject);w.Write(flags);});}
+   HostOffer(reply,subject,flags,receipt);
    return true;
   }
   static void HostOffer(MpStationReply reply,uint subject,byte flags,GroundSpeechReceipt original){
-   if(reply==null||Timeline.Count>=64||string.IsNullOrWhiteSpace(reply.Voice)||flags>7)return;
+   if(!Host||reply==null||reply.Origin!=LocalId||Timeline.Count>=64||string.IsNullOrWhiteSpace(reply.Voice)||flags>7)return;
    MpBroadcastGate.Entry gate=null;
    if(!TimelineAddressed(reply.Role,reply.Type)){
     string key=MpBroadcastGate.Key(reply.Role,reply.Type,subject,reply.Text);
@@ -78,14 +81,8 @@ namespace Overwatch.Comms {
    uint subject=r.ReadUInt32();byte flags=r.ReadByte();bool addressed=r.ReadBoolean(),fallback=r.ReadBoolean();
    if(reply==null||id==0||flags>7||r.BaseStream.Position!=r.BaseStream.Length||RetiredTimeline.Contains(id)||Timeline.ContainsKey(id)||Timeline.Count>=64)return;
    if(!CasComponentLibrary.Current.ImportPlan(reply.Text,reply.Components))return;
-   GroundSpeechReceipt original=null;if(reply.Origin==LocalId){OwnTimelineRequests.TryGetValue(reply.Sequence,out original);OwnTimelineRequests.Remove(reply.Sequence);}
+   GroundSpeechReceipt original=null;
    var call=new MpScheduledCall{Id=id,Reply=reply,Subject=subject,Flags=flags,Addressed=addressed,Fallback=fallback,Original=original,Offered=SharedRadioNow};AttachReceipt(call);Timeline.Add(id,call);
-  }
-  static void TimelineRequest(INetworkPlayer peer,uint owner,BinaryReader r){
-   int bytes=r.ReadUInt16();if(bytes<1||bytes>MpPacket.MaxBytes-32||bytes>r.BaseStream.Length-r.BaseStream.Position)return;
-   MpStationReply reply;using(var reader=new BinaryReader(new MemoryStream(r.ReadBytes(bytes))))reply=MpStationReply.Read(reader,false);
-   uint subject=r.ReadUInt32();byte flags=r.ReadByte();if(reply==null||flags>7||r.BaseStream.Position!=r.BaseStream.Length||!StationReplyAdmission.Admit(owner,reply.Sequence,Time.unscaledTime))return;
-   reply.Origin=owner;HostOffer(reply,subject,flags,null);
   }
   static void WriteFramedReply(BinaryWriter w,MpStationReply reply,bool owner){byte[] bytes=MpPacket.Data(inner=>reply.Write(inner,owner));w.Write((ushort)bytes.Length);w.Write(bytes);}
   internal static void TickRadioTimeline(){
@@ -180,6 +177,6 @@ namespace Overwatch.Comms {
   }
   static void ReadTimelineStart(BinaryReader r){uint id=r.ReadUInt32();double start=r.ReadDouble(),end=r.ReadDouble();if(r.BaseStream.Position!=r.BaseStream.Length||double.IsNaN(start)||double.IsInfinity(start)||double.IsNaN(end)||double.IsInfinity(end)||start<0||end<=start||end-start>90)return;if(Timeline.TryGetValue(id,out var call)&&call.Start==0){call.Start=start;call.End=end;}}
   static void ReadTimelineEnd(BinaryReader r){uint id=r.ReadUInt32();byte reason=r.ReadByte();if(reason>2||r.BaseStream.Position!=r.BaseStream.Length)return;if(Timeline.TryGetValue(id,out var call)){call.Destroyed=reason==1;if(reason==2&&call.Played&&call.CompleteReception&&TimelineAudible(call))TimelineHeardLocal(call);_output.EndSharedAudio(id,reason==1,reason==2);RetireTimeline(call);}}
-  static void ResetRadioTimeline(){foreach(var call in Timeline.Values){call.Ended=true;_output?.EndSharedAudio(call.Id,false,false);}Timeline.Clear();FinishedTimeline.Clear();OwnTimelineRequests.Clear();RetiredTimeline.Clear();RetiredOrder.Clear();GeneratedAudioSend.Clear();while(PreparedTimeline.TryDequeue(out var _)){}TimelineClock.Reset();TimelineFloor.Reset();_timelineSerial=_timelineRequest=0;_timelinePing=0;}
+  static void ResetRadioTimeline(){foreach(var call in Timeline.Values){call.Ended=true;_output?.EndSharedAudio(call.Id,false,false);}Timeline.Clear();FinishedTimeline.Clear();RetiredTimeline.Clear();RetiredOrder.Clear();GeneratedAudioSend.Clear();while(PreparedTimeline.TryDequeue(out var _)){}TimelineClock.Reset();TimelineFloor.Reset();_timelineSerial=_timelineRequest=0;_timelinePing=0;}
  }
 }

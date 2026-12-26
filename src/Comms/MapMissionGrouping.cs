@@ -18,9 +18,9 @@ namespace Overwatch.Comms {
    candidates.Sort((a,b)=>a.TargetId.CompareTo(b.TargetId));
    foreach(var row in candidates){
     if(!used.Add(row.TargetId))continue;var seed=Unit(s,row.TargetId);var ids=new List<uint>{row.TargetId};
-    if(seed.IsGroundVehicle)foreach(var other in candidates){
+    if(row.Role!=FlightMissionRole.Sead&&seed.IsGroundVehicle)foreach(var other in candidates){
      if(ids.Count>=12)break;
-     if(used.Contains(other.TargetId)||!Together(seed,Unit(s,other.TargetId)))continue;
+     if(other.Role==FlightMissionRole.Sead||used.Contains(other.TargetId)||!Together(seed,Unit(s,other.TargetId)))continue;
      used.Add(other.TargetId);ids.Add(other.TargetId);
     }
     row.TargetIds=ids.ToArray();

@@ -254,10 +254,10 @@ namespace Overwatch.Comms
                 if ((!context.Grounded && Has(n, @"\binbound to land\b") && !Has(n, @"\b(?:clear(?:ed|ance)?|request(?:ing)?|permission)\b") ||
                     Has(n, @"\b(inbound|coming in from|request(?:ing)? (?:an? )?(?:approach|arrival)|talk me in|bring me in(?:to)?|request instructions for arrival|set me up for an approach|can i get another approach)\b|\bi d like an approach\b") && !Has(n, @"\b(landing|land|full stop|final|recovery|recover)\b"))
                     && !Has(n, @"\b(?:he|she|they|traffic|the other guy|other aircraft) (?:is |are )?inbound\b"))
-                    return Run("tower_approach_request", "request approach " + Regex.Replace(n, @"\binbound to land\b", "inbound"));
+                    return Run("tower_approach_request", "request approach " + Regex.Replace(TowerRadioNames.DestinationWords(n), @"\binbound to land\b", "inbound"));
                 if ((Has(n, @"\b(land|landing|full stop|recovery|recover|put it down)\b") && Has(n, Request)) ||
                     Has(n, @"\b(?:inbound|downwind|on final|turning final) for (?:a )?(?:landing|full stop)\b|\b(coming in to land|can you clear me for landing|need to get on the ground)\b"))
-                    return Run("tower_landing_request", "request landing " + n);
+                    return Run("tower_landing_request", "request landing " + TowerRadioNames.DestinationWords(n));
                 return towerAddress || identified ? Clarify : Unavailable;
             }
 

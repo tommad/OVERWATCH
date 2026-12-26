@@ -34,7 +34,7 @@ Follow the actual runway/hold instructions. When ready:
 
 Tower may hold you, give your traffic order, ask you to line up, or clear takeoff when its traffic checks permit it. **Line up and wait is not takeoff clearance.** “Number two” is a sequence position, not permission to enter the runway.
 
-If Tower asks for a departure mode, wait for the recording to finish and say “vertical takeoff” or “conventional.” For vertical departure, move to the departure pad and wait for clearance. For conventional departure, follow Tower’s runway instructions. The question applies to supported dual-mode aircraft at fields with both surfaces.
+If Tower asks for a takeoff type, wait for the question to finish. Stay on **Tower** and tap **F10**. Select **Vertical takeoff** or **Conventional takeoff** with the arrows and confirm with **Enter**. You can also say *vertical* or *conventional*. Follow the pad or runway instructions and wait for clearance. This question only applies to supported dual-mode aircraft at fields with both surfaces.
 
 Read back what you were actually told, for example:
 

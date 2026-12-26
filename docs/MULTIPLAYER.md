@@ -2,9 +2,15 @@
 
 [Manual](README.md) / Multiplayer · [Troubleshooting](TROUBLESHOOTING.md)
 
+## Shared calls and tasking
+
+Install the 1.12 Full ZIP on every machine, including the host. Each pilot can enable personal splash calls. The local kill display supplies credit and clients use the host's hostile track roster. A pilot's kill confirmations stay local, even when the pilot is hosting.
+
+Shared tower strike broadcasts originate on the host. A client can listen to its own controller replies but cannot relay their text or audio as a shared controller message. A radar warning alone cannot generate a shared SEAD task. The host checks the current team tracks when a pilot requests a mission and again when the pilot accepts it. Live co-op tests are still needed.
+
 ## Before joining
 
-Use the [OVERWATCH 1.11 full package](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.1.1) and matching recordings on every PC. Choose your own microphone and PTT bindings. One player can use CPU recognition and another can use the optional NVIDIA model.
+Use the [OVERWATCH 1.12 full package](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.12.0) and matching recordings on every PC. Choose your own microphone and PTT bindings. One player can use CPU recognition and another can use the optional NVIDIA model.
 
 The host relays voice over Nuclear Option's multiplayer connection. Both factions can talk to their own teammates on the same channel at the same time.
 

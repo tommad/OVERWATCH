@@ -279,10 +279,10 @@ private bool RoutineAmbientAllowed() => CombatAmbientAllowed() && _queue.Count =
             UpdateRadioCongestion(snapshot);
 
             _sharedSnapshot=snapshot;
-            if(PlayerRadioIdentity.Waiting){_queue.Clear();return;}
+            if(PlayerRadioIdentity.Waiting){_splashTracks.Clear();_queue.Clear();return;}
             ObserveCommandBases(snapshot);
 
-            if(MultiplayerRadio.Host&&(!snapshot.Player.Valid||snapshot.Player.Destroyed||snapshot.Player.Ejected)){TickSharedHostWithoutAircraft(snapshot);return;}
+            if(MultiplayerRadio.Host&&(!snapshot.Player.Valid||snapshot.Player.Destroyed||snapshot.Player.Ejected)){_splashTracks.Clear();TickSharedHostWithoutAircraft(snapshot);return;}
             if (!snapshot.Player.Valid)
             {
                 ObserveUncrewedGroundEvents(snapshot);
@@ -309,7 +309,7 @@ private bool RoutineAmbientAllowed() => CombatAmbientAllowed() && _queue.Count =
 
             FriendlyTacticalRegistry.Current.RolePools=_config.CallsignRolePools.Value;
             FriendlyTacticalRegistry.Current.TypeOverrides=_config.CallsignTypeOverrides.Value;
-            FriendlyTacticalRegistry.Current.Update(snapshot, _config.EffectivePlayerCallsign);
+            FriendlyTacticalRegistry.Current.Update(snapshot, _config.EffectivePlayerCallsign, _groundSupport.HoldsGroundName);
             UpdateEasterEggs(snapshot);
             Overwatch.Audio.ProductionCast.Current.Observe(snapshot);
             if (_aircraftInstanceId != snapshot.Player.AircraftInstanceId)
@@ -339,7 +339,14 @@ private bool RoutineAmbientAllowed() => CombatAmbientAllowed() && _queue.Count =
             if(_naval!=null)foreach(var ship in _naval.Ships)if(recognitionTargets.Count<24&&!ship.Closed&&!ship.Resolved&&(ship.Pending||ship.Accepted)&&!recognitionTargets.Contains(ship.Callsign))recognitionTargets.Add(ship.Callsign);
             RadioSpeechContext.Set(snapshot,recognitionTargets);
             UpdateTowerIncident(snapshot);
+            bool dropTask=_missionTask.Active&&!_missionTask.TracksCurrent(snapshot);
             string taskUpdate = _missionTask.Update(snapshot);
+            if(dropTask&&!_missionTask.Active){
+                ClearMissionCas();
+                TacticalTaskVisual.Clear();
+                if(_flightMissionRole==FlightMissionRole.Sead)
+                    ResetMissionRoleToGeneral("Datalink track ended",snapshot.Time,true);
+            }
             UpdateMissionCas(snapshot);
             if (taskUpdate != null&&!(_config.CasBriefings.Value&&_missionCas.HasSession&&_missionCas.AllDestroyed)) QueueText(RadioRole.Awacs, RadioEventType.VoiceCommandResponse,
                 _config.EffectivePlayerCallsign + ", " + _config.AwacsCallsign.Value + ". " + taskUpdate, snapshot.Time, VoiceResponsePriority, 7f, 0f, false);
@@ -405,6 +412,7 @@ private bool RoutineAmbientAllowed() => CombatAmbientAllowed() && _queue.Count =
 
         private void SuspendForMissingPlayer()
         {
+            _splashTracks.Clear();
             FriendlyTacticalRegistry.Current.Active = false; TacticalTaskVisual.Clear();
             bool stopOutput = _sessionActive;
             _sessionActive = false;
@@ -422,6 +430,7 @@ private bool RoutineAmbientAllowed() => CombatAmbientAllowed() && _queue.Count =
 
         private void DrainPatchedEvents(Snapshot snapshot)
         {
+            UpdateSplashCalls(snapshot);
             _patchedEvents.Clear();_playerWeaponCallsSeenThisTick.Clear();
             RadioEventBus.Drain(_patchedEvents);
             ReleaseStalePlayerWeaponCalls(snapshot.Time);
@@ -603,12 +612,13 @@ private bool RoutineAmbientAllowed() => CombatAmbientAllowed() && _queue.Count =
                 return;
 
             _destroyedAudioStopped = true;
+            _splashTracks.Clear();
             _queue.Clear();
             // Losing the controlled-aircraft reference (menu/seat change) is not
             // evidence of a death, and a destroyed aircraft does not prove no chute.
             if(snapshot==null||!snapshot.Player.Destroyed&&!snapshot.Player.Ejected){_output.StopAll();return;}
             string key=snapshot.Player.Ejected?"player_aircraft_destroyed_ejection":"player_aircraft_destroyed_unknown";
-            if(!RecordedRadioLibrary.Current.TryPick("overlord",key,null,out var line)){_output.StopAll();return;}
+            if(!RecordedRadioLibrary.Current.TryPick("control01",key,null,out var line)){_output.StopAll();return;}
             string text=line.Text;
             _output.TransmitImmediate(RadioRole.Awacs, RadioEventType.PlayerAircraftDestroyed, text, 4f);
             _log.LogInfo($"[Awacs] {text}");
@@ -956,17 +966,13 @@ private void DropUnrequestedContactTraffic()
             if (role != FlightMissionRole.None)
             {
                 TacticalTaskVisual.Set(true, _missionTask.Position, _missionTask.Label, 1000);
-                if(!BeginMissionCas(snapshot))QueueText(RadioRole.Awacs, RadioEventType.VoiceCommandResponse, taskReply, now, VoiceResponsePriority, 8f, 0f, false,duplicateWindowSeconds:0,bypassStartupHold:true);
+                if(!BeginMissionCas(snapshot))QueueMissionVector(snapshot,taskReply,8f,true);
             }
             else
             {
                 _missionTask.Clear();
                 TacticalTaskVisual.Clear();
-                if(role==FlightMissionRole.None)QueueVoiceResponse(RadioRole.Awacs,RadioEventType.VoiceCommandResponse,"awacs_mission_general",CheckInSlots(snapshot,callsign),now);
-                else {
-                    QueueVoiceResponse(RadioRole.Awacs,RadioEventType.VoiceCommandResponse,role==FlightMissionRole.Sead?"awacs_mission_sead_clean":"awacs_no_target",VoiceSlots(callsign),now);
-                    _output.ShowSubtitle(RadioRole.Awacs,_missionTask.FailureReason,8f);
-                }
+                QueueVoiceResponse(RadioRole.Awacs,RadioEventType.VoiceCommandResponse,"awacs_mission_general",CheckInSlots(snapshot,callsign),now);
             }
 
             _log.LogInfo($"Flight mission role set to {role}; ground hails suppressed={SuppressGroundSupportHails()}, new-contact calls suppressed={SuppressAutomaticAirContacts()}.");
@@ -1002,24 +1008,6 @@ private void ClearCombatTaskSelection() { ClearMissionCas(); _missionTask.Clear(
         [FlightMissionRole.MaritimeStrike] = "maritime strike, anti-surface warfare"
     };
     return names.TryGetValue(role, out string words) ? words : "general mission";
-}
-
-        private static bool TryNearestRadarEmitter(Snapshot snapshot, out RadarEmitterInfo nearest)
-{
-    int selected = -1;
-    double best = double.PositiveInfinity;
-    var origin = snapshot.Player.Position;
-    for (int i = snapshot.RadarEmitters.Count; i > 0;)
-    {
-        var target = snapshot.RadarEmitters[--i].Position;
-        double x = (double)target.x - origin.x, z = (double)target.z - origin.z;
-        double squared = x * x + z * z;
-        // Reverse traversal plus equality preserves the earliest equally near emitter.
-        if (double.IsNaN(squared) || double.IsInfinity(squared) || squared > best) continue;
-        best = squared; selected = i;
-    }
-    nearest = selected < 0 ? default(RadarEmitterInfo) : snapshot.RadarEmitters[selected];
-    return selected >= 0;
 }
 
         private void SetAwacsTrafficMode(AwacsTrafficMode mode, float now, string callsign)
@@ -1178,7 +1166,7 @@ private void ClearCombatTaskSelection() { ClearMissionCas(); _missionTask.Clear(
             if(_missionTask.Active)
             {
                 if(_config.CasBriefings.Value){if(_missionCas.HasSession)QueueMissionCas(snapshot,true);else BeginMissionCas(snapshot);}
-                else QueueText(RadioRole.Awacs,RadioEventType.VoiceCommandResponse,_missionTask.Vector(snapshot,callsign,_config.AwacsCallsign.Value),now,VoiceResponsePriority,7,0,false);
+                else QueueMissionVector(snapshot,_missionTask.Vector(snapshot,callsign,_config.AwacsCallsign.Value),7f,false);
                 return;
             }
             ContactInfo target=snapshot.SelectedTarget;
@@ -1251,11 +1239,23 @@ private void ClearCombatTaskSelection() { ClearMissionCas(); _missionTask.Clear(
         private bool QueueRecordedController(string key,string fallback,float now)
         {
             var slots=VoiceSlots(_config.EffectivePlayerCallsign);slots["recorded_delivery"]="composed";
-            if(RecordedRadioLibrary.Current.TryPick("overlord",key,slots,out RecordedRadioLine line)||
-                RecordedRadioLibrary.Current.TryPick("overlord",fallback,slots,out line))
+            if(RecordedRadioLibrary.Current.TryPick("control01",key,slots,out RecordedRadioLine line)||
+                RecordedRadioLibrary.Current.TryPick("control01",fallback,slots,out line))
                 return QueueText(RadioRole.Awacs,RadioEventType.VoiceCommandResponse,line.Text,now,VoiceResponsePriority,5f,0f,false,
                     bypassStartupHold:true,recordedVoice:Overwatch.Audio.VoicePoolPolicy.Prefix+RecordedRadioLibrary.Current.BindSelected(line));
             return QueueVoiceResponse(RadioRole.Awacs,RadioEventType.VoiceCommandResponse,"say_again_awacs",slots,now);
+        }
+
+        private void QueueMissionVector(Snapshot snapshot,string text,float duration,bool initial)
+        {
+            if(!_missionTask.Active || !_missionTask.TracksCurrent(snapshot))return;
+            uint target=_missionTask.TargetId;
+            GroundSpeechPlayback.Plan(target,text,new GroundSpeechReceipt{
+                SilentOnDestroyed=true,
+                Valid=()=>_missionTask.Active&&_missionTask.TargetId==target&&_missionTask.TracksCurrent(_incidentSnapshot)
+            });
+            QueueText(RadioRole.Awacs,RadioEventType.VoiceCommandResponse,text,snapshot.Time,VoiceResponsePriority,duration,0,false,
+                duplicateWindowSeconds:initial?0:DuplicateWindowSeconds,subjectId:target,bypassStartupHold:initial);
         }
 
         private void QueueContact(Snapshot snapshot,ContactInfo contact,RadioEventType type,string phraseKey,int priority,float duration,float cooldown,bool force=false,string callsignOverride=null)
@@ -1467,7 +1467,8 @@ private bool DiscardAtDispatch(PendingTransmission item, float now)
         return true;
     }
     if (item.Role == RadioRole.Tower && !TowerIncidentPlayback.IsIncident(item.Type) && LocalTowerOffline()) return true;
-    if (IsContactInfoCall(item.Type) && IsKnownDestroyed(item.SubjectId)) return true;
+    if (IsContactInfoCall(item.Type) && (IsKnownDestroyed(item.SubjectId) ||
+        item.SubjectId!=0 && (_incidentSnapshot==null || !_incidentSnapshot.TryCurrentContact(item.SubjectId,out _)))) return true;
     return _config.ReducedRadioCongestion.Value && item.ReducedRoutine && now > item.CreatedAt + 10;
 }
 private void PublishTransmission(PendingTransmission item)
@@ -1569,6 +1570,7 @@ private void PublishTransmission(PendingTransmission item)
 
         private void ResetForAircraft(int aircraftInstanceId)
 {
+    _splashTracks.Clear();
     _aircraftInstanceId = aircraftInstanceId;
     ClearCombatTaskSelection(); _operations.ClearTask();
     if (aircraftInstanceId == 0)
@@ -1628,7 +1630,7 @@ private void CompleteControllerCheckIn()
                 return;
 
             _nextSnapshotLogTime = snapshot.Time + 5f;
-            _log.LogDebug($"Snapshot: player={snapshot.Player.AircraftName} pos=({snapshot.Player.Position.x:0},{snapshot.Player.Position.y:0},{snapshot.Player.Position.z:0}) hdg={snapshot.Player.HeadingDeg:0} speed={snapshot.Player.SpeedMs:0} contacts={snapshot.Contacts.Count} emitters={snapshot.RadarEmitters.Count} missiles={snapshot.MissileThreats.Count} bases={snapshot.FriendlyAirbases.Count}");
+            _log.LogDebug($"Snapshot: player={snapshot.Player.AircraftName} pos=({snapshot.Player.Position.x:0},{snapshot.Player.Position.y:0},{snapshot.Player.Position.z:0}) hdg={snapshot.Player.HeadingDeg:0} speed={snapshot.Player.SpeedMs:0} contacts={snapshot.Contacts.Count} missiles={snapshot.MissileThreats.Count} bases={snapshot.FriendlyAirbases.Count}");
         }
 
         private static float CalculateDisplaySeconds(string text,float requestedSeconds) => System.Math.Max(requestedSeconds,System.Math.Min(MaxDisplaySeconds,System.Math.Max(MinDisplaySeconds,ReadBaseSeconds+ReadSecondsPerWord*RadioText.CountWords(text))));

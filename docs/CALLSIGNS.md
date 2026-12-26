@@ -117,3 +117,7 @@ TypeOverrides = A-10E=Hawg;Custom Patrol Boat=Puffer
 Those are examples: use the actual identifier supplied by the vehicle mod. Separate rules with semicolons; a slash such as `Hawg/Viper` defines a name pool. Existing exact overrides take priority over the role pool. `RolePools` in the same section changes role-wide defaults.
 
 Changing a name pool does not record that name, create a new actor or change the aircraft's AI behavior. Prefer an existing voiced family when you want complete radio coverage, and keep host/client configurations consistent when testing a custom vehicle.
+
+## Ground number reuse
+
+The host (or the solo game) reuses the lowest available number in a callsign pool. A number stays reserved for at least 30 seconds after its unit or formation disappears. Support requests and pending radio traffic can extend that wait. If all 50 recorded numbers in a family are busy, the next crew keeps a distinct higher number. A call without a recording stays silent.
