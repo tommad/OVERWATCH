@@ -17,3 +17,9 @@ Before release, run the full suite with `-GameDir` and check a live two-player s
 The official Full ZIP already points at the hosted relay. To host a separate Discord forwarding service, follow [the maintainer setup](../tools/discord-reports/README.md). Run `node tests/Test-DiscordRelay.mjs` with Node 22 or later for its separate offline tests. The player needs neither Node nor Cloudflare credentials. Ship only the public endpoint file next to the plugin DLL. Keep the release version in `Plugin.Version` synchronized with the published tag, such as `overwatch-v1.12.1`.
 
 Before release, open the native settings on a game-equipped PC and check the Support tab, the eight Advanced sections and the F1 warning. Test report submission with a dedicated test channel and a synthetic log. Verify that the update banner appears at the main menu when a newer stable release exists and stays out of missions.
+
+## NOMM packaging
+
+Attach the verified Full ZIP before publishing a stable GitHub release. Use the tag `overwatch-vX.Y.Z` and the filename `OVERWATCH-X.Y.Z-NO-<game version>-Full.zip`. The **Package OVERWATCH for NOMM** workflow verifies GitHub's digest, the version in the build record, the plugin and bank manifest hashes, and every output file. It attaches `OVERWATCH-NOMM.zip` to the same release. NOMM creates the plugin directory, so the DLL goes at the root of this archive.
+
+If you publish through another workflow with its default GitHub token, GitHub can suppress the release event. To run packaging manually, open **Actions → Package OVERWATCH for NOMM → Run workflow**, choose **main** and enter the published tag. An existing uploaded NOMM ZIP is preserved. Publish a new version for changes to shipped content so the catalog hash stays valid.

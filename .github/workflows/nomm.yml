@@ -1,0 +1,76 @@
+name: Package OVERWATCH for NOMM
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published stable tag (overwatch-vX.Y.Z)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nomm-${{ inputs.tag || github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: >-
+      github.repository == 'tommad/OVERWATCH' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'release' && !github.event.release.prerelease &&
+        startsWith(github.event.release.tag_name, 'overwatch-v')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      GH_REPO: tommad/OVERWATCH
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check release and download the Full ZIP
+        id: full
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^overwatch-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh api "repos/$GH_REPO/releases/tags/$TAG" > release.json
+          jq -e --arg tag "$TAG" '.tag_name == $tag and (.draft == false) and (.prerelease == false)' release.json >/dev/null
+          if jq -e 'any(.assets[]; .name == "OVERWATCH-NOMM.zip" and .state == "uploaded")' release.json >/dev/null; then
+            echo "The NOMM archive already exists. Leaving it unchanged."
+            exit 0
+          fi
+          asset=$(jq -ce --arg prefix "OVERWATCH-${TAG#overwatch-v}-NO-" '
+            [.assets[] | select(.state == "uploaded" and (.name | startswith($prefix) and endswith("-Full.zip")))]
+            | if length == 1 then .[0] else error("Expected one version-matched Full ZIP") end' release.json)
+          digest=$(jq -er '.digest' <<<"$asset")
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          gh api -H 'Accept: application/octet-stream' "repos/$GH_REPO/releases/assets/$(jq -r '.id' <<<"$asset")" > full.zip
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: Package and verify plugin files
+        if: steps.full.outputs.digest != ''
+        env:
+          FULL_DIGEST: ${{ steps.full.outputs.digest }}
+        run: python3 tools/package_nomm.py full.zip "$TAG" "$FULL_DIGEST"
+      - name: Attach and verify the NOMM asset
+        if: steps.full.outputs.digest != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/releases/tags/$TAG" > current.json
+          jq -e --slurpfile old release.json '
+            .id == $old[0].id and (.draft == false) and (.prerelease == false)
+            and ([.assets[] | {id, name, digest}] == [$old[0].assets[] | {id, name, digest}])' current.json >/dev/null
+          gh release upload "$TAG" OVERWATCH-NOMM.zip
+          sha=$(sha256sum OVERWATCH-NOMM.zip | cut -d' ' -f1)
+          gh api "repos/$GH_REPO/releases/tags/$TAG" | jq -e --arg digest "sha256:$sha" '
+            any(.assets[]; .name == "OVERWATCH-NOMM.zip" and .state == "uploaded" and .digest == $digest)'
