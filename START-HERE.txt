@@ -1,4 +1,4 @@
-OVERWATCH 1.12.1 RC 1 | Nuclear Option 0.35 | Windows x64
+OVERWATCH 1.12.1 RC 2 | Nuclear Option 0.35 | Windows x64
 Full installation with recordings and offline CPU speech recognition
 
 1. Close Nuclear Option. In Steam, select Manage > Browse local files.
@@ -11,6 +11,12 @@ Full installation with recordings and offline CPU speech recognition
 5. Launch the game. Open Settings > OVERWATCH to set your mic and bindings.
    Use this same version on every PC in a multiplayer session.
 
+To bind a throttle button, go to Settings > OVERWATCH > Voice & controls.
+Select Any device, click a radio binding and choose Game. Hold a spare
+button and click its HELD row with the mouse. Select Apply. If needed,
+try again in a solo flight. Repeat delay defaults to 200 ms per command
+and never delays push-to-talk. A value of 0 turns off the filter.
+
 To uninstall, close the game and move OverwatchRadio outside BepInEx.
 To roll back, restore the previous folder and matching configuration.
 
@@ -21,4 +27,4 @@ Support lets you type a bug description, optionally share a Discord
 username and review the filtered log before sending. Anyone with access
 to the support channel can read the attachment. Update checks contact
 GitHub from the main menu. You can turn them off in Support.
-https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.12.1-rc.1
+https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.12.1-rc.2

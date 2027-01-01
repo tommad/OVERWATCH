@@ -257,11 +257,11 @@ namespace Overwatch.Audio
             if (_config == null || !_config.SubtitlesEnabled.Value)
                 return;
 
-            if(!_config.VoiceCommandsEnabled.Value&&_config.QuickRadioEnabled.Value)_subtitles.ShowRadioInstruction("Tune Command. "+_config.QuickRadioOpen.Value+" radio menu > Check in.",_clock);
+            if(!_config.VoiceCommandsEnabled.Value&&_config.QuickRadioEnabled.Value)_subtitles.ShowRadioInstruction("Tune Command. "+_config.Extended.Text(_config.QuickRadioOpen)+" radio menu > Check in.",_clock);
             else _subtitles.ShowAwacsCheckInPrompt(awacsCallsign, playerCallsign, _clock);
         }
 
-        public void ShowClearancePrompt(string station,bool grounded){if(_config!=null&&_config.SubtitlesEnabled.Value)_subtitles.ShowRadioInstruction(!_config.VoiceCommandsEnabled.Value&&_config.QuickRadioEnabled.Value?"Tune Tower. "+_config.QuickRadioOpen.Value+" radio menu > Tower requests > Request callsign.":PlayerClearanceRequest.Prompt(station,grounded),_clock);}
+        public void ShowClearancePrompt(string station,bool grounded){if(_config!=null&&_config.SubtitlesEnabled.Value)_subtitles.ShowRadioInstruction(!_config.VoiceCommandsEnabled.Value&&_config.QuickRadioEnabled.Value?"Tune Tower. "+_config.Extended.Text(_config.QuickRadioOpen)+" radio menu > Tower requests > Request callsign.":PlayerClearanceRequest.Prompt(station,grounded),_clock);}
         public void ClearAwacsCheckInPrompt()
         {
             _subtitles.ClearAwacsCheckInPrompt();

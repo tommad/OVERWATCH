@@ -36,9 +36,9 @@ namespace Overwatch.Game{
    // A burst keeps its TX channel until release. Explicit station addressing may override it.
    if(ptt&&!Transmitting)LastTransmit=Selected;Transmitting=ptt;
    if(!RadioSettingsMenu.IsOpen&&!QuickRadioMenu.IsOpen){
-    if(!ptt){if(RadioShortcut.Down(cfg.RadioChannelNext.Value))Cycle(1);else if(RadioShortcut.Down(cfg.RadioChannelPrevious.Value))Cycle(-1);}
-    if(RadioShortcut.Down(cfg.RadioMonitorCommandToggle.Value))SetPriorityMonitor(cfg,!MonitorCommand);
-    if(RadioShortcut.Down(cfg.RadioMonitorSelectedToggle.Value))ToggleSelectedMonitor(cfg);
+    if(!ptt){if(DirectRadio.Down(cfg,cfg.RadioChannelNext))Cycle(1);else if(DirectRadio.Down(cfg,cfg.RadioChannelPrevious))Cycle(-1);}
+    if(DirectRadio.Down(cfg,cfg.RadioMonitorCommandToggle))SetPriorityMonitor(cfg,!MonitorCommand);
+    if(DirectRadio.Down(cfg,cfg.RadioMonitorSelectedToggle))ToggleSelectedMonitor(cfg);
    }
    // Nearest friendly base is a station hint, not a claim of a working RF link.
    if(TowerControlWorld.Available){
@@ -160,7 +160,7 @@ namespace Overwatch.Game{
     Monitor(cfg,RadioNet.Tower,"TWR",MonitorTower,new Rect(212,71,62,18),false);
     Monitor(cfg,RadioNet.Auto,"PRI",MonitorCommand,new Rect(278,71,65,18),false);
     var focused=Activity.Find(_focusedToken);if(focused==null||focused.Until<=Time.time){focused=Activity.ForNet(Selected,Time.time);if(focused==null)foreach(RadioNet net in new[]{RadioNet.Command,RadioNet.Tactical,RadioNet.Air,RadioNet.Tower}){focused=Activity.ForNet(net,Time.time);if(focused!=null)break;}}
-    string activity=Transmitting?"TX / "+RadioNetPolicy.Name(LastTransmit):rx?ShortNet(focused==null?ReceiveNet:focused.Net)+" / "+Safe(focused==null?ReceiveSpeaker:focused.Speaker)+(receivers>1?"  +"+(receivers-1)+" nets":""):"READY / "+cfg.RadioChannelPrevious.Value+"  |  "+cfg.RadioChannelNext.Value;
+    string activity=Transmitting?"TX / "+RadioNetPolicy.Name(LastTransmit):rx?ShortNet(focused==null?ReceiveNet:focused.Net)+" / "+Safe(focused==null?ReceiveSpeaker:focused.Speaker)+(receivers>1?"  +"+(receivers-1)+" nets":""):"READY / "+cfg.Extended.Text(cfg.RadioChannelPrevious)+"  |  "+cfg.Extended.Text(cfg.RadioChannelNext);
     Text(new Rect(14,94,328,17),activity,_small,Transmitting?amber:rx?green:dim);
     if(cfg.RadioPanelExpanded.Value){int row=0;foreach(RadioNet net in new[]{RadioNet.Command,RadioNet.Tactical,RadioNet.Air,RadioNet.Tower}){var entry=Activity.ForNet(net,Time.time);if(entry==null)continue;float top=113+row++*14;Text(new Rect(14,top,37,14),ShortNet(net),_small,dim);Text(new Rect(53,top,232,14),Safe(entry.Speaker),_small,entry.Level<.99f?dim:pale);Text(new Rect(293,top,50,14),Mathf.RoundToInt(entry.Level*100)+"%",_small,entry.Level<.99f?amber:green);}}
 

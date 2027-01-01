@@ -22,16 +22,26 @@ namespace Overwatch.Game {
    string reason=!held?"released":transmitting&&action.StartsWith("channel_")?"blocked_by_ptt":matched?"shortcut_matched":"shortcut_not_matched";
    Write("action="+action+" binding="+key+" held="+held+" shortcut="+matched+" ptt="+transmitting+" channel="+channel+" result="+reason+modifiers);
   }
-  static void Shortcut(string action,KeyboardShortcut shortcut,bool ptt,string channel){Probe(action,shortcut.MainKey,RadioShortcut.Down(shortcut),ptt,channel);}
+  static void Control(Config cfg,string action,ConfigEntryBase entry,bool ptt,string channel){
+   if(cfg.Extended.Get(entry,out var button)){
+    bool value=DirectRadio.Signal(button,false);
+    if(value!=(Held.TryGetValue(action,out bool old)&&old)){
+     Held[action]=value;
+     Write("action="+action+(button.IsGame?" Game ":" DirectInput ")+button.Label+" held="+value+" ptt="+ptt+" channel="+channel);
+    }
+   }else if(entry is ConfigEntry<KeyboardShortcut> shortcut){
+    Probe(action,shortcut.Value.MainKey,RadioShortcut.Down(shortcut.Value),ptt,channel);
+   }else if(entry is ConfigEntry<KeyCode> key)Probe(action,key.Value,Key(key.Value),ptt,channel);
+  }
   internal static void Tick(Config cfg,bool mission,bool ptt,string channel){
    if(cfg==null||!cfg.RadioInputDiagnostics.Value||!mission){Reset();return;}
    bool focused=Application.isFocused;
    if(!_started||focused!=_focused){_started=true;_focused=focused;Held.Clear();Write("game_focus="+focused+" ptt="+ptt+" channel="+channel);}
    if(!focused)return;
-   Shortcut("channel_next",cfg.RadioChannelNext.Value,ptt,channel);Shortcut("channel_previous",cfg.RadioChannelPrevious.Value,ptt,channel);
-   Shortcut("monitor_selected",cfg.RadioMonitorSelectedToggle.Value,ptt,channel);Shortcut("command_priority",cfg.RadioMonitorCommandToggle.Value,ptt,channel);
-   Probe("ptt_selected",cfg.VoicePushToTalkKey.Value,Key(cfg.VoicePushToTalkKey.Value),ptt,channel);
-   Probe("ptt_air",cfg.VoiceAirPushToTalkKey.Value,Key(cfg.VoiceAirPushToTalkKey.Value),ptt,channel);
+   Control(cfg,"channel_next",cfg.RadioChannelNext,ptt,channel);Control(cfg,"channel_previous",cfg.RadioChannelPrevious,ptt,channel);
+   Control(cfg,"monitor_selected",cfg.RadioMonitorSelectedToggle,ptt,channel);Control(cfg,"command_priority",cfg.RadioMonitorCommandToggle,ptt,channel);
+   Control(cfg,"ptt_selected",cfg.VoicePushToTalkKey,ptt,channel);
+   Control(cfg,"ptt_air",cfg.VoiceAirPushToTalkKey,ptt,channel);
   }
  }
 }

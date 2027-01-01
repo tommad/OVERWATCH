@@ -2,7 +2,7 @@
   <img src="docs/assets/overwatch-dynamic-radio-network.svg" alt="Overwatch | Dynamic Radio Network for Nuclear Option. Every callsign has a story." width="100%">
 </p>
 
-**[Download the 1.12.1 RC 1 prerelease](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.12.1-rc.1)** · [Test coverage and known limits](docs/RELEASE-STATUS.md)
+**[Download the 1.12.1 RC 2 prerelease](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.12.1-rc.2)** · [Test coverage and known limits](docs/RELEASE-STATUS.md)
 
 <p align="center"><strong>A battlefield you can hear. Crews you can answer. A reason to stay on the net.</strong></p>
 

@@ -43,7 +43,7 @@ namespace Overwatch.Speech
             var world=RadioRuntime.RecognitionSnapshot;
             bool usable=!disposed&&settings?.Enabled.Value==true&&Application.isFocused&&!RadioSettingsMenu.IsOpen&&(ControllerAvailable(world)||MultiplayerRadio.PlayerVoiceEnabled);
             if(!usable){if(capture!=null)StopCapture(false);IsPushToTalkHeld=lastHeld=false;ptt.Reset();return;}
-            bool pressed=ptt.Update(UnityInput.Current.GetKey(settings.VoicePushToTalkKey.Value),UnityInput.Current.GetKey(settings.VoiceAirPushToTalkKey.Value),RadioNetPanel.Selected);
+            bool pressed=ptt.Update(DirectRadio.Held(settings,settings.VoicePushToTalkKey),DirectRadio.Held(settings,settings.VoiceAirPushToTalkKey),RadioNetPanel.Selected);
             IsPushToTalkHeld=pressed;
             try
             {

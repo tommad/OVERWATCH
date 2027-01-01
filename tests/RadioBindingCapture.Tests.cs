@@ -10,8 +10,8 @@ namespace UnityEngine
     {
         None = 0, Return = 13, Escape = 27, K = 107,
         RightShift = 303, LeftShift, RightControl, LeftControl, RightAlt, LeftAlt,
-        Mouse0 = 323, Mouse3 = 326, JoystickButton0 = 330, JoystickButton3 = 333,
-        JoystickButton19 = 349, Joystick1Button0 = 350, Joystick1Button3 = 353,
+        Mouse0 = 323, Mouse3 = 326, JoystickButton0 = 330, JoystickButton2 = 332, JoystickButton3 = 333,
+        JoystickButton19 = 349, Joystick1Button0 = 350, Joystick1Button2 = 352, Joystick1Button3 = 353,
         Joystick2Button3 = 373, Joystick8Button19 = 509
     }
 }
@@ -20,7 +20,7 @@ namespace Overwatch.Tests
 {
     public sealed class RadioBindingTests
     {
-        const KeyCode Axis = KeyCode.Joystick1Button0, Stick = KeyCode.Joystick2Button3;
+        const KeyCode Noise = KeyCode.Joystick1Button2, Stick = KeyCode.Joystick2Button3;
         const KeyCode Alias = KeyCode.JoystickButton3, Other = KeyCode.Joystick1Button3;
         RadioBindingCapture capture;
         HashSet<KeyCode> held;
@@ -29,7 +29,7 @@ namespace Overwatch.Tests
         void Begin(int slot = 0, params KeyCode[] initial)
         {
             held = new HashSet<KeyCode>(initial);
-            capture = new RadioBindingCapture(slot, 0, held.Contains);
+            capture = new RadioBindingCapture(slot, 0, held.Contains, true);
         }
         void Frame(float time, params KeyCode[] keys)
         {
@@ -48,58 +48,90 @@ namespace Overwatch.Tests
         public static void Run() { new RadioBindingTests().Test(); }
         void Test()
         {
-            Begin(0,Axis,KeyCode.Mouse0);
-            Frame(.1f,Axis);Frame(.4f,Axis);
-            Frame(.5f,Axis,Stick,Alias);Frame(.6f,Axis);
-            Expect(KeyCode.None,"held detent and menu click ignored, single press provisional");
-            Frame(.9f,Axis,Stick,Alias);Frame(1,Axis);
-            Expect(Stick,"slot-specific key wins over all-device alias while throttle held");
-            Begin();Press(.05f,Axis);Press(.4f,Axis);
-            Expect(KeyCode.None,"startup transient does not count");
-            Begin();Frame(.4f,Axis);Frame(.42f);Frame(.8f,Axis);Frame(.82f);
-            Expect(KeyCode.None,"short throttle pulses ignored");
-            Begin();Press(.4f,Axis);Press(.55f,Axis);
-            Expect(KeyCode.None,"switch bounce cannot confirm");
-            Begin();Press(.4f,Axis);Press(.8f,Stick);Press(1.2f,Stick);
-            Expect(Stick,"different real button replaces stray candidate");
-            Begin();Press(.4f,Other,Stick,Alias);Press(.8f,Stick);
-            Expect(KeyCode.None,"two distinct controllers at once are ambiguous");
-            Begin(2);Press(.4f,Other,Alias);Press(.8f,Other,Alias);Press(1.2f,KeyCode.K);
-            Expect(KeyCode.None,"explicit device rejects other slots, generic alias and keyboard");
-            Press(1.6f,Stick,Alias);Press(2,Stick,Alias);
-            Expect(Stick,"explicit device accepts only selected slot");
-            Begin(-1);Press(.4f,Stick);Press(.8f,Stick);Expect(KeyCode.None,"keyboard-only mode filters sticks");
-            Press(1.2f,KeyCode.Mouse3);Expect(KeyCode.Mouse3,"mouse side button");
-            Begin();Press(.5f,Alias);Press(1,Alias);Expect(Alias,"generic-only driver fallback");
-            Begin();Press(.5f,KeyCode.Joystick8Button19,KeyCode.JoystickButton19);
-            Press(.9f,KeyCode.Joystick8Button19,KeyCode.JoystickButton19);
-            Expect(KeyCode.Joystick8Button19,"last Unity joystick slot and button");
-            Begin();Frame(.4f,KeyCode.LeftControl);Frame(.5f,KeyCode.LeftControl,KeyCode.K);
-            Expect(KeyCode.None,"release required");
-            Frame(.6f);Expect(KeyCode.K,"keyboard capture");
+            // From the video, relative to the click at ~16.65 seconds. A
+            // duplicate signal won RC1 capture without intentional confirmation.
+            Begin();
+            Frame(.32f, Noise); Frame(.43f); Frame(.73f, Noise); Frame(.80f);
+            Expect(KeyCode.None,"RC1 video timing cannot select a binding");
+            Check(capture.Choices.Count==1 && capture.Choices[0].Count==2,"two pulses share one row");
+            var unwanted = capture.Choices[0];
+            Frame(.91f,Noise,Other); Frame(.93f,Noise); Frame(.96f);
+            Check(capture.Choices.Count==2,"simultaneous button on same device survives a 20 ms tap");
+            var wanted = capture.Choices[1];
+            for (int i=0; i<150; i++) Press(1+i*.18f,Noise);
+            Check(capture.Result==KeyCode.None && capture.Choices[1]==wanted &&
+                  capture.Choices[0]==unwanted && unwanted.Count==153,"button chatter cannot reorder, select or evict rows");
+            Check(capture.Choose(wanted,29,true),"manual selection can pick a released key");
+            Expect(Other,"chosen key wins over last noisy button");
+            Check(!capture.Choose(unwanted,30,true),"selection cannot be replaced by another event");
+
+            Begin(0,Noise,KeyCode.Mouse0);
+            Frame(.4f, Noise, Stick, Alias); Frame(.8f,Noise,Stick,Alias);
+            Check(capture.Choices.Count==1 && capture.Choices[0].Key==Stick,"held detent, menu click and generic alias ignored");
+            Check(capture.Choices[0].Holding(.8f),"long press identified independently");
+            Frame(.9f,Noise); Check(!capture.Choices[0].Holding(1),"held marker clears on release");
+            Frame(1); Press(1.1f,Noise);
+            Check(capture.Choices.Count==2 && capture.Choose(capture.Choices[1],2,true),"button 2 remains usable when intentional");
+            Expect(Noise,"button 2 never blacklisted globally");
+
+            Begin(); Press(.05f,Noise); Frame(.4f);
+            Check(capture.Choices.Count==0,"startup transient ignored");
+            Begin(); Press(.4f,Other,Stick,Alias); Frame(.65f);
+            Check(capture.Choices.Count==2 && capture.Result==KeyCode.None,"two slots can report same number together");
+            Check(capture.Choose(capture.Choices[1],1,true) && capture.Result==Stick,"select second controller");
+            Begin(2); Press(.4f,Other,Alias); Press(.8f,Noise,KeyCode.K); Frame(1.1f);
+            Check(capture.Choices.Count==0,"explicit device rejects other slots, generic alias and keyboard");
+            Press(1.6f,Stick,Alias); Press(2,Stick,Alias);
+            Check(capture.Choices.Count==1 && capture.Choices[0].Count==2 && capture.Result==KeyCode.None,"specific device still requires player selection");
+
+            Begin(-1); Press(.4f,Stick); Press(.8f,Stick);
+            Expect(KeyCode.None,"keyboard-only mode filters sticks");
+            Press(1.2f,KeyCode.Mouse3); Expect(KeyCode.Mouse3,"mouse side button");
+            Begin(-1); Press(.4f,KeyCode.Mouse0); Expect(KeyCode.Mouse0,"keyboard mode can still bind left mouse");
+            Begin(); Press(.4f,KeyCode.Mouse0); Press(.7f,KeyCode.K);
+            Check(capture.Result==KeyCode.None && capture.Choices.Count==0,"clicking a picker row or typing cannot create a choice");
+            Begin(); Press(.5f,Alias); Frame(.8f);
+            Check(capture.Choices.Count==1 && capture.Choose(capture.Choices[0],1,true) && capture.Result==Alias,"generic-only driver fallback");
+            Begin(); Press(.5f,KeyCode.Joystick8Button19,KeyCode.JoystickButton19); Frame(.8f);
+            Check(capture.Choices.Count==1 && capture.Choices[0].Key==KeyCode.Joystick8Button19 &&
+                  RadioBindingCapture.Number(capture.Choices[0].Key)==19,"last legacy joystick slot and button");
+            Begin(-1); Frame(.4f,KeyCode.LeftControl); Frame(.5f,KeyCode.LeftControl,KeyCode.K);
+            Expect(KeyCode.None,"keyboard release required");
+            Frame(.6f); Expect(KeyCode.K,"keyboard capture");
             Check(capture.Chord.Length==1&&capture.Chord[0]==KeyCode.LeftControl,"modifier retained at press");
-            Begin(2);Press(.4f,Stick);Frame(.8f,KeyCode.Escape);
-            Check(capture.Cancelled&&capture.Result==KeyCode.None,"escape cancels in device mode");
-            Begin();Frame(.4f,Stick);capture.Poll(.5f,false,held.Contains,k=>false);
-            Check(capture.Cancelled&&capture.Result==KeyCode.None,"focus loss cancels");
-            Begin();Frame(21,Stick);Check(capture.Cancelled,"timeout cancels");
-            Begin();Frame(.4f,Axis);Frame(.7f,Axis,Stick);Frame(.8f,Axis);
-            Press(1.2f,Stick);Press(1.6f,Stick);
-            Expect(Stick,"overlapping latched switch does not trap capture");
+            Begin(2); Press(.4f,Stick); Frame(.8f,KeyCode.Escape);
+            Check(capture.Cancelled && !capture.Choose(capture.Choices[0],1,true),"escape cancels pending choice");
+            Begin(2); Press(.4f,Stick);
+            Check(!capture.Choose(capture.Choices[0],.6f,false),"unfocused click cannot bind");
+            capture.Poll(.7f,false,held.Contains,k=>false);
+            Check(capture.Cancelled && !capture.Choose(capture.Choices[0],1,true),"focus loss cancels");
+            Begin(); Press(.5f,Stick);
+            Check(!capture.Choose(capture.Choices[0],91,true),"deadline also checked on click");
+            Frame(91); Check(capture.Cancelled,"picker timeout");
+            Begin(-1); Frame(21); Check(capture.Cancelled,"keyboard timeout");
+            Begin(); Press(.5f,Other);
+            Check(!capture.Choose(wanted,1,true) && !capture.Choose(null,1,true),"reject stale or empty rows");
             Begin(0,KeyCode.LeftControl);
-            Frame(.5f,KeyCode.LeftControl,KeyCode.K);Frame(.6f,KeyCode.LeftControl);
-            Check(capture.Result==KeyCode.K&&capture.Chord.Length==0,"pre-held switch not captured as a modifier");
-            Begin();Press(.5f,Stick,KeyCode.LeftShift);Press(.9f,Stick);
-            Expect(KeyCode.None,"changing joystick chord needs confirmation");
-            Press(1.4f,Stick);Expect(Stick,"matching replacement chord confirmed");
+            Frame(.4f,KeyCode.LeftControl,Stick); Frame(.6f,KeyCode.LeftControl);
+            Check(capture.Choices[0].Modifiers.Length==0,"pre-held modifier ignored");
+            Begin(); Press(.4f,Stick,KeyCode.LeftShift); Press(.9f,Stick);
+            Check(capture.Choices.Count==2 && capture.Choices[1].Modifiers.Length==0,"shortcut and plain button remain separate");
+            Check(capture.Choose(capture.Choices[0],1.2f,true)&&capture.Chord[0]==KeyCode.LeftShift,"selected shortcut keeps original modifier");
+            Begin(); capture = new RadioBindingCapture(0,0,held.Contains,false);
+            Press(.4f,Stick,KeyCode.LeftShift); Press(.9f,Stick);
+            Check(capture.Choices.Count==1 && capture.Choices[0].Modifiers.Length==0,"PTT has no modifiers");
             Check(RadioBindingCapture.SameControl(Alias,Stick)&&RadioBindingCapture.SameControl(Other,Alias),"generic aliases collide with matching slots");
-            Check(!RadioBindingCapture.SameControl(Other,Stick)&&!RadioBindingCapture.SameControl(Axis,Alias),"different slots or numbers independent");
-            Begin();Frame(.4f,Stick);Frame(.42f,Stick,Alias);Frame(.56f);
+            Check(!RadioBindingCapture.SameControl(Other,Stick)&&!RadioBindingCapture.SameControl(Noise,Alias),"different slots or numbers independent");
+            Begin(); Frame(.4f,Stick);Frame(.42f,Stick,Alias);Frame(.56f);
             Frame(.9f,Alias);Frame(.92f,Stick,Alias);Frame(1.05f);
-            Expect(Stick,"staggered global and device events confirm the physical button");
-            Begin();Frame(.4f,Stick);Frame(.42f,Stick,Other,Alias);Frame(.56f);
-            Press(.9f,Stick,Alias);Expect(KeyCode.None,"two physical slots still require a retry");
-            Press(1.3f,Stick,Alias);Expect(Stick,"clean retry after ambiguous aliases");
+            Check(capture.Choices.Count==1 && capture.Choices[0].Count==2 && capture.Choices[0].Key==Stick,"staggered generic and specific aliases coalesce");
+            Begin(); Frame(.4f,Noise);Frame(.43f,Noise,Other);Frame(.6f,Noise);
+            Frame(.7f,Noise,Other);Frame(.9f,Noise);
+            Check(capture.Choices.Count==2 && capture.Choices[1].Count==2,"latched input cannot starve another control");
+            Begin(); Frame(.4f,Noise,Other,Stick,KeyCode.Joystick1Button0,KeyCode.Joystick8Button19);
+            Frame(.5f); Frame(.6f,Noise,Other,Stick,KeyCode.Joystick1Button0,KeyCode.Joystick8Button19,KeyCode.LeftShift);
+            Check(capture.Choices.Count==10 && capture.Choose(capture.Choices[9],.7f,true)
+                && capture.Result==KeyCode.Joystick8Button19,"selection beyond first page");
             Console.WriteLine(count+" binding checks passed");
         }
     }

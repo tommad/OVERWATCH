@@ -1,10 +1,10 @@
 {
   "version": "1.12.1",
-  "display_version": "1.12.1 RC 1",
+  "display_version": "1.12.1 RC 2",
   "channel": "prerelease",
-  "tag": "overwatch-v1.12.1-rc.1",
+  "tag": "overwatch-v1.12.1-rc.2",
   "game": "Nuclear Option 0.35.x",
-  "binary_sha256": "3b56d3c8af9e741247dddc846cf62ee19b0ed58785cb4e02bb0e3b893cb2007c",
+  "binary_sha256": "c50f5c231a6ca384b92161e9ca4accbb77277a410f8b4f3eab3ce99ce3f1d44f",
   "voice_bank_sha256": "70ca628fffd3f48a86c37d76eac5220de76002039d8afb0cc05bf51252bbdb48",
   "automatic_suites_passed": 24,
   "automatic_suites_total": 25,

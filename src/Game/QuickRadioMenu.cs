@@ -18,19 +18,24 @@ namespace Overwatch.Game {
    if(Time.frameCount==_inputFrame)return;_inputFrame=Time.frameCount;
    bool allowed=cfg!=null&&cfg.Enabled.Value&&cfg.QuickRadioEnabled.Value&&world!=null&&world.InMission&&world.Player.Valid&&!world.Player.Destroyed&&!world.Player.Ejected&&world.Mode!=GameMode.Editor&&Application.isFocused&&!RadioSettingsMenu.IsOpen&&!Typing()&&Time.timeScale>.0001f&&!DynamicMap.mapMaximized;
    if(!allowed||ptt){Model.Close();Hide();return;}
-   if(RadioShortcut.Down(cfg.QuickRadioOpen.Value)){if(Model.Open)Model.Close();else Model.Show(RadioRuntime.ReadQuickRadio());_nextRefresh=0;}
+   bool toggled=DirectRadio.Down(cfg,cfg.QuickRadioOpen);
+   if(toggled){if(Model.Open)Model.Close();else Model.Show(RadioRuntime.ReadQuickRadio());_nextRefresh=0;}
    if(!Model.Open){Hide();return;}
    if(Model.Mission!=world.MissionInstanceId||Model.Aircraft!=world.Player.AircraftInstanceId){Model.Close();Hide();return;}
    if(Time.unscaledTime>=_nextRefresh){Model.Refresh(RadioRuntime.ReadQuickRadio());_nextRefresh=Time.unscaledTime+.2f;}
-   if(RadioShortcut.Down(cfg.QuickRadioCancel.Value))Model.Cancel();
-   else if(RadioShortcut.Down(cfg.QuickRadioPrevious.Value)||RadioShortcut.Down(cfg.QuickRadioUp.Value))Model.Move(-1);
-   else if(RadioShortcut.Down(cfg.QuickRadioNext.Value)||RadioShortcut.Down(cfg.QuickRadioDown.Value))Model.Move(1);
-   else if(RadioShortcut.Down(cfg.QuickRadioConfirm.Value)){
+   // Render the newly opened page before it can accept another input.
+   if(!toggled)ReadSelection(cfg);
+   if(!Model.Open){Hide();return;}
+   try{Render(cfg);}catch(Exception error){Model.Close();Hide();Plugin.Log?.LogWarning("Digital radio menu display paused: "+error.GetType().Name+"; "+error.Message);}
+  }
+  static void ReadSelection(Config cfg){
+   if(DirectRadio.Down(cfg,cfg.QuickRadioCancel))Model.Cancel();
+   else if(DirectRadio.Down(cfg,cfg.QuickRadioPrevious)||DirectRadio.Down(cfg,cfg.QuickRadioUp))Model.Move(-1);
+   else if(DirectRadio.Down(cfg,cfg.QuickRadioNext)||DirectRadio.Down(cfg,cfg.QuickRadioDown))Model.Move(1);
+   else if(DirectRadio.Down(cfg,cfg.QuickRadioConfirm)){
     Model.Refresh(RadioRuntime.ReadQuickRadio());
     if(Model.Confirm(out var request)){if(RadioRuntime.RequestQuickRadio(request,out string message))Model.Close();else Model.Notice=message;}
    }
-   if(!Model.Open){Hide();return;}
-   try{Render(cfg);}catch(Exception error){Model.Close();Hide();Plugin.Log?.LogWarning("Digital radio menu display paused: "+error.GetType().Name+"; "+error.Message);}
   }
   static void Hide(){if(_root!=null)_root.gameObject.SetActive(false);}
   static TMP_Text Text(string name,Transform parent,Vector2 position,Vector2 size,float font){
@@ -52,7 +57,7 @@ namespace Overwatch.Game {
    var parent=(RectTransform)_parent.transform;float scale=Mathf.Min(1,Mathf.Min((parent.rect.width-24)/560,(parent.rect.height-30)/630));_root.localScale=Vector3.one*Mathf.Max(.2f,scale);
    _ring.Set(Model.Items.Count,Model.Selected);_title.color=new Color(.5f,1,.62f);_title.text=(Model.Title==null?"":Model.Title+"\n")+RadioNetPolicy.Name(RadioNetPanel.Selected)+"\n"+RadioNetPanel.Station;
    var selected=Model.Selected>=0&&Model.Selected<Model.Items.Count?Model.Items[Model.Selected]:null;
-   _hint.color=new Color(.9f,.96f,.92f);_hint.text=Model.Notice??(selected?.Reason??(cfg.QuickRadioPrevious.Value+" / "+cfg.QuickRadioNext.Value+" SELECT\n"+cfg.QuickRadioConfirm.Value+" CONFIRM   "+cfg.QuickRadioCancel.Value+" BACK"));
+   _hint.color=new Color(.9f,.96f,.92f);_hint.text=Model.Notice??(selected?.Reason??(cfg.Extended.Text(cfg.QuickRadioPrevious)+" / "+cfg.Extended.Text(cfg.QuickRadioNext)+" SELECT\n"+cfg.Extended.Text(cfg.QuickRadioConfirm)+" CONFIRM   "+cfg.Extended.Text(cfg.QuickRadioCancel)+" BACK"));
    for(int i=0;i<Labels.Count;i++){
     var label=Labels[i];bool show=i<Model.Items.Count;label.gameObject.SetActive(show);if(!show)continue;
     float angle=(90-i*360f/Model.Items.Count)*Mathf.Deg2Rad;label.rectTransform.anchoredPosition=new Vector2(Mathf.Cos(angle),Mathf.Sin(angle))*177;

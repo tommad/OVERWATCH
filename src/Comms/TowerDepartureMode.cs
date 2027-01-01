@@ -61,7 +61,7 @@ namespace Overwatch.Comms {
         string DepartureModeHint {
             get {
                 if (!_config.QuickRadioEnabled.Value) return "Say vertical takeoff, conventional takeoff, or standard.";
-                string menu = _config.QuickRadioOpen.Value + " on Tower";
+                string menu = _config.Extended.Text(_config.QuickRadioOpen) + " on Tower";
                 return _config.VoiceCommandsEnabled.Value
                     ? "Say vertical or conventional, or choose with " + menu + "."
                     : "Choose vertical or conventional takeoff with " + menu + ".";

@@ -79,6 +79,89 @@ namespace Overwatch.Support {
             Check(!PlayerRadioIdentity.Assign(65)&&config.EffectivePlayerCallsign=="Falcon 1-64","host slots 1 to 64 and invalid slot rejection");
             PlayerRadioIdentity.Reset();Check(config.EffectivePlayerCallsign=="Falcon 1-1","reset local callsign after multiplayer");
             var model=new RadioSettingsModel(config);
+            var radioBindings=model.Items.Where(x=>x.Binding).ToArray();
+            Check(radioBindings.Length==13,"all thirteen radio bindings accounted for");
+            foreach(var binding in radioBindings){
+                var selected=(KeyCode)353;
+                binding.Draft=binding.Draft is KeyboardShortcut ? (object)new KeyboardShortcut(selected) : selected;
+                var before=binding.Entry.BoxedValue;
+                var saved=binding.Draft;
+                if(!model.Apply(out _)||!Equals(saved,binding.Entry.BoxedValue))throw new Exception("apply "+binding.Label);
+                binding.Draft=before;
+                if(!model.Apply(out _))throw new Exception("restore "+binding.Label);
+            }
+            Check(true,"controller choice applies and restores across all thirteen actions");
+            radioBindings[0].Draft=new KeyboardShortcut((KeyCode)333);
+            radioBindings[1].Draft=new KeyboardShortcut((KeyCode)353);
+            Check(!model.Apply(out _),"generic and slot-specific overlap blocked before save");
+            model.Discard();
+            var device = Guid.NewGuid();
+            var other = Guid.NewGuid();
+            var high = new DirectBinding(device, 95);
+            Check(DirectBinding.Parse(high.Save()).Equals(high) && high.Label=="Button 96", "device and high-numbered button survive serialization");
+            Check(DirectBinding.Parse("bad")==null && DirectBinding.Parse(device.ToString("N")+"/160")==null &&
+                  DirectBinding.Parse(Guid.Empty.ToString("N")+"/10")==null,"bad overrides ignored");
+            foreach(var binding in radioBindings){
+                var before=binding.Draft;
+                binding.Draft=high;
+                if(!model.Apply(out _) || !Equals(binding.Entry.BoxedValue,before))throw new Exception("underlying bind changed "+binding.Label);
+                var copied=new RadioSettingsModel(config).Items.Single(x=>x.Entry==binding.Entry);
+                if(!high.Equals(copied.Draft)||!config.Extended.Get(binding.Entry,out var saved)||!saved.Equals(high))
+                    throw new Exception("Windows bind "+binding.Label);
+                binding.Draft=before;
+                if(!model.Apply(out _)||config.Extended.Any||!Equals(binding.Draft,before))throw new Exception("restore "+binding.Label);
+            }
+            Check(true,"all 13 Windows bindings survive settings reopen and can revert to legacy input");
+            radioBindings[0].Draft=high;
+            radioBindings[1].Draft=new DirectBinding(device,95);
+            Check(!model.Apply(out _)&&!config.Extended.Any,"one DirectInput button cannot drive two actions");
+            radioBindings[1].Draft=new DirectBinding(other,95);
+            Check(model.Apply(out _),"identical button numbers on separate devices work");
+            radioBindings[0].Draft=new DirectBinding(other,55);
+            model.Discard();
+            Check(high.Equals(radioBindings[0].Draft),"discard restores saved controller");
+            foreach(var binding in radioBindings)binding.Draft=binding.Entry.BoxedValue;
+            Check(model.Apply(out _)&&!config.Extended.Any,"restore keyboard and mouse after direct selection");
+            var packet = new byte[DirectState.Bytes];
+            for(int i=128;i<packet.Length;i++)packet[i]=255;
+            var input = new DirectState(device,"test");
+            var second = new DirectState(other,"test");
+            var devices = new[]{second,input};
+            var picker = new DirectPicker();
+            packet[95]=128;
+            input.Update(packet,4);picker.Update(devices,0);
+            Check(!input.Active(95,false)&&picker.Rows.Count==0,"no hot mic when already held");
+            packet[95]=0;input.Update(packet,4);
+            packet[95]=128;packet[2]=128;input.Update(packet,4);picker.Update(devices,.1f);
+            Check(input.Active(95,true)&&DirectPicker.Read(devices,high,false)&&picker.Rows.Count==2,"high button selectable with simultaneous legacy-range noise");
+            var wanted=picker.Rows[1];
+            for(int n=0;n<100;n++){
+                packet[2]=(byte)((n%2)*128);
+                input.Update(packet,4);picker.Update(devices,.11f+n*.01f);
+                if(input.Active(95,true)||!input.Active(95,false))throw new Exception("repeated shortcut while PTT held");
+            }
+            Check(wanted.Count==1&&wanted.Held(1.2f)&&picker.Rows[0].Count==51,"one edge and steady held state during 50 noise pulses");
+            packet[95]=0;input.Update(packet,4);picker.Update(devices,1.3f);
+            Check(!input.Active(95,false)&&!wanted.Held(1.3f)&&high.Equals(picker.Pick(devices,wanted)),"release ends PTT and preserves mouse choice");
+            input.Lost();packet[95]=128;
+            Check(!DirectPicker.Read(devices,high,false)&&picker.Pick(devices,wanted)==null,"offline device cannot be used");
+            input.Update(packet,4);Check(!input.Active(95,false),"reconnect requires release");
+            packet[95]=0;input.Update(packet,4);packet[95]=128;input.Update(packet,4);
+            Check(input.Active(95,true),"button can transmit again after neutral");
+            for (int n=0;n<128;n++){
+                Array.Clear(packet,0,128);input.Update(packet,4);
+                packet[n]=128;input.Update(packet,4);
+                if(!input.Active(n,true)||!input.Active(n,false))throw new Exception("button index "+n);
+            }
+            Check(true,"all 128 buttons including the last work independently");
+            for(int h=0;h<4;h++)for(int d=0;d<8;d++){
+                Buffer.BlockCopy(BitConverter.GetBytes(d*4500),0,packet,128+4*h,4);input.Update(packet,4);
+                if(!input.Active(128+h*8+d,true))throw new Exception("hat "+h+" direction "+d);
+            }
+            Check(true,"four hats with eight distinct directions each");
+            input.Update(new byte[144],0); Check(!input.Active(128,false),"missing hat stays neutral");
+            input.Update(null,0); Check(!input.Online,"invalid packet releases all inputs");
+            GameControllerTests.Run(config,model,radioBindings);
             var advanced=model.Items.Where(x=>x.Group.StartsWith("Advanced/")).ToList();
             Check(advanced.Count==78&&model.Items.Count==model.Items.Select(x=>x.Entry).Distinct().Count(),"78 advanced controls without duplicate bindings");
             foreach(var item in advanced){

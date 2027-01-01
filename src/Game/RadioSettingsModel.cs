@@ -32,6 +32,7 @@ namespace Overwatch.Game {
             Add("Audio","Monitor Tower",c.RadioTowerMonitor);
             Add("Voice & controls","Voice commands",c.VoiceCommandsEnabled);
             Add("Voice & controls","Digital radio menu",c.QuickRadioEnabled);
+            Add("Voice & controls","Repeat delay (ms)",c.RadioRepeatDelayMs,"First press is immediate. Filters repeats per command. Set to 0 to disable. PTT is unaffected.",0,500);
             Add("Voice & controls","Open radio menu",c.QuickRadioOpen,binding:true);
             Add("Voice & controls","Menu previous",c.QuickRadioPrevious,binding:true);
             Add("Voice & controls","Menu next",c.QuickRadioNext,binding:true);
@@ -89,9 +90,10 @@ namespace Overwatch.Game {
             Add("Easter eggs","Music on Lawnmower broadcasts",c.LawnmowerMusic,"Starts after he discovers the cockpit radio.");
             Add("Easter eggs","Character chatter interval",c.EasterEggTalkIntervalSeconds,"Minimum seconds between routine conversations. Damage and distress react immediately.",10,120);
             Add("Easter eggs","Appearance chance per mission",c.EasterEggChancePercent,"Default 10%: approximately one in ten missions when an eligible aircraft is available. At most one special pilot; changes take effect next mission.",0,10);
+            Discard();
         }
         void Add(string group,string label,ConfigEntryBase entry,string help="",float min=0,float max=1,bool binding=false,bool percent=false)=>Items.Add(new RadioSetting(group,label,entry,help,min,max,binding,percent));
-        internal void Discard(){foreach(var x in Items)x.Draft=x.Original=x.Entry.BoxedValue;}
+        internal void Discard(){foreach(var x in Items)x.Draft=x.Original=_cfg.Extended.Read(x.Entry);}
         static UnityEngine.KeyCode MainKey(RadioSetting item) =>
             item.Draft is KeyboardShortcut shortcut ? shortcut.MainKey : (UnityEngine.KeyCode)item.Draft;
         static bool Includes(KeyboardShortcut a,KeyboardShortcut b){
@@ -101,13 +103,18 @@ namespace Overwatch.Game {
         internal bool Apply(out string message) {
             // Preserve any F1 edits made while the in-game menu was open.
             foreach(var item in Items)
-                if(Equals(item.Draft,item.Original))item.Draft=item.Original=item.Entry.BoxedValue;
+                if(Equals(item.Draft,item.Original))item.Draft=item.Original=_cfg.Extended.Read(item.Entry);
             foreach(var x in Items)if(!Equals(x.Draft,x.Original)&&x.Draft is float f&&(float.IsNaN(f)||float.IsInfinity(f)||f<x.Min||f>x.Max)){message="Check the value for "+x.Label+".";return false;}
             var bindings=new List<RadioSetting>();
             foreach(var item in Items)if(item.Binding){
-                var key=MainKey(item);
+                var key=item.Draft is DirectBinding ? UnityEngine.KeyCode.None : MainKey(item);
                 foreach(var prior in bindings){
-                    if(Equals(item.Draft,item.Entry.BoxedValue)&&Equals(prior.Draft,prior.Entry.BoxedValue))continue;
+                    if(Equals(item.Draft,_cfg.Extended.Read(item.Entry))&&Equals(prior.Draft,_cfg.Extended.Read(prior.Entry)))continue;
+                    if(item.Draft is DirectBinding || prior.Draft is DirectBinding){
+                        if(!Equals(item.Draft,prior.Draft))continue;
+                        message=prior.Label+" and "+item.Label+" use the same controller button.";
+                        return false;
+                    }
                     if(!RadioBindingCapture.SameControl(key,MainKey(prior)))continue;
                     // Shortcuts allow additional held modifiers. A bare key
                     // fires even during a modified chord on the same button.
@@ -118,7 +125,7 @@ namespace Overwatch.Game {
                 }
                 bindings.Add(item);
             }
-            foreach(var x in Items)if(!Equals(x.Entry.BoxedValue,x.Draft))x.Entry.BoxedValue=x.Draft;
+            foreach(var x in Items)if(!Equals(_cfg.Extended.Read(x.Entry),x.Draft))_cfg.Extended.Write(x.Entry,x.Draft);
             _cfg.Save();Discard();message="OVERWATCH settings applied.";return true;
         }
     }

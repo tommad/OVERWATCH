@@ -4,9 +4,9 @@
 
 OVERWATCH 1.12 runs on 64-bit Windows with Nuclear Option 0.35 and [BepInEx 5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.4). You can use a microphone for radio calls or use the supported actions in the digital radio menu and map task board.
 
-## Test 1.12.1 RC 1
+## Test 1.12.1 RC 2
 
-For the [prerelease](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.12.1-rc.1), download **OVERWATCH-1.12.1-rc.1-NO-0.35-Full.zip** and follow steps 2 onward below. Keep the bundled report-endpoint.txt beside Overwatch.dll. Use the same prerelease on every test PC. Back up your current folder and configuration before changing builds.
+For the [prerelease](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.12.1-rc.2), download **OVERWATCH-1.12.1-rc.2-NO-0.35-Full.zip** and follow steps 2 onward below. Keep the bundled report-endpoint.txt beside Overwatch.dll. Use the same prerelease on every test PC. Back up your current folder and configuration before changing builds.
 
 ## Clean manual install
 

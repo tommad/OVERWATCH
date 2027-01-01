@@ -57,13 +57,33 @@ These are shipped defaults, **not overrides of your saved bindings**. Check **Se
 | Confirm menu choice | `Enter` |
 | Back / close menu | `Backspace` |
 
+### Repeat delay
+
+In **Voice & controls**, **Repeat delay (ms)** defaults to 200 ms. The first press acts immediately. Each menu, channel or monitor command ignores further pulses until that command has been quiet for the chosen interval. This keeps one noisy Confirm press from selecting the first item inside a submenu. Other commands remain responsive. Set the slider to 0 to disable filtering or up to 500 ms for a noisy switch. The menu always draws its opening frame before accepting a selection. Both PTT bindings still track press and release directly.
+
 ### Bind a HOTAS button
 
-In **OVERWATCH > Voice & controls**, click **Bind controls from** to cycle through any device, the connected controllers and keyboard/mouse only. Pick your stick or throttle if several devices report the same button. This filter only affects new bindings.
+In **OVERWATCH > Voice & controls**, click **Bind controls from** to cycle through any device, the connected controllers and keyboard/mouse only. Choose **Any device** for Game mode. Choosing a particular joystick slot starts Standard mode. This filter only affects new bindings.
 
-1. Click the action and wait for the prompt. Press and release your joystick button twice, with a short pause between presses. For a keyboard or mouse, press and release once. Press any shortcut modifiers after capture begins and hold them while pressing the main control. Repeat the same combination for joystick shortcuts. PTT uses a single key or button.
-2. Check the displayed button and device before selecting **Apply**. **Escape** cancels capture. Losing focus or waiting 20 seconds also cancels it.
+1. Click an action. Leave the controller alone for one second. Hold your intended button and use the mouse to click the row that shows **HELD**. Short taps also appear in the list. Ignore any row whose count goes up while you do nothing. You can release your button before clicking its row. A joystick signal alone cannot change the setting.
+2. For a key or mouse button, choose **Keyboard / mouse** and press and release once. Hold any shortcut modifiers after capture begins. PTT always uses one key or button. Check the displayed control, then select **Apply** to save. Escape or loss of focus cancels capture. The joystick picker times out after 90 seconds and keyboard capture after 20 seconds.
 3. Existing bindings stay unchanged until you rebind them. Unity saves a controller slot (J1 to J8), so recheck your bindings after reconnecting devices in another order. A generic JoystickButton value can respond to any device. If your driver only reports generic buttons, use **Any device** or map the button to a keyboard key.
+
+### Nuclear Option controllers (Game)
+
+With **Any device** selected, click a radio action. **Game** opens the Nuclear Option (Rewired) view. OVERWATCH reads the game’s assigned controllers directly. Look for your device name and its digital button count. Hold the intended button until its row says **HELD**, then click that row and choose **Apply**. Game numbers start at 1. Use a button that has no flight action assigned. Existing game mappings remain in effect.
+
+**Menu preview** means the local pilot has no assigned controller list yet. In flight only the local pilot’s devices can trigger radio actions. If the list is empty or incomplete, try again in a solo flight. The game binding matches device name, button count and button index. Rebind after profile changes. If identical devices report the same name and count, use DirectInput to distinguish them. Release the button after switching focus or reconnecting.
+
+**Standard** returns to Unity's legacy picker. Choosing an explicit J1–J8 filter opens Standard directly. All three sources can be switched from the picker. Keyboard and mouse bindings retain their own capture mode.
+
+### Extended Windows controllers
+
+For DirectInput, select **Any device**, click your action, and select **DirectInput** at the bottom of the picker. The Windows view shows all attached game controllers together. Release your intended button, press it again, then click the row marked **HELD**. Confirm with **Apply**. An input already held at startup or when focus returns must be released before it can trigger the radio. Click **Standard** to switch back to the Unity picker.
+
+DirectInput reads up to 128 numbered buttons and four eight-way POV hats per controller. Its numbers start at 1. Unity's legacy numbers start at 0. DirectInput selections use one control, with no keyboard modifiers. They are saved separately and replace the action's previous binding while this update is installed. Rebinding the action through Standard or Keyboard / mouse clears the override. Avoid assigning the same physical switch to different actions through both modes. The game cannot reliably match a Unity slot to a Windows device ID. Use the same mode for all controls on a given device when possible.
+
+If hardware changes, reopen the picker to rescan. A changed Windows device identity may require rebinding. For analog axes or switches outside the controller's Windows report, use the vendor's normal mapping software to map a spare keyboard key.
 
 After switching windows or leaving settings, release both PTT buttons before transmitting. A generic joystick binding can overlap a slot-specific binding with the same button number. Choose the specific controller for each action.
 

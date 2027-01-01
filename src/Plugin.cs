@@ -40,8 +40,8 @@ namespace Overwatch
 
         public const string Version = "1.12.1";
 
-        internal const string ReleaseSuffix = "-rc.1";
-        internal const string DisplayVersion = "1.12.1 RC 1";
+        internal const string ReleaseSuffix = "-rc.2";
+        internal const string DisplayVersion = "1.12.1 RC 2";
 
 
 
@@ -233,6 +233,7 @@ namespace Overwatch
 
             if(!_runtimeReady){_setup?.Tick();if(_setup!=null&&_setup.Ready)StartRadio();return;}
 
+            DirectRadio.BeforeFlight(Cfg, RadioRuntime.RecognitionSnapshot?.InMission == true);
             RadioRuntime.Tick();
 
             NvidiaSpeechAddon.Current?.Tick();
@@ -254,6 +255,7 @@ namespace Overwatch
 
         private void OnDisable()
         {
+            DirectRadio.SetPicker(false);
             DynamicRadioMix.Restore();
             PhysicalTargetCallsignPatch.Clear();
         }
@@ -335,6 +337,7 @@ namespace Overwatch
     {
 
         private readonly ConfigFile _file;
+        internal readonly Game.ExtendedBindings Extended;
 
         internal void Save()=>_file.Save();
 
@@ -345,6 +348,7 @@ namespace Overwatch
         public readonly ConfigEntry<bool> ReducedRadioCongestion;
 
         public readonly ConfigEntry<bool> HeadsetRadioEnabled,QuickRadioEnabled;
+        public readonly ConfigEntry<float> RadioRepeatDelayMs;
 
         internal bool RadioCommandsAvailable=>VoiceCommandsEnabled.Value||QuickRadioEnabled.Value;
 
@@ -686,6 +690,7 @@ namespace Overwatch
 
             QuickRadioEnabled=f.Bind("DigitalRadio","Enabled",true,"Digital radial menu. Tap to open; buttons select, confirm and cancel. No microphone, pointer or analog wheel is required.");
 
+            RadioRepeatDelayMs=f.Bind("DigitalRadio","RepeatDelayMs",200f,new ConfigDescription("Ignore duplicate menu, channel and monitor presses until the same control has been quiet for this many milliseconds. Zero disables the delay. Push-to-talk is unaffected.",new AcceptableValueRange<float>(0f,500f)));
             QuickRadioOpen=f.Bind("DigitalRadio","Open",new KeyboardShortcut(KeyCode.F10),"Tap to open or close the radio menu. Rebind to a spare keyboard or HOTAS button.");
 
             QuickRadioPrevious=f.Bind("DigitalRadio","Previous",new KeyboardShortcut(KeyCode.LeftArrow),"Previous radial choice.");
@@ -1037,6 +1042,8 @@ namespace Overwatch
             HideMapObjectiveMarkers = f.Bind("Immersion", "HideMapObjectiveMarkers", false,
 
                 "Suppress tactical-map objective symbols while retaining the objective list on the MFD.");
+
+            Extended = new Game.ExtendedBindings(f, this);
 
         }
 

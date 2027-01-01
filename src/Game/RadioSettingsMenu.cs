@@ -173,12 +173,12 @@ namespace Overwatch.Game {
         internal static RadioTutorialContext BuildTutorialContext(Config c,string station){
             var view=new RadioTutorialContext{Callsign=c.EffectivePlayerCallsign};
             view.Tower=string.IsNullOrEmpty(station)||station=="No local tower"?"Maris Tower":station=="Carrier Control"?station:Overwatch.Comms.TowerRadioNames.Spoken(station);
-            view.Bindings["ptt"]=c.VoicePushToTalkKey.Value.ToString();view.Bindings["airPtt"]=c.VoiceAirPushToTalkKey.Value.ToString();
-            view.Bindings["channelUp"]=c.RadioChannelNext.Value.ToString();view.Bindings["channelDown"]=c.RadioChannelPrevious.Value.ToString();
-            view.Bindings["monitor"]=c.RadioMonitorSelectedToggle.Value.ToString();view.Bindings["priority"]=c.RadioMonitorCommandToggle.Value.ToString();
-            view.Bindings["menuOpen"]=c.QuickRadioOpen.Value.ToString();view.Bindings["menuPrevious"]=c.QuickRadioPrevious.Value.ToString();view.Bindings["menuNext"]=c.QuickRadioNext.Value.ToString();
-            view.Bindings["menuUp"]=c.QuickRadioUp.Value.ToString();view.Bindings["menuDown"]=c.QuickRadioDown.Value.ToString();
-            view.Bindings["menuConfirm"]=c.QuickRadioConfirm.Value.ToString();view.Bindings["menuCancel"]=c.QuickRadioCancel.Value.ToString();
+            view.Bindings["ptt"]=c.Extended.Text(c.VoicePushToTalkKey);view.Bindings["airPtt"]=c.Extended.Text(c.VoiceAirPushToTalkKey);
+            view.Bindings["channelUp"]=c.Extended.Text(c.RadioChannelNext);view.Bindings["channelDown"]=c.Extended.Text(c.RadioChannelPrevious);
+            view.Bindings["monitor"]=c.Extended.Text(c.RadioMonitorSelectedToggle);view.Bindings["priority"]=c.Extended.Text(c.RadioMonitorCommandToggle);
+            view.Bindings["menuOpen"]=c.Extended.Text(c.QuickRadioOpen);view.Bindings["menuPrevious"]=c.Extended.Text(c.QuickRadioPrevious);view.Bindings["menuNext"]=c.Extended.Text(c.QuickRadioNext);
+            view.Bindings["menuUp"]=c.Extended.Text(c.QuickRadioUp);view.Bindings["menuDown"]=c.Extended.Text(c.QuickRadioDown);
+            view.Bindings["menuConfirm"]=c.Extended.Text(c.QuickRadioConfirm);view.Bindings["menuCancel"]=c.Extended.Text(c.QuickRadioCancel);
             return view;
         }
         void TutorialMove(int direction,int count){TutorialPosition.Move(direction,count);Build();}
@@ -335,7 +335,10 @@ namespace Overwatch.Game {
                 var rail=Rect("Slider",control);rail.anchorMin=Vector2.zero;rail.anchorMax=new Vector2(.68f,1);rail.offsetMin=new Vector2(6,0);rail.offsetMax=new Vector2(-6,0);
                 var track=Rect("Track",rail);track.anchorMin=new Vector2(0,.4f);track.anchorMax=new Vector2(1,.6f);track.offsetMin=Vector2.zero;track.offsetMax=Vector2.zero;Image(track,new Color(.25f,.32f,.35f));
                 var handleArea=Rect("Handle area",rail);Stretch(handleArea);var handle=Rect("Handle",handleArea);handle.sizeDelta=new Vector2(13,25);var handleImage=Image(handle,Accent);
-                var slider=rail.gameObject.AddComponent<Slider>();slider.handleRect=handle;slider.targetGraphic=handleImage;slider.minValue=item.Min;slider.maxValue=item.Max;slider.SetValueWithoutNotify((float)item.Draft);slider.onValueChanged.AddListener(v=>{item.Draft=v;value.text=Format(item);});
+                var slider=rail.gameObject.AddComponent<Slider>();slider.handleRect=handle;slider.targetGraphic=handleImage;slider.minValue=item.Min;slider.maxValue=item.Max;slider.SetValueWithoutNotify((float)item.Draft);slider.onValueChanged.AddListener(v=>{
+                    item.Draft=item.Entry==Plugin.Cfg.RadioRepeatDelayMs ? (float)Math.Round(v/10f)*10f : v;
+                    value.text=Format(item);
+                });
             }else if(item.Entry.SettingType.IsEnum){
                 var options=Enum.GetValues(item.Entry.SettingType);var button=Button(control,item.Draft.ToString(),null);Stretch(button.transform as RectTransform);var text=button.GetComponentInChildren<TMP_Text>();button.onClick.AddListener(()=>{int index=Array.IndexOf(options,item.Draft);item.Draft=options.GetValue((index+1)%options.Length);text.text=item.Draft.ToString();});
             }else if(item.Entry.Description.AcceptableValues is BepInEx.Configuration.AcceptableValueList<string> choices){
@@ -383,6 +386,7 @@ namespace Overwatch.Game {
                     _bindingDevice = _bindingDevice >= 8 ? RadioBindingCapture.KeyboardMouse : _bindingDevice + 1;
                     _deviceName = DeviceName(_bindingDevice, names);
                 } while (_deviceName == null);
+                _source = _bindingDevice == 0 ? PickerSource.Game : PickerSource.Standard;
                 caption.text = _deviceName;
                 _notice.text = "This filter only affects new bindings.";
             });
@@ -390,6 +394,7 @@ namespace Overwatch.Game {
 
         void StopCapture()
         {
+            ClosePicker();
             if (_capture != null && _captureLabel != null) _captureLabel.text = _capture.Draft.ToString();
             _capture = null;
             _listener = null;
@@ -405,30 +410,65 @@ namespace Overwatch.Game {
             UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(null);
             _capture = item;
             _captureLabel = label;
-            _listener = new RadioBindingCapture(_bindingDevice, Time.unscaledTime, Held);
-            label.text = _listener.Prompt;
-            _notice.text = _bindingDevice < 0 ? "Press and release a key or mouse button. Esc cancels."
-                : "Press and release the same joystick button twice. Esc cancels.";
+            StartListener(_bindingDevice);
         }
-
+        void StartListener(int source)
+        {
+            if (source != RadioBindingCapture.KeyboardMouse && _source!=PickerSource.Standard)
+            {
+                _listener = null;
+                ShowPicker();
+                return;
+            }
+            _listener = new RadioBindingCapture(source, Time.unscaledTime, Held,
+                _capture.Entry.SettingType == typeof(KeyboardShortcut));
+            if (_listener.Picking) ShowPicker();
+            else
+            {
+                _captureLabel.text = _listener.Prompt;
+                _notice.text = "Press and release a key or mouse button. Esc cancels.";
+            }
+        }
+        void CancelBinding(string reason)
+        {
+            StopCapture();
+            _notice.text = reason;
+        }
         void Update()
         {
             if (!_standaloneTutorial) RefreshSupport();
             if (_syncRetry != null) _syncRetry.interactable = Comms.MultiplayerRadio.CanRetrySynchronization;
             if (_capture == null) return;
-            _listener.Poll(Time.unscaledTime, Application.isFocused, Held, Down);
-            if (_listener.Cancelled)
+            float now = Time.unscaledTime;
+            if (_directPicker != null || _gamePicker != null)
             {
-                StopCapture();
-                _notice.text = "Binding unchanged.";
+                if (!Application.isFocused || Input.GetKeyDown(KeyCode.Escape) || now >= _directDeadline)
+                {
+                    CancelBinding("Binding unchanged.");
+                    return;
+                }
+                if (_gamePicker!=null) _gamePicker.Sample(now);
+                else
+                {
+                    DirectRadio.Sample();
+                    _directPicker.Update(DirectRadio.Devices,now);
+                }
+                DrawChoices(now);
                 return;
             }
-            var key = _listener.Result;
-            if (key == KeyCode.None)
+            _listener.Poll(now, Application.isFocused, Held, Down);
+            if (_listener.Cancelled) { CancelBinding("Binding unchanged."); return; }
+            if (_listener.Picking) { DrawChoices(now); return; }
+            if (_listener.Result == KeyCode.None)
             {
                 if (_captureLabel.text != _listener.Prompt) _captureLabel.text = _listener.Prompt;
                 return;
             }
+            FinishBinding();
+        }
+        void FinishBinding()
+        {
+            var key = _listener.Result;
             int slot = RadioBindingCapture.Slot(key);
             var device = DeviceName(slot, Input.GetJoystickNames());
             if (slot > 0 && (device == null || (_bindingDevice > 0 && device != _deviceName)))

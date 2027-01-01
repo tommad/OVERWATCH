@@ -4,39 +4,56 @@ using UnityEngine;
 
 namespace Overwatch.Game
 {
-    // Capture digital KeyCodes only. A throttle detent can appear as a button,
-    // and Unity can report both an all-device alias and a slot-specific key.
+    // A detent, a virtual controller or a noisy switch can send a perfectly
+    // valid series of button events. Only the player can identify the one wanted.
     internal sealed class RadioBindingCapture
     {
         internal const int Auto = 0, KeyboardMouse = -1;
-        const float Settle = .30f, MinimumHold = .05f, RepeatGap = .15f;
         static readonly KeyCode[] Keys = (KeyCode[])Enum.GetValues(typeof(KeyCode));
         static readonly KeyCode[] Modifiers = {
             KeyCode.LeftControl, KeyCode.RightControl, KeyCode.LeftShift,
             KeyCode.RightShift, KeyCode.LeftAlt, KeyCode.RightAlt
         };
+        internal sealed class Choice
+        {
+            internal readonly KeyCode Key;
+            internal readonly KeyCode[] Modifiers;
+            internal int Count;
+            internal float HeldSince = float.PositiveInfinity;
+            internal Choice(KeyCode key, KeyCode[] modifiers)
+            {
+                Key = key;
+                Modifiers = modifiers;
+            }
+            internal bool Holding(float now) => now - HeldSince >= .25f;
+        }
+
         readonly int device;
-        readonly float deadline;
+        readonly bool allowModifiers;
+        readonly float deadline, readyAt;
         readonly HashSet<KeyCode> blocked = new HashSet<KeyCode>();
-        readonly List<KeyCode> chord = new List<KeyCode>();
-        readonly HashSet<KeyCode> preheldModifiers = new HashSet<KeyCode>();
-        KeyCode[] firstChord;
-        float readyAt, pressedAt;
-        KeyCode pending, first;
+        readonly List<Choice> choices = new List<Choice>();
+        readonly List<KeyCode> edges = new List<KeyCode>();
+        readonly float[] lastPhysical = new float[20];
+        readonly float[] genericDue = new float[20];
+        readonly KeyCode[][] genericChord = new KeyCode[20][];
+        KeyCode pending;
+        internal IReadOnlyList<Choice> Choices => choices;
+        internal bool Picking => device != KeyboardMouse;
         internal KeyCode Result { get; private set; }
-        internal KeyCode[] Chord => chord.ToArray();
+        internal KeyCode[] Chord { get; private set; } = Array.Empty<KeyCode>();
         internal string Prompt { get; private set; } = "Get ready…";
         internal bool Cancelled { get; private set; }
 
-        internal RadioBindingCapture(int selected, float now, Func<KeyCode,bool> held)
+        internal RadioBindingCapture(int selected, float now, Func<KeyCode,bool> held, bool shortcuts)
         {
             device = selected;
-            readyAt = now + Settle;
-            deadline = now + 20f;
-            foreach (var mod in Modifiers)
-                if (held(mod)) preheldModifiers.Add(mod);
+            allowModifiers = shortcuts;
+            readyAt = now + (Picking ? .15f : .30f);
+            deadline = now + (Picking ? 90 : 20);
+            for (int i=0; i<20; i++) lastPhysical[i] = float.NegativeInfinity;
             foreach (var key in Keys)
-                if (Allowed(key) && held(key)) blocked.Add(key);
+                if (key != KeyCode.None && held(key)) blocked.Add(key);
         }
 
         // Unity reserves 20 consecutive button codes for each of 8 slots.
@@ -45,35 +62,65 @@ namespace Overwatch.Game
             int index = (int)key - (int)KeyCode.JoystickButton0;
             return index < 0 || (int)key > (int)KeyCode.Joystick8Button19 ? KeyboardMouse : index / 20;
         }
+        internal static int Number(KeyCode key) => ((int)key - (int)KeyCode.JoystickButton0) % 20;
 
-        // Generic Unity joystick key codes fire for the matching button on
-        // every device. Distinct physical slots remain independent.
         internal static bool SameControl(KeyCode a, KeyCode b)
         {
             if (a == KeyCode.None || b == KeyCode.None) return false;
             if (a == b) return true;
             int x = Slot(a), y = Slot(b);
-            return x >= 0 && y >= 0 && (x == Auto || y == Auto) &&
-                   (int)a - x * 20 == (int)b - y * 20;
+            return x >= 0 && y >= 0 && (x == Auto || y == Auto) && Number(a) == Number(b);
         }
 
-        bool Allowed(KeyCode key)
+        KeyCode[] ModifiersAtPress(Func<KeyCode,bool> held)
         {
-            if (key == KeyCode.None || key == KeyCode.Escape || Array.IndexOf(Modifiers,key) >= 0) return false;
-            return device == Auto || device == Slot(key);
+            if (!allowModifiers) return Array.Empty<KeyCode>();
+            var chord = new List<KeyCode>();
+            foreach (var mod in Modifiers)
+                if (!blocked.Contains(mod) && held(mod)) chord.Add(mod);
+            return chord.ToArray();
+        }
+
+        // Append only. A noisy button must never move another row under the pointer.
+        void Observe(KeyCode key, KeyCode[] chord, float now, bool held)
+        {
+            Choice choice = null;
+            foreach (var item in choices)
+                if (item.Key == key && System.Linq.Enumerable.SequenceEqual(item.Modifiers, chord))
+                { choice = item; break; }
+            if (choice == null)
+            {
+                choice = new Choice(key, chord);
+                choices.Add(choice);
+            }
+            choice.Count++;
+            choice.HeldSince = held ? now : float.PositiveInfinity;
+        }
+
+        // Selection accepts only a visible observation from this session. Poll
+        // cannot complete a joystick binding, even if the same key pulses forever.
+        internal bool Choose(Choice choice, float now, bool focused)
+        {
+            if (!Picking || Cancelled || Result != KeyCode.None || !focused || now >= deadline ||
+                choice == null || !choices.Contains(choice)) return false;
+            Result = choice.Key;
+            Chord = choice.Modifiers;
+            return true;
         }
 
         internal void Poll(float now, bool focused, Func<KeyCode,bool> held, Func<KeyCode,bool> down)
         {
             if (Cancelled || Result != KeyCode.None) return;
             if (!focused || now >= deadline || down(KeyCode.Escape)) { Cancelled = true; return; }
-            foreach (var mod in Modifiers)
-                if (preheldModifiers.Contains(mod) && !held(mod)) preheldModifiers.Remove(mod);
-            KeyCode pressed = KeyCode.None, generic = KeyCode.None;
-            bool ambiguous = false;
+
+            foreach (var mod in Modifiers) if (!held(mod)) blocked.Remove(mod);
+            edges.Clear();
             foreach (var key in Keys)
             {
-                if (!Allowed(key)) continue;
+                int slot = Slot(key);
+                if (Picking ? slot < 0 || device > 0 && slot != device :
+                    slot >= 0 || key == KeyCode.None || key == KeyCode.Escape || Array.IndexOf(Modifiers,key) >= 0)
+                    continue;
                 if (blocked.Contains(key))
                 {
                     if (!held(key)) blocked.Remove(key);
@@ -81,70 +128,56 @@ namespace Overwatch.Game
                 }
                 if (!down(key)) continue;
                 if (now < readyAt) { blocked.Add(key); continue; }
-                if (Slot(key) == Auto)
-                {
-                    if (generic != KeyCode.None && generic != key) ambiguous = true;
-                    generic = key;
-                }
-                else
-                {
-                    if (pressed != KeyCode.None && pressed != key) ambiguous = true;
-                    pressed = key;
-                }
+                if (!edges.Contains(key)) edges.Add(key);
             }
             if (now < readyAt) return;
-            if (pressed == KeyCode.None) pressed = generic;
-            else if (generic != KeyCode.None &&
-                (Slot(pressed) <= 0 || (int)pressed - Slot(pressed)*20 != (int)generic)) ambiguous = true;
-
-            // A driver may report the all-device alias and its physical
-            // slot on successive frames of one press. Keep the specific key.
-            if (!ambiguous && pending != pressed && SameControl(pending, pressed) && held(pending))
+            if (!Picking)
             {
-                if (Slot(pressed) > 0) pending = pressed;
-                pressed = pending;
-            }
-            if (ambiguous || (pending != KeyCode.None && pressed != KeyCode.None && pressed != pending))
-            {
-                pending = first = KeyCode.None;
-                readyAt = now + RepeatGap;
-                Prompt = "Multiple inputs. Retry";
+                if (edges.Count > 1 || (pending != KeyCode.None && edges.Count > 0 && edges[0] != pending))
+                {
+                    pending = KeyCode.None;
+                    Prompt = "Try one key";
+                    return;
+                }
+                if (pending == KeyCode.None)
+                {
+                    if (edges.Count == 0) { Prompt = "Press a key or mouse button"; return; }
+                    pending = edges[0];
+                    Chord = ModifiersAtPress(held);
+                    Prompt = "Release control";
+                }
+                if (!held(pending)) Result = pending;
                 return;
             }
-            if (pending == KeyCode.None)
+
+            foreach (var choice in choices)
+                if (!held(choice.Key)) choice.HeldSince = float.PositiveInfinity;
+            // A generic event may arrive a frame before or after the physical one.
+            // Prefer named slots, without treating two real devices as one switch.
+            foreach (var key in edges)
             {
-                if (pressed == KeyCode.None)
-                {
-                    if (first == KeyCode.None) Prompt = device > 0 ? "Press a button" : "Press a control";
-                    return;
-                }
-                pending = pressed;
-                pressedAt = now;
-                chord.Clear();
-                foreach (var mod in Modifiers)
-                    if (!preheldModifiers.Contains(mod) && held(mod)) chord.Add(mod);
-                Prompt = "Release control";
+                if (Slot(key) == Auto) continue;
+                int number = Number(key);
+                lastPhysical[number] = now;
+                genericChord[number] = null;
+                Observe(key, ModifiersAtPress(held), now, held(key));
             }
-            if (held(pending)) return;
-            var released = pending;
-            pending = KeyCode.None;
-            if (Slot(released) != KeyboardMouse)
+            if (device != Auto) return;
+            foreach (var key in edges)
             {
-                if (now - pressedAt < MinimumHold)
-                {
-                    Prompt = first == KeyCode.None ? "Try a longer press" : "Repeat " + first;
-                    return;
-                }
-                if (first != released || firstChord == null || !System.Linq.Enumerable.SequenceEqual(firstChord, chord))
-                {
-                    first = released;
-                    firstChord = chord.ToArray();
-                    readyAt = now + RepeatGap;
-                    Prompt = "Repeat " + first;
-                    return;
-                }
+                if (Slot(key) != Auto) continue;
+                int number = Number(key);
+                if (now - lastPhysical[number] < .08f || genericChord[number] != null) continue;
+                genericDue[number] = now + .08f;
+                genericChord[number] = ModifiersAtPress(held);
             }
-            Result = released;
+            for (int i=0; i<20; i++)
+            {
+                if (genericChord[i] == null || now < genericDue[i]) continue;
+                var key = (KeyCode)((int)KeyCode.JoystickButton0 + i);
+                Observe(key, genericChord[i], now, held(key));
+                genericChord[i] = null;
+            }
         }
     }
 }

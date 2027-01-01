@@ -1,6 +1,6 @@
-# Build OVERWATCH 1.12.1 RC 1
+# Build OVERWATCH 1.12.1 RC 2
 
-Run `Build.ps1 -GameDir 'C:/path/to/Nuclear Option'` with PowerShell 7. The game directory needs Nuclear Option and BepInEx 5. The build reads their managed libraries locally and writes `bin/Overwatch.dll`, `bin/OVERWATCH.Vorbis.dll`, and the first-party scripts in `bin/services` and `bin/Setup`. The build also stages the public Discord report route in bin/report-endpoint.txt. Keep it beside the plugin for in-game delivery. Overlay those two script directories on a matching test package. Keep the packaged `Setup/runtime`, descriptors and bundled manifests intact.
+Run `Build.ps1 -GameDir 'C:/path/to/Nuclear Option'` with PowerShell 7. The game directory needs Nuclear Option and BepInEx 5. Use the installed game’s managed libraries, including Rewired_Core.dll, for controller input. The build reads their managed libraries locally and writes `bin/Overwatch.dll`, `bin/OVERWATCH.Vorbis.dll`, and the first-party scripts in `bin/services` and `bin/Setup`. The build also stages the public Discord report route in bin/report-endpoint.txt. Keep it beside the plugin for in-game delivery. Overlay those two script directories on a matching test package. Keep the packaged `Setup/runtime`, descriptors and bundled manifests intact.
 
 The 1.12 tag contains the source for both DLLs and the first-party Python scripts. The recording bank and bundled recognition models are in the separate Full ZIP. See [installation](INSTALLATION.md) and [credits](../README.md#development--credits).
 

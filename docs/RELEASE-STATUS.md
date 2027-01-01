@@ -2,13 +2,15 @@
 
 [Manual](README.md) · [Download OVERWATCH 1.12](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.12.0) · [What’s next](ROADMAP.md)
 
-## 1.12.1 RC 1 verification
+## 1.12.1 RC 2 verification
 
-This Windows x64 prerelease targets Nuclear Option 0.35.x. The build used BepInEx 5.4.23.4, Unity 6000.3.28 module references, Mono framework libraries, and compile-time contracts for game, Mirage and UI APIs drawn from the shipped 1.12 plugin. No game libraries or substitute reference DLLs ship in the ZIP. A control build from commit 6b2d1a8 reproduced both 1.12 DLLs exactly. The candidate adds no new game or Mirage member references. Both new TextMeshPro input APIs were checked against Unity's source.
+This Windows x64 prerelease targets Nuclear Option 0.35.x. The build used BepInEx 5.4.23.4, Unity module references, Mono framework libraries and compile-time references for game, Mirage, Rewired and UI APIs. Players supply the game libraries through their installed copy of Nuclear Option.
 
-The [suite receipt](../verification/results.json) records 24 passing suites out of 25. The full run included binary tests with compile-time references. Test-Rewrite stopped at the PlayerStationFirePatch reflection check because the installed game's private targets were unavailable. The other 56 checks passed separately. All 67 Harmony attributes match 1.12. This comparison cannot establish whether hooks bind at runtime. Discord forwarding was verified separately with one synthetic attachment. The optional username was tested offline.
+A VKB STECS Mini+ tester reported success with HOTAS Test 4. Comparing the compiled plugin methods with that build showed 4,119 identical bodies and four that differ only in version strings. Simulated controller checks covered a high-numbered button, saved assignments, focus loss, reconnects and duplicate presses.
 
-Before a stable release, rerun with an installed game, check the hooks, fly solo and with a second player, and test the HOTAS and NVIDIA hardware paths. Verify shared controller authority in a trusted lobby. The stable release review still needs matching provenance, content and acceptance evidence.
+The [suite receipt](../verification/results.json) records 24 passing suites out of 25. Test-Rewrite stopped at the PlayerStationFirePatch reflection check because the installed game's private targets were unavailable. The other 56 checks passed separately. All 67 Harmony attributes match RC 1. This comparison cannot establish whether hooks bind at runtime.
+
+Before a stable release, rerun with an installed game, check the hooks, fly solo and with a second player, and test more controllers and NVIDIA hardware. Verify shared controller authority in a trusted lobby. The stable release review still needs matching provenance, content and acceptance evidence.
 
 ## 1.12 verification
 
