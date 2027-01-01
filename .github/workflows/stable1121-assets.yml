@@ -1,0 +1,28 @@
+name: Attach verified OVERWATCH 1.12.1 packages
+on:
+  push:
+    branches: [release-assets/overwatch-v1.12.1]
+permissions:
+  contents: write
+jobs:
+  attach:
+    if: github.repository == 'tommad/OVERWATCH'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Reconstruct and verify the reviewed ZIP
+        run: |
+          curl -fsSL --retry 2 https://github.com/tommad/OVERWATCH/releases/download/overwatch-v1.12.1-rc.2/OVERWATCH-1.12.1-rc.2-NO-0.35-Full.zip -o rc2.zip
+          python3 .github/stable1121/assemble.py
+          python3 .github/stable1121/source.py
+          sha256sum --check .github/stable1121/SHA256SUMS.txt
+      - name: Attach only to the designated draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/tommad/OVERWATCH/releases/506994196 | jq -e '.draft and (.prerelease==false) and .tag_name=="overwatch-v1.12.1" and .target_commitish=="539adeddd62c14b286a6d21db05ef103051aedf0" and (.assets|length)==0' >/dev/null
+          gh release upload overwatch-v1.12.1 OVERWATCH-1.12.1-NO-0.35-Full.zip OVERWATCH-1.12.1-Source.zip .github/stable1121/SHA256SUMS.txt
