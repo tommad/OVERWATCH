@@ -1,150 +1,181 @@
 {
-  "inputs_changed_during_run": false,
-  "toolchain": {
-    "python": "Python 3.10.6",
-    "powershell": "7.7.0"
-  },
-  "game_tests_run": true,
+  "game_tests_run": false,
+  "binary_sha256": "3b56d3c8af9e741247dddc846cf62ee19b0ed58785cb4e02bb0e3b893cb2007c",
   "suites": [
     {
-      "suite": "game-build",
-      "elapsed_ms": 3262,
+      "passed": true,
       "log": "game-build.log",
-      "passed": true,
-      "exit_code": 0
+      "exit_code": 0,
+      "suite": "game-build",
+      "elapsed_ms": 10700
     },
     {
-      "suite": "team-voice-and-ordering",
-      "elapsed_ms": 837,
+      "passed": true,
+      "log": "settings-and-support.log",
+      "exit_code": 0,
+      "suite": "settings-and-support",
+      "elapsed_ms": 2719
+    },
+    {
+      "passed": true,
+      "log": "tower-clearances.log",
+      "exit_code": 0,
+      "suite": "tower-clearances",
+      "elapsed_ms": 2837
+    },
+    {
+      "passed": true,
+      "log": "assigned-cast.log",
+      "exit_code": 0,
+      "suite": "assigned-cast",
+      "elapsed_ms": 1728
+    },
+    {
+      "passed": true,
+      "log": "radio-bindings.log",
+      "exit_code": 0,
+      "suite": "radio-bindings",
+      "elapsed_ms": 1177
+    },
+    {
+      "passed": true,
       "log": "team-voice-and-ordering.log",
-      "passed": true,
-      "exit_code": 0
+      "exit_code": 0,
+      "suite": "team-voice-and-ordering",
+      "elapsed_ms": 1802
     },
     {
-      "suite": "recording-pipeline",
-      "elapsed_ms": 742,
+      "passed": true,
       "log": "recording-pipeline.log",
-      "passed": true,
-      "exit_code": 0
+      "exit_code": 0,
+      "suite": "recording-pipeline",
+      "elapsed_ms": 1600
     },
     {
-      "suite": "shared-missions",
-      "elapsed_ms": 741,
+      "passed": true,
       "log": "shared-missions.log",
-      "passed": true,
-      "exit_code": 0
+      "exit_code": 0,
+      "suite": "shared-missions",
+      "elapsed_ms": 1943
     },
     {
-      "suite": "event-inbox",
-      "elapsed_ms": 710,
+      "passed": true,
       "log": "event-inbox.log",
-      "passed": true,
-      "exit_code": 0
+      "exit_code": 0,
+      "suite": "event-inbox",
+      "elapsed_ms": 1619
     },
     {
-      "suite": "recognition-worker",
-      "elapsed_ms": 614,
+      "passed": true,
       "log": "recognition-worker.log",
-      "passed": true,
-      "exit_code": 0
+      "exit_code": 0,
+      "suite": "recognition-worker",
+      "elapsed_ms": 575
     },
     {
-      "suite": "recognition-launcher",
-      "elapsed_ms": 82,
+      "passed": true,
       "log": "recognition-launcher.log",
-      "passed": true,
-      "exit_code": 0
+      "exit_code": 0,
+      "suite": "recognition-launcher",
+      "elapsed_ms": 318
     },
     {
-      "suite": "installer",
-      "elapsed_ms": 276,
+      "passed": true,
+      "log": "nvidia-addon.log",
+      "exit_code": 0,
+      "suite": "nvidia-addon",
+      "elapsed_ms": 1961
+    },
+    {
+      "passed": true,
       "log": "installer.log",
-      "passed": true,
-      "exit_code": 0
+      "exit_code": 0,
+      "suite": "installer",
+      "elapsed_ms": 271
     },
     {
-      "suite": "release-gates",
-      "elapsed_ms": 245,
+      "passed": true,
       "log": "release-gates.log",
-      "passed": true,
-      "exit_code": 0
+      "exit_code": 0,
+      "suite": "release-gates",
+      "elapsed_ms": 332
     },
     {
-      "suite": "replacement-policies",
-      "elapsed_ms": 782,
+      "passed": true,
       "log": "replacement-policies.log",
-      "passed": true,
-      "exit_code": 0
+      "exit_code": 0,
+      "suite": "replacement-policies",
+      "elapsed_ms": 1726
     },
     {
-      "suite": "fallback-contracts",
-      "elapsed_ms": 69,
+      "passed": true,
       "log": "fallback-contracts.log",
-      "passed": true,
-      "exit_code": 0
+      "exit_code": 0,
+      "suite": "fallback-contracts",
+      "elapsed_ms": 51
     },
     {
-      "suite": "runtime-grammar-wave-packet-hooks",
-      "elapsed_ms": 588,
+      "passed": false,
       "log": "runtime-grammar-wave-packet-hooks.log",
-      "passed": true,
-      "exit_code": 0
+      "exit_code": 1,
+      "suite": "runtime-grammar-wave-packet-hooks",
+      "elapsed_ms": 1306
     },
     {
-      "suite": "inverno-atc",
-      "elapsed_ms": 23517,
+      "passed": true,
       "log": "inverno-atc.log",
-      "passed": true,
-      "exit_code": 0
+      "exit_code": 0,
+      "suite": "inverno-atc",
+      "elapsed_ms": 2169
     },
     {
-      "suite": "controller-authority",
-      "elapsed_ms": 315,
+      "passed": true,
       "log": "controller-authority.log",
-      "passed": true,
-      "exit_code": 0
+      "exit_code": 0,
+      "suite": "controller-authority",
+      "elapsed_ms": 831
     },
     {
-      "suite": "splash-calls",
-      "elapsed_ms": 5164,
+      "passed": true,
       "log": "splash-calls.log",
-      "passed": true,
-      "exit_code": 0
+      "exit_code": 0,
+      "suite": "splash-calls",
+      "elapsed_ms": 1718
     },
     {
-      "suite": "datalink",
-      "elapsed_ms": 508,
+      "passed": true,
       "log": "datalink.log",
-      "passed": true,
-      "exit_code": 0
+      "exit_code": 0,
+      "suite": "datalink",
+      "elapsed_ms": 1459
     },
     {
-      "suite": "tower-strikes",
-      "elapsed_ms": 15580,
+      "passed": true,
       "log": "tower-strikes.log",
-      "passed": true,
-      "exit_code": 0
+      "exit_code": 0,
+      "suite": "tower-strikes",
+      "elapsed_ms": 1004
     },
     {
-      "suite": "command-routing",
-      "elapsed_ms": 412,
+      "passed": true,
       "log": "command-routing.log",
-      "passed": true,
-      "exit_code": 0
+      "exit_code": 0,
+      "suite": "command-routing",
+      "elapsed_ms": 696
     },
     {
-      "suite": "ground-roster",
-      "elapsed_ms": 375,
+      "passed": true,
       "log": "ground-roster.log",
-      "passed": true,
-      "exit_code": 0
+      "exit_code": 0,
+      "suite": "ground-roster",
+      "elapsed_ms": 1006
     },
     {
-      "suite": "reported-radio-requests",
-      "elapsed_ms": 1025,
-      "log": "reported-radio-requests.log",
       "passed": true,
-      "exit_code": 0
+      "log": "reported-radio-requests.log",
+      "exit_code": 0,
+      "suite": "reported-radio-requests",
+      "elapsed_ms": 2757
     }
   ],
   "input_files": [
@@ -153,31 +184,31 @@
       "path": "Build-Vorbis.ps1"
     },
     {
-      "sha256": "c4e3d43c615a2d9b108ebdc87e0917a5434abcaec689cb72a831b866c2541b48",
+      "sha256": "d071f31578b6b43e3606a0453d01e6c1dfab45b25b718899f55b07552d54a6a9",
       "path": "Build.ps1"
     },
     {
-      "sha256": "9471e2b61151eadbf1d863a1b7b476eef52498b6244ef1af188769e1e4af556b",
+      "sha256": "88515c9f6228023fedae71a22201dcc5766f471f0bb1c7aebd60ffa17c775bbd",
       "path": "services/launch.py"
     },
     {
-      "sha256": "dfdc422eebbb52d1501da63a99512004c250c032130b77293e8326f0141935ad",
+      "sha256": "4cc4ef95c15871fe7d4fbe779835d585fba251e7cb1666062d0a9222eb5af9a6",
       "path": "services/server.py"
     },
     {
-      "sha256": "3da39cbb75df4ed80b28d4a234cf23e5f24b6785cc8b11419707cefb80b0ca42",
+      "sha256": "21c9c7d73659eb2efb62d47a95436f23ec9e510386d8aed96eaf92ae87c0449e",
       "path": "setup/activation_recovery.py"
     },
     {
-      "sha256": "bf2b03a9a3570610a126400781d0d0c155e9e82bbdc4bf9a1d1433476d17b80e",
+      "sha256": "5a40d36bd920b93b706dd1ba2e7afe9808ae58e183b71cd42f9b41d6043ef93d",
       "path": "setup/bank_installer.py"
     },
     {
-      "sha256": "a66787152a1e278b196fef285b0c477fed4e9e9685269379c27cf3c219df027f",
+      "sha256": "d0a81703e39aa38d4086c9c93454ea1ba9b5b731f9a5b671a345a7894a89622d",
       "path": "setup/setup.py"
     },
     {
-      "sha256": "939fd4c269de59c4da2a7bacc1793132432b85c2c8b15e63a2c8ad3949920443",
+      "sha256": "855aae9121bca75210240e79f1a869b45d68d82e86481989c84a8d0553783dfa",
       "path": "src/AssemblyInfo.cs"
     },
     {
@@ -1197,7 +1228,7 @@
       "path": "src/Audio/Inverno/part219.wav"
     },
     {
-      "sha256": "89b551516b820ba022c8efc80cb860cb2506512291782db1912032dbc87a8bc0",
+      "sha256": "c025a5e06e8ac7b4706ebbc7922610bd8ec998c2298e0f63a419a4d6fc97852c",
       "path": "src/Audio/MpVoiceFloor.cs"
     },
     {
@@ -1205,7 +1236,7 @@
       "path": "src/Audio/MpVoiceFrame.cs"
     },
     {
-      "sha256": "9334dde61174d8ab202721967cb344dae35a5aee85ed3b988436ce6a5062c7bc",
+      "sha256": "3aa876ff02c70d17b377f7f5f205213c862e8d5ea093b2711b0d86b5271b8cb8",
       "path": "src/Audio/MpVoiceReorderBuffer.cs"
     },
     {
@@ -1349,11 +1380,11 @@
       "path": "src/Comms/CommandDispatch.cs"
     },
     {
-      "sha256": "24f145a3b49e330fda7548c6c4f94230af9036cc8fdd83c004287a92b87f07df",
+      "sha256": "d45eda92c4fcb346da036b2057d180ec424d6f1a9ed17561c6bdf0f79b039bde",
       "path": "src/Comms/CommsDirector.cs"
     },
     {
-      "sha256": "841e8999642be1b82e6c94f5d79874dbb3778d3f0457de952cd9b9bf26664ef5",
+      "sha256": "77f8ead9b3f7f8063fef5d8d8d39762b1e936722b2ec714c5bac43876b3d95a7",
       "path": "src/Comms/CommsDirectorAirspace.cs"
     },
     {
@@ -1405,11 +1436,11 @@
       "path": "src/Comms/DebugRadio.cs"
     },
     {
-      "sha256": "c62873fb4322d58d9125b5fad4a7bd8c0d92dcb7046e8c71d08363e9232b6344",
+      "sha256": "e80d4e5b0aa3986b51b27c0b39a19e75767fbb375a12aa93e599c358d6f4faf7",
       "path": "src/Comms/DeckPadProcedureController.cs"
     },
     {
-      "sha256": "7c84374d9295081b1b900484ec0faa61aca0cea33af135b2dfc64a4eb3e50721",
+      "sha256": "6c7eeec2d2ba97cf83d023ed86bcf4e4c5154222311d4887eb647b79b0e4c383",
       "path": "src/Comms/DeckPadProcedureSession.cs"
     },
     {
@@ -1561,7 +1592,7 @@
       "path": "src/Comms/MultiplayerPlayerIdentity.cs"
     },
     {
-      "sha256": "f83759cf41434f88ec142665a623a475e7cc9ae70b015f812b832d6c33cd8b33",
+      "sha256": "cd93baf2cdbe847ef9c912f1c1d4b29283c092a702c8b51b9997f6746b26e44c",
       "path": "src/Comms/MultiplayerRadio.cs"
     },
     {
@@ -1569,7 +1600,7 @@
       "path": "src/Comms/MultiplayerRadioPolicy.cs"
     },
     {
-      "sha256": "e7495b68042b77d29138e44e930a25f2e4230f9e5f963936e676d4f6fe77883c",
+      "sha256": "a8ff23d525b550100b4e6018dea040ea5b15aa4fa604fd3128faa135c06e7e61",
       "path": "src/Comms/MultiplayerRadioProtocol.cs"
     },
     {
@@ -1593,7 +1624,7 @@
       "path": "src/Comms/MultiplayerTeamVoice.cs"
     },
     {
-      "sha256": "d29886fa08fb7d77536090ab737b1724ba2f362366ef683bbed3ad1c97f6a175",
+      "sha256": "53d52315d75ce91dfa6b01c821d54be09be2a8a348a3eb6437368d66b2aa1250",
       "path": "src/Comms/MultiplayerTowerTraffic.cs"
     },
     {
@@ -1653,7 +1684,7 @@
       "path": "src/Comms/PlayerDialogue.cs"
     },
     {
-      "sha256": "c11455dd504913f9a4e070017907663bd3af0d323452d8e4f9314bb37dd8655f",
+      "sha256": "f64e435ef32a6f421a3a152a5d0f0dec04d524c4ba364c6e3f0132b30b5a6d20",
       "path": "src/Comms/PlayerRadioIdentity.cs"
     },
     {
@@ -1677,7 +1708,7 @@
       "path": "src/Comms/PlayerTaskFeedback.cs"
     },
     {
-      "sha256": "9c3333b9d06316a9cf6e8dcf32cadae5de42585d3a563d4650e70e43454e3967",
+      "sha256": "3cbb69dbd07159fb98d3b828b3f1ff5bf327ddd1357e345d4ac77dde9fb06666",
       "path": "src/Comms/ProceduralTowerController.cs"
     },
     {
@@ -1701,7 +1732,7 @@
       "path": "src/Comms/RadioPhraseRepairs.cs"
     },
     {
-      "sha256": "6d5069d445a5187f02ac8412c95e5e4dff2c398798a6567004fb1f29c5a9e96a",
+      "sha256": "8e366cb484e37ca6335a5bbf812854ac35594c41a40876db7e13c6402b12f7ad",
       "path": "src/Comms/RadioPttState.cs"
     },
     {
@@ -1733,7 +1764,7 @@
       "path": "src/Comms/SharedGroundVoiceHistory.cs"
     },
     {
-      "sha256": "75348367fd6b515b91fb1b79ee764edc06cfd9e6efad401b49200345cfae7d3e",
+      "sha256": "9332d8d2b9e207ccd69bbf9a59578d00ee109d4b50468070f3e4b8b99bd27733",
       "path": "src/Comms/SharedMissionLedger.cs"
     },
     {
@@ -1813,7 +1844,7 @@
       "path": "src/Comms/TowerProcedureCoverage.cs"
     },
     {
-      "sha256": "0f06812319a40fc2f4a8dbb77e04b05dc9fa0a803ef24a0d880448f896a91a80",
+      "sha256": "aad0ec79b7cbf3520c398d85894942ffa6bc248be7b4b65e6b562c5441c00daf",
       "path": "src/Comms/TowerProcedureSession.cs"
     },
     {
@@ -1837,7 +1868,7 @@
       "path": "src/Comms/TowerReplyContext.cs"
     },
     {
-      "sha256": "85de5d9773ac9674ab67b423952a4c80a205bb697da7e3bf2dec0f9f4a9db008",
+      "sha256": "9212d9204577078c12467d81a191b5cd77cf718fb8ebf23651e0efa9cfca94ff",
       "path": "src/Comms/TowerRunwaySelection.cs"
     },
     {
@@ -1845,7 +1876,7 @@
       "path": "src/Comms/TowerTrafficAuthority.cs"
     },
     {
-      "sha256": "223fb6e01328443db7c33e7b183eb7912dc041308ae721ac6ccea36a2ee596ac",
+      "sha256": "9d25a8a18b9605182fad53659d9f4bf39aac2acd83bd0f4384421c9aa07e2664",
       "path": "src/Comms/TransmissionQueue.cs"
     },
     {
@@ -1861,16 +1892,24 @@
       "path": "src/ContentPaths.cs"
     },
     {
-      "sha256": "1d513a5a88077cfcc406ab3402c6c0b518594ba4896a7bd98d70a2f8acacb7a0",
+      "sha256": "0ab762bea4ca27fb656b49c47e4fd7056e5d9345790c68d4e4c848c41e243483",
       "path": "src/ContentSetup.cs"
     },
     {
-      "sha256": "9212e60871ff9f4039e469ec0199d509e64ca2eeaa7237278b8580f73ad2cf06",
+      "sha256": "9e18472b36e009d610af58b5cd90dd42720c6dc5f695ab9c7c71d485af43a03e",
       "path": "src/ContentSetupView.cs"
     },
     {
-      "sha256": "10d52078ff596092fc07fb0da27ba27736fe7c1c7132c4b51b79d61e2c788299",
+      "sha256": "c5da9c44eb4fe19197c9d60913f71a0f8c0129e96fa784e5de132efb574636ba",
       "path": "src/FixedControllerSetting.cs"
+    },
+    {
+      "sha256": "6bd3c6f3215dc09d12cd21423d804b7710cf9d203e6eca1667373b476f7b2590",
+      "path": "src/Game/AdvancedSettings.cs"
+    },
+    {
+      "sha256": "cb2f48bcdff2e728aff68b3d844f93cc65535208d731f9fb3e635352478ac34a",
+      "path": "src/Game/AdvancedSettingsPage.cs"
     },
     {
       "sha256": "3f00e7790bb83f18c2761c42c6bcf1a6793f2133ddbad2bd892387b81ca6d825",
@@ -1941,7 +1980,7 @@
       "path": "src/Game/FriendlyTacticalRegistry.cs"
     },
     {
-      "sha256": "68298db54030770b5bc39a008ebeeddefd40dc56c66c9f087dea45ead050c676",
+      "sha256": "631b5d143d2d8cd77ae91735b943de15afccdb3734ff3a6aec23a8be3d9a3820",
       "path": "src/Game/GameAdapter.cs"
     },
     {
@@ -2013,7 +2052,7 @@
       "path": "src/Game/NativeTowerTelemetry.cs"
     },
     {
-      "sha256": "ef34058fdaa72d84611f50e79ecb4613da5f84cfecb8094888a88f5d26f514de",
+      "sha256": "5cbebda851ea4dc1bfc3ffdba50fad105d873093d487f9e3dc9fc6a226f11970",
       "path": "src/Game/NativeTowerTraffic.cs"
     },
     {
@@ -2065,6 +2104,10 @@
       "path": "src/Game/QuickRadioMenuModel.cs"
     },
     {
+      "sha256": "fc7c03db9f5581d6f6425e3ae923e7a0b571f1875c74d3bf390e56653e1f49b7",
+      "path": "src/Game/RadioBindingCapture.cs"
+    },
+    {
       "sha256": "7dc712cf9e67b638d7dfae50526894c3ff14b2eab499d8f7bbaac2dde993a841",
       "path": "src/Game/RadioHudCompactView.cs"
     },
@@ -2097,16 +2140,20 @@
       "path": "src/Game/RadioRelayPolicy.cs"
     },
     {
-      "sha256": "8a974987005721698bdc1db8a61113731b027aaed772fe375cec6ae9af65e107",
+      "sha256": "b0a61e37d9ea3fae32aa19936a0e8094b90c3e78c110046aec26a34b061a8295",
       "path": "src/Game/RadioSettingsMenu.cs"
     },
     {
-      "sha256": "611fc46d68e400002a6d3738a35d3ecf8c4d92c3ca2679a8f8701bd7a68b1156",
+      "sha256": "e76b69a95c1cfb849f64c389f025d62586887365d1058fe9050d4118498f5bb3",
       "path": "src/Game/RadioSettingsModel.cs"
     },
     {
       "sha256": "486fd60208380628d06294b35739cf53f9e8119e6bcdb3f0fba3028637318db0",
       "path": "src/Game/RadioShortcut.cs"
+    },
+    {
+      "sha256": "e55a00a3c6d8ee7ace898ffe0fd7a2c7aea320c4d6b5d0e8315a8e6c56cb0f07",
+      "path": "src/Game/RadioSupportPage.cs"
     },
     {
       "sha256": "54eaef2029d801a0936b5b575fccb6950e813f93712bf289ab7244037d9bbff3",
@@ -2157,6 +2204,10 @@
       "path": "src/Game/TowerCoverageMap.cs"
     },
     {
+      "sha256": "facbac76a3611a32840f9faba0ec4d0c5fca3bf69e12a298a4dc46bd0dea5a27",
+      "path": "src/Game/UpdateNotice.cs"
+    },
+    {
       "sha256": "318089e048c013c87a55ed01c66b7dba5a93d4ab00e6d1b837821670a7d99ac2",
       "path": "src/Game/VwsCompatibility.cs"
     },
@@ -2165,15 +2216,15 @@
       "path": "src/Game/WeaponPatches.cs"
     },
     {
-      "sha256": "433e5b2a7477385b178061f0a1d12fb075cad1fc0339bb0d2fef7bbde7f5689e",
+      "sha256": "573b0ca5e1b2a4c356689b6e6d7b12e79e932daf2956ed29b1626f2f277c5934",
       "path": "src/NvidiaSpeechAddon.cs"
     },
     {
-      "sha256": "1ef09ec36133bac7039be36ca87005537ba7c45c55bdf5710298d7649858c360",
+      "sha256": "14630f69ef99e2435706328bf28d0cd3a4e8244d5b4a56456827958f335272fb",
       "path": "src/Overwatch.csproj"
     },
     {
-      "sha256": "4e83e794a9f9876c2f2939d637f451e3f421743dd3c60546a76cb64e161a26fb",
+      "sha256": "5da242ad1c7baf9b8f26df913201761a6bfc23892e1d43ad03c6691dcc3481ab",
       "path": "src/Plugin.cs"
     },
     {
@@ -2185,7 +2236,7 @@
       "path": "src/RadioSessionLog.cs"
     },
     {
-      "sha256": "fb385ecd06ed889673bcd09484d4ef32f8ae83ef1fba82706b739064461d7847",
+      "sha256": "88f241f6b6aad83c8a0483fd8b70a1550bc9816c8998f410edf5fd392db08d27",
       "path": "src/ReleaseAssemblyInfo.cs"
     },
     {
@@ -2277,8 +2328,24 @@
       "path": "src/Speech/WaveCodec.cs"
     },
     {
+      "sha256": "3e7a8886563677e0206f8c64ba13a0cab11a122781e6bdb8398b7c33f21195c9",
+      "path": "src/Support/BugReport.cs"
+    },
+    {
+      "sha256": "b41122ba013592956e707cc2d712cc8dca98c40f9f74d950e479b647731d2657",
+      "path": "src/Support/report-endpoint.txt"
+    },
+    {
+      "sha256": "03b3a1360e9a3fc2da157e38637c7fb936d6da2347b711bd9df6c5b66d91f6a4",
+      "path": "src/Support/SupportClient.cs"
+    },
+    {
       "sha256": "e8b8cf5e2c3fcec1da5a1d7139b781ed033f2916c109ede8814bb20299f2d628",
       "path": "tests/AssignedCast.Tests.cs"
+    },
+    {
+      "sha256": "24af045fffead78ef8fd91f3bbe151b3787815002972d79a35370899dff2509f",
+      "path": "tests/Clearances.Tests.cs"
     },
     {
       "sha256": "99f422bb1b2f91b421f229e0529ea3f2bc401655e217a3d1ef6e02d07c773e9d",
@@ -2293,12 +2360,16 @@
       "path": "tests/Inverno.csv"
     },
     {
-      "sha256": "e79bb4b46605f1b74ae9bf3b3e81fc7077cb93b5858551cd8631a5132a81bcf4",
+      "sha256": "f850ea1405617cd804f57ffcd6c7fb18f56760470ef7abdda573a73bd428c3fd",
       "path": "tests/MissionLedger.Tests.cs"
     },
     {
       "sha256": "bc895f74e2d3c2c7c37bdf7f9f51e45cff58ebba4c54562bacf6d7523881229e",
       "path": "tests/Pipeline.Tests.cs"
+    },
+    {
+      "sha256": "d5280cbfe14f0216cca8d1a96de354e97254c5bcae2a22f985c3ab15a1e6af50",
+      "path": "tests/RadioBindingCapture.Tests.cs"
     },
     {
       "sha256": "edb274442a233c4a85d174b20b277e3bdf534367ebda226eb5cc714773981e1d",
@@ -2309,16 +2380,28 @@
       "path": "tests/Routing-verification.json"
     },
     {
+      "sha256": "16fcfa0946b78edd094622fe22b5e08c9a2a177e7e100f8bcd4f4323c24d6748",
+      "path": "tests/Sorties.Tests.cs"
+    },
+    {
+      "sha256": "f4a1c04b32364e6a0fb4e44bdc7b9318ba336dca3d9ec843480313675faf28e1",
+      "path": "tests/Support.Tests.cs"
+    },
+    {
       "sha256": "9bab3a8e9becf446c063d0402900a872988adc91e208624bbcc5485cc0781379",
       "path": "tests/TeamVoice.Tests.cs"
     },
     {
-      "sha256": "a49a400936a253a5acd188744c8f73150d73cbc59129dc2957f7e41eabf23872",
+      "sha256": "f21fcb520642e2359f91b99ed481054eca8159662cc4418726e46ec8680408bd",
       "path": "tests/Test-All.ps1"
     },
     {
       "sha256": "d12fb11c485d48622be3c5452a7fb203ee044fb45a43984cdc64bb91be4c7877",
       "path": "tests/Test-AssignedCast.ps1"
+    },
+    {
+      "sha256": "0f1952ebb20babd69d65921f27afaf5a509b1e71294185234eab597222c9880f",
+      "path": "tests/Test-Clearances.ps1"
     },
     {
       "sha256": "3e1a203399fbb1b70dc0c53f7c26ed57da56eb8beea07ac6091b5883715ee8ac",
@@ -2327,6 +2410,10 @@
     {
       "sha256": "989ef633ed01ca97987dd71329659c3cf8663fc4812f8a614247645cf5e8e5cc",
       "path": "tests/Test-Datalink.ps1"
+    },
+    {
+      "sha256": "ff876ce4d25406c3ec466a7a80c90c75dd75934233ecacd9fd55d64a75f5bc8c",
+      "path": "tests/Test-DiscordRelay.mjs"
     },
     {
       "sha256": "40c9ec542c64ef5d3d42200bee86fbad127e111e0ceaad657f20ce817695e6e2",
@@ -2341,7 +2428,7 @@
       "path": "tests/Test-Inbox.ps1"
     },
     {
-      "sha256": "284774611f84a65de63becb7908a0a6b9a984194fec55738d07fcd80e5ef040e",
+      "sha256": "e9055c937e2e4e710416c799e037efe5d99a06dd767a272e744d555504339444",
       "path": "tests/Test-Installer.py"
     },
     {
@@ -2349,7 +2436,7 @@
       "path": "tests/Test-Inverno.ps1"
     },
     {
-      "sha256": "0e43d39d3430adedbca75633708da7ca4ff196a39f1c57fed8e77f014f291cae",
+      "sha256": "c886c56bdc3436bb8fea78dc828242831ec98c25a3522e084faf70aef217e3bc",
       "path": "tests/Test-Launcher.py"
     },
     {
@@ -2357,11 +2444,19 @@
       "path": "tests/Test-Missions.ps1"
     },
     {
+      "sha256": "d7a1d6f70c1f48d0a2a09fc51081c07208dee5912b5f6cdaab968ea992284309",
+      "path": "tests/Test-Nvidia.py"
+    },
+    {
       "sha256": "f48ee2971cadb32cb0d4ebdc4d5f36811ba9ed1c28370b008920f3d19bfa0cd8",
       "path": "tests/Test-Pipeline.ps1"
     },
     {
-      "sha256": "4d9cfb6bfc80ec69ea373dbc93950ff7fca9b2c646eb01b90113c951250a5f2b",
+      "sha256": "8becd42aee7c9514167cdef4505d85e98cfe4c51f3519d4d2cf45227bd75e016",
+      "path": "tests/Test-RadioBindings.ps1"
+    },
+    {
+      "sha256": "fc10232b808ea90c2838005e1be8eaef84e2a6e450413091146aee32455eefd7",
       "path": "tests/Test-Release-Gates.py"
     },
     {
@@ -2381,8 +2476,12 @@
       "path": "tests/Test-Routing.ps1"
     },
     {
-      "sha256": "cb53ceee47abf72a37ce47f5622001fd3c2809be133723d03d060ab9efaacec8",
+      "sha256": "fd74be6a009be4a04e9f6112ee4a07fd19068eb82a03fa7bf3e3851e4b404a79",
       "path": "tests/Test-SplashCalls.ps1"
+    },
+    {
+      "sha256": "debc8e6de98e55585d7b726b01910958fd9e1eff17b435af83f95428c52ab1f1",
+      "path": "tests/Test-Support.ps1"
     },
     {
       "sha256": "1aab471e2c2d6cb4db359807ea0e375911f34a7569f69443ce3ba1fe9e67b706",
@@ -2397,7 +2496,7 @@
       "path": "tests/Test-Worker.py"
     },
     {
-      "sha256": "43a6a8c0501de2e7a837e5163af9fb3e7332180c3b1ec8efacc58e1d0bd59e8e",
+      "sha256": "abb335241237eee1857b20143c78d746385f6b6eb5d6b0bedf565ef5f6d72e96",
       "path": "tests/VoiceOrdering.Tests.cs"
     },
     {
@@ -2641,12 +2740,24 @@
       "path": "third-party/OVERWATCH.Vorbis.csproj"
     },
     {
-      "sha256": "67f1aa8e72dbcab95135f9d436ee5936e46c454f5fae1c1bbbc4459a5519096f",
+      "sha256": "eeef603b6db23f5325910e5a225b03ba373c33c1ed03b19e032645beaaf61c15",
       "path": "tools/Check-Release.py"
     }
   ],
   "live_gameplay_tested": false,
+  "inputs_changed_during_run": false,
   "authorship_certified": false,
-  "development_build": "1.12.0",
-  "binary_sha256": "6fbc95a80646df5aa641048827c9f7ce5d1f2a1959dfbc0567ca105aa257c7f0"
+  "toolchain": {
+    "python": "Python 3.12.14",
+    "powershell": "7.6.9"
+  },
+  "development_build": "1.12.1",
+  "reference_binary_tests_run": true,
+  "test_environment": "Compile-time API contracts and desktop test harnesses. Installed game assemblies unavailable. No live gameplay.",
+  "blocked_hook": "PlayerStationFirePatch",
+  "supplemental_checks": {
+    "non_hook_rewrite": 56,
+    "matching_harmony_attributes": 67,
+    "offline_relay": true
+  }
 }

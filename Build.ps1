@@ -9,7 +9,7 @@ Add-Type -Path (Join-Path $PSHOME 'Microsoft.CodeAnalysis.dll')
 Add-Type -Path (Join-Path $PSHOME 'Microsoft.CodeAnalysis.CSharp.dll')
 $trees = [System.Collections.Generic.List[Microsoft.CodeAnalysis.SyntaxTree]]::new()
 $sourceRoot = Join-Path $PSScriptRoot 'src'
-Get-ChildItem $sourceRoot -Recurse -Filter *.cs | Where-Object { $_.FullName -notmatch '\\obj\\|\\bin\\' } | Sort-Object FullName | ForEach-Object {
+Get-ChildItem $sourceRoot -Recurse -Filter *.cs | Where-Object { [IO.Path]::GetRelativePath($sourceRoot,$_.FullName) -notmatch '(^|[\\/])(obj|bin)[\\/]' } | Sort-Object FullName | ForEach-Object {
     $relativePath = 'src/' + [IO.Path]::GetRelativePath($sourceRoot, $_.FullName).Replace('\', '/')
     $trees.Add([Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText([IO.File]::ReadAllText($_.FullName), $null, $relativePath))
 }
@@ -47,5 +47,19 @@ try { $result = $compilation.Emit($stream, $null, $null, $null, $resources) } fi
 $result.Diagnostics | ForEach-Object { $_.ToString() } | Set-Content (Join-Path $PSScriptRoot 'bin/Build-diagnostics.txt')
 $result.Diagnostics | Where-Object { $_.Severity -eq 'Error' } | ForEach-Object { $_.ToString() }
 if (!$result.Success) { throw 'Compilation failed' }
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'services') -Destination (Join-Path $PSScriptRoot 'bin') -Recurse -Force
+# Distribute only the public report route. Reject credentials, direct webhooks and query strings.
+$reportPath = Join-Path $sourceRoot 'Support/report-endpoint.txt'
+$reportRoute = [IO.File]::ReadAllText($reportPath).Trim()
+if ($reportRoute -cnotmatch '\Ahttps://[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev/v1/reports\z' -or $reportRoute.Length -gt 255) {
+    throw 'Invalid public OVERWATCH report address. Keep Discord credentials out of the build.'
+}
+[IO.File]::WriteAllText((Join-Path $PSScriptRoot 'bin/report-endpoint.txt'), $reportRoute + [Environment]::NewLine)
+# Stage first-party scripts only. The verified release supplies the portable
+# runtime, pinned descriptors and model payloads separately.
+foreach($folder in 'services','Setup'){
+    $dest=Join-Path $PSScriptRoot "bin/$folder"
+    New-Item -ItemType Directory -Force $dest | Out-Null
+    Get-ChildItem (Join-Path $PSScriptRoot $folder.ToLowerInvariant()) -File -Filter '*.py' |
+        Copy-Item -Destination $dest -Force
+}
 Write-Output "Built $outputPath"

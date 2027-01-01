@@ -72,6 +72,18 @@ For Overwatch, select Command and identify yourself. For Tower, verify the curre
 
 If the brief or announcement still goes missing, include the target location, callsign and approximate time in your report.
 
+## Recognition works but the controller stays silent
+
+Check the log for a successful speech command followed by an unavailable recording. Older builds could use a custom single-player identity without matching audio. On those builds, close the game, back up the config and restore `PlayerCallsign = Falcon 1-1` under `[General]` in `BepInEx/config/com.tommad.overwatch.cfg`. Builds with the callsign fix ignore this legacy value. Multiplayer continues to use the host assignment.
+
+## Updates and bug reports
+
+Open **Settings → OVERWATCH → Support**. **Check now** looks up the latest stable GitHub release. Automatic checks are on by default and run once per launch at the main menu after onboarding. GitHub receives a normal HTTPS request and the connecting IP address. Toggle **Auto check** off to stop startup requests. **Open GitHub releases** opens the official releases page. Download and install updates with the game closed.
+
+Describe the issue in up to 1,200 characters. If you want a reply, enter your **Discord username** in the optional box. Use your username, not a display name. The preview shows the name exactly as it will appear in the attachment. Anyone in the support channel can read it. Leave it blank to omit it. Select **Review report and log**. The preview contains the mod and game versions, your description and up to 16,000 characters of recent OVERWATCH entries from the last 256 KiB of `BepInEx/LogOutput.log`. Missing or locked logs are marked as unavailable. Check every page. Filters omit common private lines but can miss identifying details. Go back to edit or use **Copy report** to remove more details manually. Copying places the preview on your clipboard.
+
+**Send log to Discord** uploads that preview to the displayed relay for the OVERWATCH support channel. Channel members can read the attachment. The relay provider receives the request and the connecting IP address for rate limiting. The mod sends no audio files, configuration files or full log. If delivery is unconfigured or fails, copy the preview and share it manually with support. The mod never retries automatically.
+
 ## Useful logs and a useful report
 
 The standard plugin log is **`BepInEx/LogOutput.log`** under the game folder. If a setup/service failure produces an additional log, include the relevant section and exact path/message. If a private playtest support collector was supplied separately, follow that tester's instructions; it is not part of the public mod.

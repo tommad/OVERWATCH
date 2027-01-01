@@ -104,7 +104,12 @@ namespace Overwatch.Comms {
    if(!ApproachDestination(world,out var home)||TowerControlWorld.Layout.Find(home.Name)?.Operational!=true){
     _approachContact=false;_approachDestination=0;_arrivalVisualUntil=float.NegativeInfinity;_towerPermit=null;_towerProcedure.Reset();MultiplayerRadio.ReleaseTowerTraffic();TowerControlWorld.Guidance=null;return;
    }
-   if(world.Player.Grounded){_arrivalVisualUntil=float.NegativeInfinity;if(_approachHandoffFinished){_approachContact=false;_approachDestination=0;}TowerControlWorld.Guidance=null;return;}
+   if(world.Player.Grounded){
+    // A landing before the handoff still ends approach control. Do not let
+    // an old destination block the next departure.
+    _arrivalVisualUntil=float.NegativeInfinity;_approachContact=_approachHandoffQueued=_approachHandoffFinished=false;
+    _approachDestination=0;_approachReplyStation=null;TowerControlWorld.Guidance=null;return;
+   }
    if(world.Player.RunwayProceduresSupported&&ProcedureStationAllowed(home)&&_towerProcedure.Begin(world.Player,home,true))home=ApplyTowerTraffic(world,home);
    if(!_approachHandoffFinished)_towerPermit=null;
    UpdateApproachGuidance(world,home);var current=TowerControlWorld.Current;

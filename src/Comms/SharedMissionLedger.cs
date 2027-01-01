@@ -28,7 +28,10 @@ namespace Overwatch.Comms
             {
                 contract=conflicts[0];
                 var existing=contract;
-                if(contract.Role!=role||!contract.Members.ContainsKey(owner)&&!join||contract.Members.Count+waiting.Values.Count(r=>r.Contract==existing)>=8)return false;
+                bool member=contract.Members.ContainsKey(owner);
+                if(contract.Role!=role||!member&&!join)return false;
+                int joining=waiting.Values.Count(r=>r.Contract==existing&&!existing.Members.ContainsKey(r.Owner));
+                if(!member&&contract.Members.Count+joining>=8)return false;
                 // Joining uses the existing contract's full target set, never a parallel copy.
                 if(join&&contract.Members.Count==0)return false;
             }
@@ -51,8 +54,11 @@ namespace Overwatch.Comms
         internal void Lease(uint owner,uint active,float now)
         {
             foreach(var contract in Contracts.Values)
-                if(contract.Members.ContainsKey(owner))
-                {if(contract.Key==active)contract.Members[owner]=now+30;else contract.Members.Remove(owner);}
+            {
+                if(!contract.Members.TryGetValue(owner,out var until))continue;
+                if(contract.Key==active&&until>=now)contract.Members[owner]=now+30;
+                else contract.Members.Remove(owner);
+            }
             Prune();
         }
         internal void Release(uint owner){waiting.Remove(owner);foreach(var contract in Contracts.Values)contract.Members.Remove(owner);Prune();}

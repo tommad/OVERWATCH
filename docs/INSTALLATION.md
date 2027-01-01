@@ -4,6 +4,10 @@
 
 OVERWATCH 1.12 runs on 64-bit Windows with Nuclear Option 0.35 and [BepInEx 5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.4). You can use a microphone for radio calls or use the supported actions in the digital radio menu and map task board.
 
+## Test 1.12.1 RC 1
+
+For the [prerelease](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.12.1-rc.1), download **OVERWATCH-1.12.1-rc.1-NO-0.35-Full.zip** and follow steps 2 onward below. Keep the bundled report-endpoint.txt beside Overwatch.dll. Use the same prerelease on every test PC. Back up your current folder and configuration before changing builds.
+
 ## Clean manual install
 
 1. Download **[OVERWATCH-1.12-NO-0.35-Full.zip](https://github.com/tommad/OVERWATCH/releases/download/overwatch-v1.12.0/OVERWATCH-1.12-NO-0.35-Full.zip)**. It contains the complete recording bank and offline CPU speech recognition.
@@ -40,6 +44,12 @@ When switching to the Full ZIP, remove the previous OVERWATCH plugin through its
 | **NOVR** | Headset radio UI is available for testing. Physical headset verification is still open. |
 
 Recorded radio playback runs independently of speech recognition. The optional NVIDIA download is stored in the configured OVERWATCH data folder. AMD GPU acceleration is under investigation. Already installed, verified NVIDIA files can be reused.
+
+### Verify or repair NVIDIA speech
+
+Under **Settings → OVERWATCH → Optional add-ons → NVIDIA speech options**, choose **Verify and repair**. If the NVIDIA runtime is in use, switch to CPU speech and restart first so Windows can release the files. Keep the game on CPU during repair.
+
+The installer checks file contents against the pinned manifest and reuses verified components. Pause and resume are supported. Repair keeps the CPU selection. To try GPU recognition again, select NVIDIA speech and restart. The installer leaves display drivers and system CUDA installations alone.
 
 ## Update, roll back or uninstall
 

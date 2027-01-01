@@ -38,15 +38,18 @@ namespace Overwatch
 
         public const string Name = "Overwatch | Dynamic Radio Network";
 
-        public const string Version = "1.12.0";
+        public const string Version = "1.12.1";
 
-        internal const string DisplayVersion = "1.12";
+        internal const string ReleaseSuffix = "-rc.1";
+        internal const string DisplayVersion = "1.12.1 RC 1";
 
 
 
         internal static ManualLogSource Log;
 
         internal static Config Cfg;
+        internal static Support.SupportClient SupportDesk;
+        private readonly UpdateNotice _updates = new UpdateNotice();
 
 
 
@@ -81,6 +84,8 @@ namespace Overwatch
             ImportLegacySettings();
 
             Cfg = new Config(base.Config);
+            SupportDesk = new Support.SupportClient(Version, Support.SupportHttp.LoadRelay(ContentPaths.PluginRoot),
+                Support.SupportHttp.Check, Support.SupportHttp.Post, ReleaseSuffix.Length != 0);
 
 
 
@@ -233,6 +238,8 @@ namespace Overwatch
             NvidiaSpeechAddon.Current?.Tick();
 
             _welcome.Tick(Cfg,RadioRuntime.RecognitionSnapshot);
+            SupportDesk.Tick();
+            _updates.Tick(SupportDesk, Cfg, RadioRuntime.RecognitionSnapshot);
 
         }
 
@@ -280,6 +287,7 @@ namespace Overwatch
             CounterBatteryHud.Draw();
 
             RadioNetPanel.Draw();
+            _updates.Draw(SupportDesk);
 
         }
 
@@ -304,6 +312,7 @@ namespace Overwatch
 
 
             _welcome.Dispose();
+            SupportDesk = null;
 
             NvidiaSpeechAddon.Current?.Dispose();
 
@@ -348,6 +357,7 @@ namespace Overwatch
         public readonly ConfigEntry<string> ContentDirectory;
 
         internal readonly ConfigEntry<bool> FirstRunWelcomeSeen;
+        internal readonly ConfigEntry<bool> CheckForUpdates;
 
         internal readonly ConfigEntry<bool> NvidiaSpeechEnabled;
 
@@ -357,9 +367,7 @@ namespace Overwatch
 
         public readonly ConfigEntry<bool> Enabled;
 
-        public readonly ConfigEntry<string> PlayerCallsign;
-
-        public string EffectivePlayerCallsign=>Comms.PlayerRadioIdentity.Resolve(PlayerCallsign.Value);
+        public string EffectivePlayerCallsign=>Comms.PlayerRadioIdentity.Effective;
 
         public readonly ConfigEntry<string> AwacsCallsign;
 
@@ -595,7 +603,9 @@ namespace Overwatch
         {
 
             _file=f;
+            ConfigurationManagerAttributes.AddWarning(f);
 
+            CheckForUpdates = f.Bind("Support", "CheckForUpdates", true, "Check GitHub for a stable OVERWATCH release once at the main menu. No automatic downloads.");
             FirstRunWelcomeSeen = f.Bind("Onboarding", "WelcomeSeen", false, "Whether the first-run welcome has been dismissed.");
 
             NvidiaSpeechEnabled = f.Bind("VoiceCommands", "UseNvidiaSpeechAddon", true, "Use the verified optional NVIDIA speech model when installed. Restart the game after changing this.");
@@ -658,9 +668,7 @@ namespace Overwatch
 
             Enabled = f.Bind("General", "Enabled", true, "Master switch for all Overwatch functionality.");
 
-            PlayerCallsign = f.Bind("General", "PlayerCallsign", "Falcon 1-1", "Local pilot identity used when a host has not assigned a shared callsign.");
-
-            AwacsCallsign = f.Bind("General", "AwacsCallsign", "Overwatch", new ConfigDescription("Fixed controller identity; legacy setting is normalized to Overwatch.",null,new FixedControllerSetting()));
+            AwacsCallsign = f.Bind("General", "AwacsCallsign", "Overwatch", new ConfigDescription("The controller always uses Overwatch.", null, new ConfigurationManagerAttributes(), System.ComponentModel.BrowsableAttribute.No));
 
             AwacsCallsign.Value="Overwatch";
 
@@ -790,11 +798,11 @@ namespace Overwatch
 
             RadioNetDisplay = f.Bind("RadioChannels", "ShowDisplay", true, "Show the compact read-only radio panel. All controls use channel up/down, monitor selected channel and priority Command bindings.");
 
-            RadioChannelNext = f.Bind("RadioChannels", "NextChannel", new KeyboardShortcut(KeyCode.PageUp,KeyCode.LeftControl), "Channel up. Rebind for HOTAS through the config manager.");
+            RadioChannelNext = f.Bind("RadioChannels", "NextChannel", new KeyboardShortcut(KeyCode.PageUp,KeyCode.LeftControl), "Channel up. Rebind in Settings > OVERWATCH > Voice & controls.");
 
             RadioInputDiagnostics=f.Bind("Diagnostics","RadioInputDiagnostics",true,"Record configured radio/PTT control transitions and blocking reasons only while a mission has game focus. No typed text or keyboard activity from other applications. Disable to pause input diagnostics.");
 
-            RadioChannelPrevious = f.Bind("RadioChannels", "PreviousChannel", new KeyboardShortcut(KeyCode.PageDown,KeyCode.LeftControl), "Channel down. Rebind for HOTAS through the config manager.");
+            RadioChannelPrevious = f.Bind("RadioChannels", "PreviousChannel", new KeyboardShortcut(KeyCode.PageDown,KeyCode.LeftControl), "Channel down. Rebind in Settings > OVERWATCH > Voice & controls.");
 
             RadioMonitorCommandToggle = f.Bind("RadioChannels", "ToggleCommandMonitor", new KeyboardShortcut(KeyCode.Keypad0), "Toggle priority Command broadcasts independently of full-channel monitors.");
 

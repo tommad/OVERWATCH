@@ -27,7 +27,14 @@ def build_plan(root, arguments, environment=None):
         else:
             backend = "cpu"
             warnings.append("ROCm runtime unavailable. Using CPU recognition.")
-    if backend != "cpu" and (gpu / "cuda").is_dir():
+    if external and backend in ("auto", "cuda"):
+        model = gpu / "models/large-v3-turbo"
+        required = [model / name for name in ("model.bin", "config.json", "tokenizer.json")]
+        required += [gpu / "cuda" / name for name in ("cublas64_12.dll", "cudnn64_9.dll", "cudart64_12.dll")]
+        if not all(path.is_file() for path in required):
+            backend = "cpu"
+            warnings.append("Incomplete NVIDIA speech add-on. Using CPU recognition. Run Verify and repair.")
+    if backend in ("auto", "cuda") and (gpu / "cuda").is_dir():
         native.append(gpu / "cuda")
     for dependency in dependencies:
         if not dependency.is_dir():

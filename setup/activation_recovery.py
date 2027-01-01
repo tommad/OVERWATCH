@@ -13,7 +13,7 @@ def recover(root, *, no_links, ready, atomic_json, error):
     try:
         entry = json.loads(journal.read_bytes())
         bank, previous, checksum = entry["bank_id"], entry["previous"], entry["manifest_sha256"]
-        if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{1,79}", bank):
+        if not re.fullmatch(r"[a-z0-9][a-z0-9_.-]{1,63}", bank):
             raise ValueError("bank name")
         if not re.fullmatch("previous-" + re.escape(bank) + r"-[a-f0-9]{8}", previous):
             raise ValueError("retained bank name")

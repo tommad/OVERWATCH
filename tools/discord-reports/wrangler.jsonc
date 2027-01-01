@@ -1,0 +1,12 @@
+{
+  "name": "overwatch-reports",
+  "main": "worker.mjs",
+  "compatibility_date": "2025-07-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "ratelimits": [
+    { "name": "REPORT_LIMIT", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } },
+    { "name": "CHANNEL_LIMIT", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }
+  ]
+}

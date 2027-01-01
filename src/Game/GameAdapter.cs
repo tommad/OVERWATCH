@@ -244,7 +244,7 @@ namespace Overwatch.Game
 
         private static bool CrossingLandingActive(global::Airbase.Runway strip)
         {
-            var crossings = CrossingStrips?.GetValue(strip) as System.Collections.Generic.List<global::Airbase.Runway>;
+            var crossings = CrossingStrips?.GetValue(strip) as System.Collections.Generic.IEnumerable<global::Airbase.Runway>;
             if (crossings == null) throw new InvalidOperationException("Crossing runway data unavailable");
             foreach (var other in crossings)
                 if (other != null && other.LandingsInProgress()) return true;

@@ -69,7 +69,10 @@ namespace Overwatch.Comms
         internal static bool Waiting { get; private set; }
         internal static bool Delivered {get;private set;}
         internal static void Deliver(){if(_local!=null)Delivered=true;}
-        internal static string Resolve(string configured) => _local ?? configured;
+        // Only host-assigned Falcon slots have matching recorded addresses.
+        // Old [General] PlayerCallsign entries must never override the local slot.
+        static readonly string SinglePlayer = PlayerCallsignRoster.NameFor(1);
+        internal static string Effective => _local ?? SinglePlayer;
         internal static string Assigned => _local;
         internal static void AwaitHost() { _local = null; Waiting = true;Delivered=false; }
         internal static bool Assign(int slot)

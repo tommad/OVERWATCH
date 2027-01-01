@@ -2,9 +2,17 @@
 
 [Manual](README.md) · [Download OVERWATCH 1.12](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.12.0) · [What’s next](ROADMAP.md)
 
+## 1.12.1 RC 1 verification
+
+This Windows x64 prerelease targets Nuclear Option 0.35.x. The build used BepInEx 5.4.23.4, Unity 6000.3.28 module references, Mono framework libraries, and compile-time contracts for game, Mirage and UI APIs drawn from the shipped 1.12 plugin. No game libraries or substitute reference DLLs ship in the ZIP. A control build from commit 6b2d1a8 reproduced both 1.12 DLLs exactly. The candidate adds no new game or Mirage member references. Both new TextMeshPro input APIs were checked against Unity's source.
+
+The [suite receipt](../verification/results.json) records 24 passing suites out of 25. The full run included binary tests with compile-time references. Test-Rewrite stopped at the PlayerStationFirePatch reflection check because the installed game's private targets were unavailable. The other 56 checks passed separately. All 67 Harmony attributes match 1.12. This comparison cannot establish whether hooks bind at runtime. Discord forwarding was verified separately with one synthetic attachment. The optional username was tested offline.
+
+Before a stable release, rerun with an installed game, check the hooks, fly solo and with a second player, and test the HOTAS and NVIDIA hardware paths. Verify shared controller authority in a trusted lobby. The stable release review still needs matching provenance, content and acceptance evidence.
+
 ## 1.12 verification
 
-Built against Nuclear Option 0.35.4 (Steam build 27635720). All 20 [automated suites](../verification/results.json) passed. These include 59 ground roster checks, 163 radio request checks and tests for Inverno, tower strikes, controller authority, datalink and splash calls.
+Built against Nuclear Option 0.35.4 (Steam build 27635720). All 20 [automated suites](https://github.com/tommad/OVERWATCH/blob/overwatch-v1.12.0/verification/results.json) passed. These include 59 ground roster checks, 163 radio request checks and tests for Inverno, tower strikes, controller authority, datalink and splash calls.
 
 Live flight and multiplayer testing of this build remain open. Check a fresh launch, both departure choices, radio volume during music, friendly HUD labels and tower incidents. With a matched host and client, confirm that losing an emitter track clears the marker and stops vectors.
 

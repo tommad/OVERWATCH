@@ -46,12 +46,12 @@ namespace Overwatch.Game {
             if(content!=null){content.SetActive(true);var rect=content.transform as RectTransform;rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;rect.offsetMin=Vector2.zero;rect.offsetMax=Vector2.zero;}
         }
     }
-    internal sealed class RadioSettingsPage:MonoBehaviour {
+    internal sealed partial class RadioSettingsPage:MonoBehaviour {
         public TMP_FontAsset Font;public Color TextColor=new Color(.9f,.94f,.94f);
         RadioSettingsModel _model;string _group="Audio";RectTransform _root,_rows;TMP_Text _notice;
-        RadioSetting _capture;TMP_Text _captureLabel;int _armedFrame;bool _counted;
+        RadioSetting _capture;TMP_Text _captureLabel;bool _counted;
         Button _syncRetry;
-        static readonly string[] Groups={"Tutorial","Audio","Voice & controls","HUD","Gameplay","Easter eggs","Optional add-ons","Debug"};
+        static readonly string[] Groups={"Tutorial","Audio","Voice & controls","HUD","Gameplay","Easter eggs","Optional add-ons","Advanced","Debug","Support"};
         static readonly RadioTutorialNavigation TutorialPosition=new RadioTutorialNavigation();
         bool _standaloneTutorial;
         internal void ConfigureStandaloneTutorial()
@@ -68,19 +68,34 @@ namespace Overwatch.Game {
             _model=new RadioSettingsModel(Plugin.Cfg);
             Build();
         }
-        void OnDisable(){_capture=null;if(_counted){RadioSettingsMenu.OpenPages=Math.Max(0,RadioSettingsMenu.OpenPages-1);_counted=false;}}
+        void OnDisable(){StopCapture();if(_counted){RadioSettingsMenu.OpenPages=Math.Max(0,RadioSettingsMenu.OpenPages-1);_counted=false;}}
         void Build(){
             if(_root!=null){_root.gameObject.SetActive(false);Object.Destroy(_root.gameObject);}
             _root=Rect("Contents",transform);Stretch(_root);Image(_root,Panel);
             if (!_standaloneTutorial)
             {
                 var heading=Label(_root,"OVERWATCH",27);Place(heading.rectTransform,20,12,650,42);
-                var hint=Label(_root,"Radio, voice controls and cockpit display",17,Dim);Place(hint.rectTransform,20,53,650,28);
-                var tabs=Rect("Sections",_root);tabs.anchorMin=new Vector2(0,1);tabs.anchorMax=new Vector2(1,1);tabs.pivot=new Vector2(0,1);tabs.anchoredPosition=new Vector2(20,-91);tabs.sizeDelta=new Vector2(-40,38);
-                var tabLayout=tabs.gameObject.AddComponent<HorizontalLayoutGroup>();tabLayout.spacing=6;tabLayout.childForceExpandWidth=true;tabLayout.childForceExpandHeight=true;
-                foreach(var group in Groups){string selected=group;Button(tabs,group,()=>{_capture=null;_group=selected;Build();},group==_group);}
+                _shownRelease = null;
+                _updateHint=Label(_root,"Radio, voice controls and cockpit display",17,Dim);
+                var hint=_updateHint;Place(hint.rectTransform,20,53,650,28);
+                // Split crowded menus into two rows so the longer labels fit.
+                int columns = _root.rect.width >= 1140 ? Groups.Length : (Groups.Length + 1) / 2;
+                RectTransform tabs = null;
+                for (int i=0; i<Groups.Length; i++)
+                {
+                    if (i%columns==0)
+                    {
+                        tabs=Rect("Sections",_root);
+                        tabs.anchorMin=new Vector2(0,1);tabs.anchorMax=new Vector2(1,1);tabs.pivot=new Vector2(0,1);
+                        tabs.anchoredPosition=new Vector2(20,-87-42*(i/columns));tabs.sizeDelta=new Vector2(-40,36);
+                        var layoutGroup=tabs.gameObject.AddComponent<HorizontalLayoutGroup>();
+                        layoutGroup.spacing=6;layoutGroup.childForceExpandWidth=true;layoutGroup.childForceExpandHeight=true;
+                    }
+                    string selected=Groups[i];
+                    Button(tabs,selected=="Optional add-ons"?"Add-ons":selected,()=>{StopCapture();_group=selected;Build();},selected==_group);
+                }
             }
-            var viewport=Rect("Scroll",_root);viewport.anchorMin=new Vector2(0,0);viewport.anchorMax=Vector2.one;viewport.offsetMin=new Vector2(20,_standaloneTutorial?0:112);viewport.offsetMax=new Vector2(-20,_standaloneTutorial?0:-143);
+            var viewport=Rect("Scroll",_root);viewport.anchorMin=new Vector2(0,0);viewport.anchorMax=Vector2.one;viewport.offsetMin=new Vector2(20,_standaloneTutorial?0:112);viewport.offsetMax=new Vector2(-20,_standaloneTutorial?0:(_root.rect.width>=1140?-135:-177));
             Image(viewport,new Color(.07f,.09f,.1f));viewport.gameObject.AddComponent<RectMask2D>();
             var scroll=viewport.gameObject.AddComponent<ScrollRect>();scroll.horizontal=false;scroll.movementType=ScrollRect.MovementType.Clamped;scroll.scrollSensitivity=35;scroll.viewport=viewport;
             _rows=Rect("Rows",viewport);_rows.anchorMin=new Vector2(0,1);_rows.anchorMax=Vector2.one;_rows.pivot=new Vector2(.5f,1);_rows.offsetMin=Vector2.zero;_rows.offsetMax=Vector2.zero;scroll.content=_rows;
@@ -88,15 +103,21 @@ namespace Overwatch.Game {
             var fitter=_rows.gameObject.AddComponent<ContentSizeFitter>();fitter.verticalFit=ContentSizeFitter.FitMode.PreferredSize;
             if(_group=="Tutorial")viewport.gameObject.AddComponent<RadioTutorialColumn>().Configure(_rows);
             if(_group=="Tutorial")BuildTutorial();
+            else if(_group=="Advanced")BuildAdvanced();
+            else if(_group=="Support")BuildSupport();
             else if(_group=="Debug")BuildDebug();
             else if(_group=="Optional add-ons")BuildAddons();
-            else foreach(var item in _model.Items)if(item.Group==_group)Row(item);
+            else {
+                if (_group == "Voice & controls") DeviceRow();
+                foreach(var item in _model.Items)if(item.Group==_group)Row(item);
+            }
             if (_standaloneTutorial) return;
             var footer=Rect("Footer",_root);footer.anchorMin=Vector2.zero;footer.anchorMax=new Vector2(1,0);footer.pivot=Vector2.zero;footer.anchoredPosition=new Vector2(20,14);footer.sizeDelta=new Vector2(-40,85);
             _notice=Label(footer,_group=="Tutorial"?"Guide uses saved bindings. Apply any pending edits before trying them.":
+                _group=="Support"?"Support actions take effect immediately. Only Send uploads a report.":
                 _group=="Debug"?"Cameo actions apply immediately.":"Changes apply when you select Apply.",16,Dim);Place(_notice.rectTransform,0,0,780,28);
-            var cancel=Button(footer,"Cancel changes",()=>{_model.Discard();_capture=null;Build();});Place(cancel.transform as RectTransform,0,37,180,38);
-            var apply=Button(footer,"Apply",()=>{if(_model.Apply(out var message)){_notice.color=Accent;}else _notice.color=new Color(1,.5f,.35f);_notice.text=message;},true);Place(apply.transform as RectTransform,194,37,150,38);
+            var cancel=Button(footer,"Cancel changes",()=>{_model.Discard();StopCapture();Build();});Place(cancel.transform as RectTransform,0,37,180,38);
+            var apply=Button(footer,"Apply",()=>{StopCapture();if(_model.Apply(out var message)){_notice.color=Accent;}else _notice.color=new Color(1,.5f,.35f);_notice.text=message;},true);Place(apply.transform as RectTransform,194,37,150,38);
             if (Comms.MultiplayerRadio.ShowStatus && !Comms.MultiplayerRadio.Host)
             {
                 _syncRetry=Button(footer,"Retry synchronization",()=>{_notice.text=Comms.MultiplayerRadio.RetrySynchronization();});
@@ -116,7 +137,7 @@ namespace Overwatch.Game {
                 TutorialText(card,"The NVIDIA download is offered on supported Windows installs using an NVIDIA graphics adapter. CPU speech is available.",17,Dim);
                 return;
             }
-            TutorialText(card,"Download the NVIDIA model here anytime. After downloading, use NVIDIA speech options to switch between NVIDIA and CPU speech, then restart the game.",17,Dim);
+            TutorialText(card,"Download or repair the NVIDIA model here. To repair an active model, switch to CPU speech and restart first.",17,Dim);
             Button(TutorialButtonRow(card),"NVIDIA speech options",addon.ShowOptions,true);
         }
         void BuildDebug()
@@ -181,7 +202,7 @@ namespace Overwatch.Game {
             var progress=Label(row,(TutorialPosition.Index+1)+" / "+count,17,Dim);progress.alignment=TextAlignmentOptions.Center;
             var next=Button(row,TutorialPosition.HasNext(count)?"Next lesson":"Back to start",()=>{if(TutorialPosition.HasNext(count))TutorialMove(1,count);else{TutorialPosition.Select(0,count);Build();}},true);
         }
-        void TutorialSettingsLink(string group){_capture=null;_group=group;Build();}
+        void TutorialSettingsLink(string group){StopCapture();_group=group;Build();}
         void BuildTutorial(){
             var lessons=RadioTutorial.Lessons(TutorialContext());TutorialPosition.Select(TutorialPosition.Index,lessons.Length);var lesson=lessons[TutorialPosition.Index];
             var heading=TutorialStack("Tutorial lesson",_rows);Image(heading,new Color(.075f,.15f,.16f));
@@ -298,7 +319,17 @@ namespace Overwatch.Game {
             if(!string.IsNullOrEmpty(item.Help)){var help=Label(row,item.Help,14,Dim);help.enableWordWrapping=true;help.rectTransform.anchorMin=Vector2.zero;help.rectTransform.anchorMax=new Vector2(1,0);help.rectTransform.pivot=Vector2.zero;help.rectTransform.anchoredPosition=new Vector2(10,4);help.rectTransform.sizeDelta=new Vector2(-20,34);}
             var control=Rect("Control",row);control.anchorMin=new Vector2(.61f,1);control.anchorMax=new Vector2(1,1);control.pivot=new Vector2(0,1);control.offsetMin=new Vector2(0,-43);control.offsetMax=new Vector2(-10,-5);
             if(item.Draft is bool){var button=Button(control,(bool)item.Draft?"ON":"OFF",null);Stretch(button.transform as RectTransform);var text=button.GetComponentInChildren<TMP_Text>();button.onClick.AddListener(()=>{item.Draft=!(bool)item.Draft;text.text=(bool)item.Draft?"ON":"OFF";});}
-            else if(item.Binding){var button=Button(control,item.Draft.ToString(),null);Stretch(button.transform as RectTransform);var text=button.GetComponentInChildren<TMP_Text>();button.onClick.AddListener(()=>{if(_captureLabel!=null&&_capture!=null)_captureLabel.text=_capture.Draft.ToString();_capture=item;_captureLabel=text;_armedFrame=Time.frameCount+2;text.text="Press a key…";_notice.text="Press a keyboard, mouse or joystick button. Escape cancels.";});}
+            else if(item.Binding){
+                var button=Button(control,item.Draft.ToString(),null);
+                Stretch(button.transform as RectTransform);
+                var text=button.GetComponentInChildren<TMP_Text>();
+                button.onClick.AddListener(()=>BeginCapture(item,text));
+            }
+            else if(item.Draft is int && item.Entry.Description.AcceptableValues is AcceptableValueRange<int> range){
+                var button=Button(control,item.Draft.ToString(),null);Stretch(button.transform as RectTransform);
+                var text=button.GetComponentInChildren<TMP_Text>();
+                button.onClick.AddListener(()=>{int n=(int)item.Draft;item.Draft=n>=range.MaxValue?range.MinValue:n+1;text.text=item.Draft.ToString();});
+            }
             else if(item.Draft is float){
                 var value=Label(control,Format(item),16,Accent);value.alignment=TextAlignmentOptions.Right;value.rectTransform.anchorMin=new Vector2(.72f,0);value.rectTransform.anchorMax=Vector2.one;value.rectTransform.offsetMin=Vector2.zero;value.rectTransform.offsetMax=Vector2.zero;
                 var rail=Rect("Slider",control);rail.anchorMin=Vector2.zero;rail.anchorMax=new Vector2(.68f,1);rail.offsetMin=new Vector2(6,0);rail.offsetMax=new Vector2(-6,0);
@@ -315,13 +346,103 @@ namespace Overwatch.Game {
                 var button=Button(control,selected,null);Stretch(button.transform as RectTransform);var text=button.GetComponentInChildren<TMP_Text>();button.onClick.AddListener(()=>{selected=options[(options.IndexOf(selected)+1)%options.Count];item.Draft=selected=="Default"?"":selected;text.text=selected;});
             }
         }
-        static string Format(RadioSetting x)=>x.Percent?Mathf.RoundToInt((float)x.Draft*100)+"%":((float)x.Draft).ToString("0.##")+(x.Entry.Definition.Key=="ChancePerMissionPercent"?"%":"");
-        void Update(){if(_syncRetry!=null)_syncRetry.interactable=Comms.MultiplayerRadio.CanRetrySynchronization;if(_capture==null||Time.frameCount<_armedFrame)return;if(Input.GetKeyDown(KeyCode.Escape)){_captureLabel.text=_capture.Draft.ToString();_capture=null;_notice.text="Binding unchanged.";return;}
-            foreach(KeyCode key in Enum.GetValues(typeof(KeyCode))){if(key==KeyCode.None||Modifier(key)||!Input.GetKeyDown(key))continue;
-                if(_capture.Entry.SettingType==typeof(KeyboardShortcut)){var mods=new List<KeyCode>();foreach(var mod in new[]{KeyCode.LeftControl,KeyCode.RightControl,KeyCode.LeftShift,KeyCode.RightShift,KeyCode.LeftAlt,KeyCode.RightAlt})if(Input.GetKey(mod))mods.Add(mod);_capture.Draft=new KeyboardShortcut(key,mods.ToArray());}
-                else _capture.Draft=key;
-                _captureLabel.text=_capture.Draft.ToString();_capture=null;_notice.text="Binding ready. Select Apply to save.";break;}}
-        static bool Modifier(KeyCode key)=>key==KeyCode.LeftControl||key==KeyCode.RightControl||key==KeyCode.LeftShift||key==KeyCode.RightShift||key==KeyCode.LeftAlt||key==KeyCode.RightAlt;
+        static string Format(RadioSetting x)=>x.Percent?Mathf.RoundToInt((float)x.Draft*100)+"%":((float)x.Draft).ToString("0.###")+(x.Entry.Definition.Key=="ChancePerMissionPercent"?"%":"");
+        int _bindingDevice;
+        string _deviceName;
+        RadioBindingCapture _listener;
+        static readonly Func<KeyCode,bool> Held = Input.GetKey, Down = Input.GetKeyDown;
+
+        static string DeviceName(int slot, string[] names)
+        {
+            if (slot < 0) return "Keyboard / mouse";
+            if (slot == 0) return "Any device";
+            if (names == null || slot > names.Length || string.IsNullOrWhiteSpace(names[slot-1])) return null;
+            return "J" + slot + " · " + names[slot-1];
+        }
+
+        void DeviceRow()
+        {
+            var row = Rect("Binding source", _rows);
+            row.gameObject.AddComponent<LayoutElement>().preferredHeight = 54;
+            Image(row, new Color(.08f,.105f,.12f));
+            var label = Label(row, "Bind controls from", 19);
+            Place(label.rectTransform, 10, 7, 205, 38);
+            var button = Button(row, "", null);
+            var area = (RectTransform)button.transform;
+            Stretch(area);
+            area.offsetMin = new Vector2(220, 8);
+            area.offsetMax = new Vector2(-10, -8);
+            var caption = button.GetComponentInChildren<TMP_Text>();
+            if (_bindingDevice > 0 && DeviceName(_bindingDevice,Input.GetJoystickNames()) != _deviceName)
+                _bindingDevice = RadioBindingCapture.Auto;
+            caption.text = _deviceName = DeviceName(_bindingDevice, Input.GetJoystickNames());
+            button.onClick.AddListener(() => {
+                StopCapture();
+                var names = Input.GetJoystickNames();
+                do {
+                    _bindingDevice = _bindingDevice >= 8 ? RadioBindingCapture.KeyboardMouse : _bindingDevice + 1;
+                    _deviceName = DeviceName(_bindingDevice, names);
+                } while (_deviceName == null);
+                caption.text = _deviceName;
+                _notice.text = "This filter only affects new bindings.";
+            });
+        }
+
+        void StopCapture()
+        {
+            if (_capture != null && _captureLabel != null) _captureLabel.text = _capture.Draft.ToString();
+            _capture = null;
+            _listener = null;
+            _captureLabel = null;
+        }
+
+        void BeginCapture(RadioSetting item, TMP_Text label)
+        {
+            if (_capture == item) return;
+            StopCapture();
+            // The UI submit button is often joystick button zero. Deselect
+            // the binding row so confirming the button cannot reopen capture.
+            UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(null);
+            _capture = item;
+            _captureLabel = label;
+            _listener = new RadioBindingCapture(_bindingDevice, Time.unscaledTime, Held);
+            label.text = _listener.Prompt;
+            _notice.text = _bindingDevice < 0 ? "Press and release a key or mouse button. Esc cancels."
+                : "Press and release the same joystick button twice. Esc cancels.";
+        }
+
+        void Update()
+        {
+            if (!_standaloneTutorial) RefreshSupport();
+            if (_syncRetry != null) _syncRetry.interactable = Comms.MultiplayerRadio.CanRetrySynchronization;
+            if (_capture == null) return;
+            _listener.Poll(Time.unscaledTime, Application.isFocused, Held, Down);
+            if (_listener.Cancelled)
+            {
+                StopCapture();
+                _notice.text = "Binding unchanged.";
+                return;
+            }
+            var key = _listener.Result;
+            if (key == KeyCode.None)
+            {
+                if (_captureLabel.text != _listener.Prompt) _captureLabel.text = _listener.Prompt;
+                return;
+            }
+            int slot = RadioBindingCapture.Slot(key);
+            var device = DeviceName(slot, Input.GetJoystickNames());
+            if (slot > 0 && (device == null || (_bindingDevice > 0 && device != _deviceName)))
+            {
+                StopCapture();
+                _notice.text = "Device changed. Select your controller again.";
+                return;
+            }
+            if (_capture.Entry.SettingType == typeof(KeyboardShortcut))
+                _capture.Draft = new KeyboardShortcut(key, _listener.Chord);
+            else _capture.Draft = key;
+            _notice.text = "Review before Apply — " + _capture.Draft + " · " + (device ?? "J" + slot);
+            StopCapture();
+        }
         static RectTransform Rect(string name,Transform parent){var go=new GameObject(name,typeof(RectTransform));go.transform.SetParent(parent,false);return (RectTransform)go.transform;}
         static void Stretch(RectTransform r){r.anchorMin=Vector2.zero;r.anchorMax=Vector2.one;r.offsetMin=Vector2.zero;r.offsetMax=Vector2.zero;}
         static void Place(RectTransform r,float x,float y,float width,float height){r.anchorMin=new Vector2(0,1);r.anchorMax=new Vector2(0,1);r.pivot=new Vector2(0,1);r.anchoredPosition=new Vector2(x,-y);r.sizeDelta=new Vector2(width,height);}

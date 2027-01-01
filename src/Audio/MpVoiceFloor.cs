@@ -8,7 +8,7 @@ namespace Overwatch.Audio
     {
         private sealed class Burst
         {
-            internal uint Owner, Number, Final;
+            internal uint Owner, Number, Final, Highest;
             internal float Updated, Started, Tokens = 15, EndedAt = -1;
             internal readonly HashSet<uint> Seen = new HashSet<uint>();
         }
@@ -46,12 +46,15 @@ namespace Overwatch.Audio
                 }
                 _bursts[key] = burst;
             }
+            // An end marker must follow every sample already accepted. Reject
+            // inconsistent markers before reserving the missing sequence.
+            if (frame.End && frame.Sequence <= burst.Highest) return false;
             if (!burst.Seen.Add(frame.Sequence)) return false;
             if (burst.Final != 0 && (!frame.End && frame.Sequence >= burst.Final || frame.End && frame.Sequence != burst.Final)) return false;
             burst.Tokens = Math.Min(16, burst.Tokens + Math.Max(0, now - burst.Updated) * 16);
             if (!frame.End && burst.Tokens < 1) { burst.Seen.Remove(frame.Sequence); return false; }
             if (frame.End) { burst.Final = frame.Sequence; burst.EndedAt = now; }
-            else burst.Tokens--;
+            else { burst.Highest = Math.Max(burst.Highest, frame.Sequence); burst.Tokens--; }
             burst.Updated = now;
             return true;
         }

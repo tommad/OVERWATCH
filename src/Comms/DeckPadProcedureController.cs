@@ -34,7 +34,9 @@ namespace Overwatch.Comms {
    if(!_config.ProceduralTower.Value||!_config.RecordedRadioEnabled.Value||!TryDeckPadBase(snapshot,out var home))return false;
    bool vertical=snapshot.Player.VerticalOperationsSupported;
    if(SelectedDepartureMode(snapshot,home)==TowerDepartureMode.Conventional)return false;
-   if(vertical?(home.LandingPads==null||home.LandingPads.Length==0):!home.IsCarrier)return false;
+   bool activeVertical=vertical&&_deckPad.Vertical&&_deckPad.AircraftId==snapshot.Player.AircraftInstanceId&&
+    _deckPad.BaseId==home.InstanceId&&(_deckPad.Stage=="depart"||_deckPad.Stage=="land");
+   if(vertical?!activeVertical&&(home.LandingPads==null||home.LandingPads.Length==0):!home.IsCarrier)return false;
    if(vertical&&!home.IsCarrier){
     bool ongoingRunwayDeparture=!_towerProcedure.Arrival&&_towerProcedure.AircraftId==snapshot.Player.AircraftInstanceId&&
      _towerProcedure.AirbaseId==home.InstanceId&&_towerProcedure.Stage==TowerProcedureStage.DepartureCleared;
@@ -51,7 +53,27 @@ namespace Overwatch.Comms {
    string text=line.Text;voice=RecordedRadioLibrary.Current.BindSelected(line);
    RadioEventType type=action=="waveoff"?RadioEventType.TowerGoAround:action=="land"?RadioEventType.TowerFinal:action=="depart"||action=="hold"?RadioEventType.TowerTakeoff:action=="landed"?RadioEventType.TowerLanded:action=="handoff"?RadioEventType.TowerAirborne:RadioEventType.TowerApproach;
    if(action=="waveoff"){CancelTransmissions(RadioEventType.TowerFinal);_finalAnnounced=false;}
-   if(!QueueText(RadioRole.Tower,type,text,snapshot.Time,action=="waveoff"?100:VoiceResponsePriority,5,0,action=="waveoff",duplicateWindowSeconds:2,bypassStartupHold:true,recordedVoice:VoicePoolPolicy.Prefix+voice))return false;
+   System.Func<bool> valid=null;
+   System.Action dropped=null;
+   if(action=="depart"||action=="land"){
+    int aircraft=_deckPad.AircraftId,field=_deckPad.BaseId,surface=_deckPad.SurfaceIndex;
+    System.Func<bool> same=()=>_deckPad.AircraftId==aircraft&&_deckPad.BaseId==field&&
+     _deckPad.SurfaceIndex==surface&&_deckPad.Stage==action;
+    valid=()=>same()&&_procedureSnapshot!=null&&UseDeckPadTower(_procedureSnapshot)&&
+     TryDeckPadBase(_procedureSnapshot,out var current)&&_deckPad.Surface(_procedureSnapshot.Player,current,out bool clear,out _,out _)&&clear;
+    dropped=()=>{
+     if(!same())return;
+     string fallback=action=="land"?"continue":"hold";
+     _deckPad.Commit(fallback);
+     if(action=="land")_finalAnnounced=false;else _takeoffClearanceAnnounced=false;
+     var world=_procedureSnapshot;
+     if(world==null||world.Player.AircraftInstanceId!=aircraft||world.Player.Grounded==_deckPad.Arrival||
+        !UseDeckPadTower(world)||!TryDeckPadBase(world,out var deck)||deck.InstanceId!=field)return;
+     QueueDeckPad(fallback,world,deck,_config.EffectivePlayerCallsign);
+     _output.ShowSubtitle(RadioRole.System,"Deck clearance withheld. Await a new clearance.",8);
+    };
+   }
+   if(!QueueText(RadioRole.Tower,type,text,snapshot.Time,action=="waveoff"?100:VoiceResponsePriority,5,0,action=="waveoff",duplicateWindowSeconds:2,bypassStartupHold:true,recordedVoice:VoicePoolPolicy.Prefix+voice,clearanceValid:valid,clearanceDropped:dropped))return false;
    if(advance)_deckPad.Commit(action);BindProcedureStation(home);
    if(action=="depart"){_takeoffClearanceAnnounced=true;_startupGate.NoteTakeoffClearanceQueued(snapshot.Time);}
    if(action=="land")_finalAnnounced=_approachAnnounced=true;
@@ -94,16 +116,12 @@ namespace Overwatch.Comms {
    if(_deckPad.AircraftId!=snapshot.Player.AircraftInstanceId||_deckPad.BaseId!=home.InstanceId)_deckPad.Reset();
    if(_deckPad.Stage==null){if(snapshot.Player.Grounded&&!RequestDrivenComms()&&_config.TakeoffCalls.Value)RespondDeckPad(snapshot,_config.EffectivePlayerCallsign,false,false);return;}
    string action=_deckPad.Next(snapshot.Player,home);
+   if(action==null&&(_deckPad.Stage=="hold"||_deckPad.Stage=="continue"||_deckPad.Stage=="inbound"))
+    LogHold(home.Name+" "+_deckPad.Stage+" surface="+_deckPad.SurfaceIndex+" "+_deckPad.WaitReason);
    if(action==null||action!="waveoff"&&(HasQueuedTransmission(RadioRole.Tower)||_output.HasAudioWork(RadioRole.Tower)))return;
    if(_deckPad.Arrival?!_config.LandingCalls.Value:!_config.TakeoffCalls.Value)return;
    QueueDeckPad(action,snapshot,home,_config.EffectivePlayerCallsign);
   }
-  bool StaleDeckPadClearance(RadioEventType type){
-   if((type!=RadioEventType.TowerFinal&&type!=RadioEventType.TowerTakeoff)||_procedureSnapshot==null||!UseDeckPadTower(_procedureSnapshot))return false;
-   if(type==RadioEventType.TowerFinal&&_deckPad.Stage!="land"||type==RadioEventType.TowerTakeoff&&_deckPad.Stage!="depart")return false;
-   bool valid=TryDeckPadBase(_procedureSnapshot,out var home)&&_deckPad.Surface(_procedureSnapshot.Player,home,out bool clear,out _,out _)&&clear;
-   if(!valid)_deckPad.Commit(type==RadioEventType.TowerFinal?"continue":"hold");
-   return !valid;
-  }
+
  }
 }

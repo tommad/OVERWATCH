@@ -25,6 +25,16 @@ namespace Overwatch.Audio
             Check(!floor.Admit(1,3,Packet(2,false,"opal"),.01f),"The same Tower station still has one voice floor");
             Check(floor.Admit(1,1,Packet(4,true),.02f)&&floor.Admit(1,1,Packet(3),.03f),"End-first transport retains the voice reorder window");
             Check(!floor.Admit(1,1,Packet(2),.4f),"An expired burst cannot reopen playback through a late packet");
+            floor.Reset();receiver=new MpVoiceReorderBuffer();audio.Clear();
+            foreach(uint n in new uint[]{1,3}){
+                Check(floor.Admit(1,1,Packet(n),0)&&receiver.Push(Packet(n),0),"admit speech before contradictory end "+n);
+            }
+            Check(!floor.Admit(1,1,Packet(2,true),.01f),"host rejects an end before audio already accepted");
+            Check(!receiver.Push(Packet(2,true),.01f),"listener rejects an end before audio already accepted");
+            Check(floor.Admit(1,1,Packet(2),.02f)&&receiver.Push(Packet(2),.02f),"rejected end does not consume the missing packet");
+            Check(receiver.Push(Packet(4,true),.03f)&&!receiver.Push(Packet(4,true),.04f),"duplicate end cannot extend jitter window");
+            receiver.Drain(.05f,10,audio.Add);
+            Check(receiver.Finished&&receiver.Count==0&&audio.Last()[0]==3,"complete voice after conflicting end");
             return checks+" voice ordering and station checks passed";
         }
     }

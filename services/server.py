@@ -62,10 +62,14 @@ class LocalRecognizer:
             self.model_name = self.cpu_path
             self.beam_size = min(2, self.beam_size)
         self.compute_type = "int8" if self.device == "cpu" else options.stt_compute_type
-        if self.compute_type == "auto":
-            supported = ctranslate2.get_supported_compute_types("cuda")
-            self.compute_type = "int8_float16" if "int8_float16" in supported else "float16"
         try:
+            # The driver can enumerate a GPU and still fail the capability query.
+            if self.compute_type == "auto":
+                supported = ctranslate2.get_supported_compute_types("cuda")
+                self.compute_type = next((kind for kind in ("int8_float16", "float16", "int8", "float32")
+                                          if kind in supported), None)
+                if self.compute_type is None:
+                    raise RuntimeError("No supported GPU compute type")
             self.model = self.load()
         except Exception:
             if self.device != "cuda":

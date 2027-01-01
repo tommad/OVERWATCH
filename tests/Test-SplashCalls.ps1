@@ -48,12 +48,18 @@ $bank=Join-Path $GameDir 'BepInEx/plugins/OverwatchRadio/bank-overwatch-100-core
 $bp=[Reflection.Assembly]::LoadFrom("$GameDir/BepInEx/core/BepInEx.dll")
 $bp.GetType('BepInEx.Paths').GetProperty('GameRootPath',$static).SetValue($null,[IO.Path]::GetFullPath($GameDir))
 $cfgPath=Join-Path ([IO.Path]::GetTempPath()) ("splash-"+[guid]::NewGuid().ToString('N')+".cfg")
+[IO.File]::WriteAllText($cfgPath,"[General]`nPlayerCallsign = Fargo 1-1`n")
 $cfgFile=$bp.GetType('BepInEx.Configuration.ConfigFile').GetConstructor([type[]]@([string],[bool])).Invoke(@([string]$cfgPath,$false))
 $cfgFile.SaveOnConfigSet=$false
 $config=$assembly.GetType('Overwatch.Config').GetConstructors()[0].Invoke((,$cfgFile))
 $log=$bp.GetType('BepInEx.Logging.ManualLogSource').GetConstructors($fields)[0].Invoke(@('Splash test'))
 $splash=Get-Value $config 'SplashCalls'
-$caller=Get-Value $config 'PlayerCallsign'
+$identity=$assembly.GetType('Overwatch.Comms.PlayerRadioIdentity')
+function Set-TestPilotSlot([int]$slot) {
+    if(!$identity.GetMethod('Assign',$static).Invoke($null,@($slot))){throw "Invalid host slot $slot"}
+}
+Assert-Result ($null -eq $config.GetType().GetField('PlayerCallsign',$fields)) 'Player callsign has no editable binding'
+Assert-Result ($config.GetType().GetProperty('EffectivePlayerCallsign',$fields).GetValue($config) -eq 'Falcon 1-1') 'Ignore an imported custom pilot callsign'
 $p=New-Value 'Game.PlayerState' @{Valid=$true;AircraftInstanceId=[int]42}
 $world=New-Value 'Game.Snapshot' @{InMission=$true;MissionInstanceId=[int]7;Player=$p}
 $regType=$assembly.GetType('Overwatch.Game.FriendlyTacticalRegistry')
@@ -149,7 +155,7 @@ Advance-Radio 74
 Assert-Result ($pending.Count -eq 0) 'Turning off pending calls is immediate'
 Confirm-Kill 765
 Advance-Radio 75
-$caller.Value='Falcon 1-2'
+Set-TestPilotSlot 2
 Advance-Radio 78
 Assert-Result ($pending.Count -eq 0) 'Pending kills cannot transfer between callsigns'
 Confirm-Kill 1001
@@ -183,8 +189,9 @@ Advance-Radio 118
 Expect-Call 0 'Falcon 1-2, splash track 732.'
 Invoke-Value $reg 'ClearShared' @()
 Set-Value $world 'Mode' $solo
-$caller.Value='Falcon 1-1'
-Assert-Result (!(Test-Path -LiteralPath $cfgPath)) 'No settings written'
+$identity.GetMethod('Reset',$static).Invoke($null,@())
+Assert-Result ([IO.File]::ReadAllText($cfgPath) -eq "[General]`nPlayerCallsign = Fargo 1-1`n") 'Legacy configuration remains untouched'
+[IO.File]::Delete($cfgPath)
 if(!(Test-Path "$bank/CasComponents/catalog.jsonl") -or !(Test-Path "$bank/RecordedRadio/player-addresses.jsonl")){
     if($RequireBank){throw 'Install the full recording bank in the test copy.'}
     Write-Output "$script:checks splash behavior checks passed. Voice checks require the full recording bank."
@@ -249,7 +256,7 @@ foreach($id in 9000,765,1001,1002,1003){Confirm-Kill $id}
 Advance-Radio 138
 Check-Recording 'Falcon 1-1, splash track 115, 121, 113, 04, and 2007.' 'splash/address/1,splash/track,track-number/115/continuing,track-number/121/continuing,track-number/113/continuing,track-number/4/continuing,splash/and,digit/2/continuing,digit/0/continuing,digit/0/continuing,digit/7/final' 'Five'
 Start-Scenario
-$caller.Value='Falcon 1-64'
+Set-TestPilotSlot 64
 Confirm-Kill 1003
 Advance-Radio 140
 Advance-Radio 143

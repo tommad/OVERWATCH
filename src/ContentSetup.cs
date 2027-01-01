@@ -39,12 +39,12 @@ namespace Overwatch {
    _state=download?"working":"checking";_message=download?"Starting radio download":"Checking radio files";_percent=0;
    _log?.LogInfo("OVERWATCH setup: "+_state+"; data folder "+root);
   }
-  internal static Process StartWorker(string descriptor,string root,bool download,out string status,out string cancel) {
+  internal static Process StartWorker(string descriptor,string root,bool download,out string status,out string cancel,bool repairNvidia=false) {
    string setup=Path.GetDirectoryName(descriptor);
    string control=Path.Combine(BepInEx.Paths.ConfigPath,"OVERWATCH","Setup");Directory.CreateDirectory(control);
    string id=Guid.NewGuid().ToString("N");status=Path.Combine(control,id+".json");cancel=Path.Combine(control,id+".cancel");
    string python=Path.Combine(setup,"runtime","pythonw.exe");if(!File.Exists(python))throw new FileNotFoundException("The portable setup runtime is missing",python);
-   string arguments=Q(Path.Combine(setup,"setup.py"))+" --descriptor "+Q(descriptor)+" --root "+Q(root)+" --status "+Q(status)+" --cancel "+Q(cancel)+" --parent "+Process.GetCurrentProcess().Id+(download?" --install":"");
+   string arguments=Q(Path.Combine(setup,"setup.py"))+" --descriptor "+Q(descriptor)+" --root "+Q(root)+" --status "+Q(status)+" --cancel "+Q(cancel)+" --parent "+Process.GetCurrentProcess().Id+(download?" --install":"")+(repairNvidia?" --repair-nvidia":"");
 #if OVERWATCH_LAB_SETUP
    if(Environment.GetEnvironmentVariable("OVERWATCH155_LOOPBACK_TEST")=="1")arguments+=" --loopback-test";
 #endif
@@ -58,6 +58,7 @@ namespace Overwatch {
    if(Ready||Time.unscaledTime<_next)return;_next=Time.unscaledTime+.25f;
    try {
     if(_view==null&&Time.unscaledTime>=_nextView){_nextView=Time.unscaledTime+30;_view=ContentSetupView.Create(this);}
+    bool exited=_worker!=null&&_worker.HasExited;
     if(_status!=null&&File.Exists(_status)) {
      string row=ReadStatus(_status);if(row==null)return;_state=MiniJson.ExtractString(row,"state")??_state;_message=MiniJson.ExtractString(row,"message")??_message;
      float.TryParse(Number(row,"percent"),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out _percent);
@@ -71,7 +72,7 @@ namespace Overwatch {
       Ready=true;if(_view!=null){_view.gameObject.SetActive(false);UnityEngine.Object.Destroy(_view.gameObject);_view=null;}_log?.LogInfo("OVERWATCH verified data ready: "+expected);return;
      }
     }
-    if(_worker!=null&&_worker.HasExited&&(_state=="working"||_state=="checking")){_state="error";_message="Radio setup stopped before reporting a result (exit "+_worker.ExitCode+"). Retry to continue.";}
+    if(exited&&(_state=="working"||_state=="checking")){_state="error";_message="Radio setup stopped before reporting a result (exit "+_worker.ExitCode+"). Retry to continue.";}
    }catch(Exception e){Fail(e);}
   }
   static string Size(long bytes)=>((double)bytes/1000000000).ToString("0.0",System.Globalization.CultureInfo.InvariantCulture)+" GB";

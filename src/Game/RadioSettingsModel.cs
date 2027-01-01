@@ -6,16 +6,17 @@ namespace Overwatch.Game {
     internal sealed class RadioSetting {
         internal string Group,Label,Help; internal ConfigEntryBase Entry;
         internal float Min,Max; internal bool Binding,Percent;
-        internal object Draft;
+        internal object Draft, Original;
         internal RadioSetting(string group,string label,ConfigEntryBase entry,string help="",float min=0,float max=1,bool binding=false,bool percent=false) {
-            Group=group;Label=label;Entry=entry;Help=help;Min=min;Max=max;Binding=binding;Percent=percent;Draft=entry.BoxedValue;
+            Group=group;Label=label;Entry=entry;Help=help;Min=min;Max=max;Binding=binding;Percent=percent;Draft=Original=entry.BoxedValue;
         }
     }
-    internal sealed class RadioSettingsModel {
+    internal sealed partial class RadioSettingsModel {
         internal readonly List<RadioSetting> Items=new List<RadioSetting>();
         readonly Config _cfg;
         internal RadioSettingsModel(Config c) {
             _cfg=c;
+            AddAdvanced(c);
             Add("Audio","Radio volume",c.Volume,"Overall volume of received radio traffic.",0,1,false,true);
             Add("Audio","Music during radio traffic",c.MusicDuringRadio,"Percentage of normal dynamic music volume while transmitting or receiving. Set to 100% to disable ducking.",0,1,false,true);
             Add("Audio","Monitored channels during selected traffic",c.MonitoredRadioLevel,"Other monitored channels return to full volume when your selected channel is silent.",0,1,false,true);
@@ -90,13 +91,35 @@ namespace Overwatch.Game {
             Add("Easter eggs","Appearance chance per mission",c.EasterEggChancePercent,"Default 10%: approximately one in ten missions when an eligible aircraft is available. At most one special pilot; changes take effect next mission.",0,10);
         }
         void Add(string group,string label,ConfigEntryBase entry,string help="",float min=0,float max=1,bool binding=false,bool percent=false)=>Items.Add(new RadioSetting(group,label,entry,help,min,max,binding,percent));
-        internal void Discard(){foreach(var x in Items)x.Draft=x.Entry.BoxedValue;}
+        internal void Discard(){foreach(var x in Items)x.Draft=x.Original=x.Entry.BoxedValue;}
+        static UnityEngine.KeyCode MainKey(RadioSetting item) =>
+            item.Draft is KeyboardShortcut shortcut ? shortcut.MainKey : (UnityEngine.KeyCode)item.Draft;
+        static bool Includes(KeyboardShortcut a,KeyboardShortcut b){
+            foreach(var mod in b.Modifiers)if(!System.Linq.Enumerable.Contains(a.Modifiers,mod))return false;
+            return true;
+        }
         internal bool Apply(out string message) {
-            foreach(var x in Items)if(x.Draft is float f&&(float.IsNaN(f)||float.IsInfinity(f)||f<x.Min||f>x.Max)){message="Check the value for "+x.Label+".";return false;}
-            var bindings=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach(var x in Items)if(x.Binding){string key=x.Draft.ToString();if(key=="None")continue;if(!bindings.Add(key)){message="Two radio controls use "+key+". Choose different bindings.";return false;}}
+            // Preserve any F1 edits made while the in-game menu was open.
+            foreach(var item in Items)
+                if(Equals(item.Draft,item.Original))item.Draft=item.Original=item.Entry.BoxedValue;
+            foreach(var x in Items)if(!Equals(x.Draft,x.Original)&&x.Draft is float f&&(float.IsNaN(f)||float.IsInfinity(f)||f<x.Min||f>x.Max)){message="Check the value for "+x.Label+".";return false;}
+            var bindings=new List<RadioSetting>();
+            foreach(var item in Items)if(item.Binding){
+                var key=MainKey(item);
+                foreach(var prior in bindings){
+                    if(Equals(item.Draft,item.Entry.BoxedValue)&&Equals(prior.Draft,prior.Entry.BoxedValue))continue;
+                    if(!RadioBindingCapture.SameControl(key,MainKey(prior)))continue;
+                    // Shortcuts allow additional held modifiers. A bare key
+                    // fires even during a modified chord on the same button.
+                    if(item.Draft is KeyboardShortcut left && prior.Draft is KeyboardShortcut right &&
+                       !Includes(left,right) && !Includes(right,left))continue;
+                    message=prior.Label+" and "+item.Label+" overlap on "+key+". Choose different bindings.";
+                    return false;
+                }
+                bindings.Add(item);
+            }
             foreach(var x in Items)if(!Equals(x.Entry.BoxedValue,x.Draft))x.Entry.BoxedValue=x.Draft;
-            _cfg.Save();message="OVERWATCH settings applied.";return true;
+            _cfg.Save();Discard();message="OVERWATCH settings applied.";return true;
         }
     }
 }

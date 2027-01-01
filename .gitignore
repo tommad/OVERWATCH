@@ -4,3 +4,7 @@ __pycache__/
 *.pyc
 local-runtime.json
 *.log
+tools/discord-reports/.dev.vars*
+tools/discord-reports/.env*
+tools/discord-reports/.wrangler/
+tools/discord-reports/node_modules/

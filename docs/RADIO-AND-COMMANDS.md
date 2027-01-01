@@ -2,6 +2,14 @@
 
 [Manual](README.md) / Radio & commands · [First-flight walkthrough](FIRST-FLIGHT.md)
 
+## Advanced settings
+
+In Nuclear Option, open **Settings → OVERWATCH → Advanced**. Choose Flight, Combat, Ground support, Audio, Reception, HUD, Voice & co-op or System. Select **Apply** to save. **Reset this section** stages the defaults for that section. **Cancel changes** discards all pending edits.
+
+Use **Flight** to check takeoff, approach, landing and procedural Tower calls. Check **Voice & co-op** for the speech worker and multiplayer voice. **System** includes the recorded voices and diagnostic logging. Turning off recorded radio or the speech worker can silence replies. Leave transcript logging off unless you need it for a private test.
+
+F1 Configuration Manager remains available. Its changes apply independently of the game menu. Use it with care, especially for raw voice identifiers, aircraft naming tables and station lists. The player and controller callsigns are fixed by OVERWATCH.
+
 ## Four nets
 
 | Net | Main traffic | Use it for |
@@ -48,6 +56,16 @@ These are shipped defaults, **not overrides of your saved bindings**. Check **Se
 | Alternate menu previous/next | `Up` / `Down` arrows |
 | Confirm menu choice | `Enter` |
 | Back / close menu | `Backspace` |
+
+### Bind a HOTAS button
+
+In **OVERWATCH > Voice & controls**, click **Bind controls from** to cycle through any device, the connected controllers and keyboard/mouse only. Pick your stick or throttle if several devices report the same button. This filter only affects new bindings.
+
+1. Click the action and wait for the prompt. Press and release your joystick button twice, with a short pause between presses. For a keyboard or mouse, press and release once. Press any shortcut modifiers after capture begins and hold them while pressing the main control. Repeat the same combination for joystick shortcuts. PTT uses a single key or button.
+2. Check the displayed button and device before selecting **Apply**. **Escape** cancels capture. Losing focus or waiting 20 seconds also cancels it.
+3. Existing bindings stay unchanged until you rebind them. Unity saves a controller slot (J1 to J8), so recheck your bindings after reconnecting devices in another order. A generic JoystickButton value can respond to any device. If your driver only reports generic buttons, use **Any device** or map the button to a keyboard key.
+
+After switching windows or leaving settings, release both PTT buttons before transmitting. A generic joystick binding can overlap a slot-specific binding with the same button number. Choose the specific controller for each action.
 
 Mouse drivers may swap side-button labels. Bind the action to the button you actually want. Keyboard and digital HOTAS buttons can be used; the radial menu does not require a mouse, analog stick or wheel. If a HOTAS hat is exposed only as an analog axis, map it to digital buttons/keys through its normal software.
 
@@ -106,6 +124,8 @@ Named assists require a real available requester. Resupply requires a current re
 
 Use **Carrier Control** when that is your controller. Carrier/VTOL instructions depend on the aircraft, landing site and current traffic; a phrase does not bypass those checks.
 
+If told to hold, monitor Tower. A pending request follows an updated runway or pad assignment. Changing surfaces does not transfer an issued clearance. Wait for explicit authorization for the new surface. If a hold persists, include the aircraft, field, game mode, and nearby `ATC waiting for clearance` lines from a redacted log in your report.
+
 ## Digital radial menu
 
 **Choosing a takeoff type**
@@ -124,7 +144,7 @@ Use **Requests** on Command to declare a Mayday or report a return to base for r
 
 ## Optional kill confirmations
 
-With the game closed, set `SplashCalls = true` under `[Callouts]` in `BepInEx\config\com.tommad.overwatch.cfg`. Leave `RecordedCasBriefings` enabled for the recorded numbers. Select Command or monitor the full Command net. The feature is off by default.
+Open **Advanced → Combat**, turn on **Splash confirmations** and select **Apply**. Leave `RecordedCasBriefings` enabled for the recorded numbers. Select Command or monitor the full Command net. The feature is off by default.
 
 A credited kill on a numbered hostile starts a three-second window. OVERWATCH says “Falcon 1-1, splash track 115.” Two kills can produce “Falcon 1-1, splash track 115 and 121.” Three credited kills in that window produce one call such as “Falcon 1-1, splash track 115, 121, and 113.” Each call carries up to five numbers. New kills after that start the next group. No callsign or track number is assigned from damage alone.
 

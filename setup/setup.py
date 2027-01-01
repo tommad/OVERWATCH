@@ -25,11 +25,13 @@ def verified_nvidia_bank(data_root, setup_dir):
   if bank!='overwatch-nvidia-stt-1' or not valid_hash(pin):return None
   addon=Path(data_root).absolute()/'Addons'/'NvidiaSpeech'
   if verified_descriptor(addon,descriptor):return str(addon/bank)
- except (OSError, InstallError, KeyError, ValueError):pass
+ except (OSError, InstallError, KeyError, ValueError, TypeError):pass
  return None
 
 def run():
- p=argparse.ArgumentParser();p.add_argument('--descriptor',required=True);p.add_argument('--root',required=True);p.add_argument('--status',required=True);p.add_argument('--cancel',required=True);p.add_argument('--parent',type=int,default=0);p.add_argument('--install',action='store_true');p.add_argument('--loopback-test',action='store_true');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--descriptor',required=True);p.add_argument('--root',required=True);p.add_argument('--status',required=True);p.add_argument('--cancel',required=True);p.add_argument('--parent',type=int,default=0);p.add_argument('--install',action='store_true');p.add_argument('--loopback-test',action='store_true')
+ p.add_argument('--repair-nvidia',action='store_true')
+ a=p.parse_args()
  status=Path(a.status);status.parent.mkdir(exist_ok=True,parents=True)
  descriptor_path=Path(a.descriptor).absolute()
  descriptor=json.loads(descriptor_path.read_text(encoding='utf-8-sig'))
@@ -37,6 +39,10 @@ def run():
  if not valid_hash(pin):raise InstallError('This setup package has no verified release manifest yet')
  import re
  if not re.fullmatch('[a-z0-9][a-z0-9_.-]{1,63}',bank):raise InstallError('Invalid radio bank identity')
+ if a.repair_nvidia and (not a.install or bank!='overwatch-nvidia-stt-1'):
+  raise InstallError('Repair requires an NVIDIA install descriptor')
+ pins=descriptor.get('previous_manifest_sha256s',[]) if bank=='overwatch-nvidia-stt-1' else []
+ if not isinstance(pins,list) or not all(valid_hash(pin) for pin in pins):raise InstallError('Invalid previous manifest list')
  def emit(state,message,**kw):atomic_json(status,dict(state=state,message=message,**kw))
  def verified(bank_root):
   options=dict(bank_path=str(Path(bank_root).absolute()/bank))
@@ -49,7 +55,7 @@ def run():
    if ready(bundled_root,bank,pin):
     verified(bundled_root);return 0
    raise InstallError('The radio bank included in the NOMM package could not be verified. Reinstall OVERWATCH in NOMM.')
-  if verified_descriptor(a.root,descriptor):verified(a.root);return 0
+  if not a.repair_nvidia and verified_descriptor(a.root,descriptor):verified(a.root);return 0
  except (FileNotFoundError,KeyError,ValueError):pass
  if descriptor.get('delivery')=='catalog':
   raise InstallError('The radio bank included in the NOMM package is incomplete. Reinstall OVERWATCH in NOMM.')
@@ -70,7 +76,7 @@ def run():
   pct=e.get('percent',100 if phase=='ready' else (80 if phase=='extract' else 0)+(19 if phase=='extract' else 80)*done/max(1,total))
   emit('working',e.get('message','Preparing radio files' if phase=='extract' else 'Checking radio files' if phase=='verify' else 'Downloading radio files'),phase=phase,completed=done,total=total,percent=round(pct,1))
  try:
-  final=Installer(a.root,loopback=a.loopback_test,cancel=cancel,progress=progress,bundle=descriptor_path.parent/'bundled').install(descriptor['manifest_url'],pin)
+  final=Installer(a.root,loopback=a.loopback_test,cancel=cancel,progress=progress,bundle=descriptor_path.parent/'bundled').install(descriptor['manifest_url'],pin,expected_bank=bank,previous_pins=pins)
   if final.name!=bank:raise InstallError('Downloaded bank does not match this mod build')
   if not ready(a.root,bank,pin,all_sizes=descriptor.get('verify_all_sizes',False)):raise InstallError('Radio startup files did not verify')
   verified(a.root);return 0

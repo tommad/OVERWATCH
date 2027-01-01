@@ -23,9 +23,11 @@
     <Reference Include="$(ManagedDir)*.dll" Exclude="$(ManagedDir)mscorlib.dll;$(ManagedDir)System*.dll;$(ManagedDir)netstandard.dll"><Private>false</Private></Reference>
     <Reference Include="BepInEx"><HintPath>$(BepInExCore)BepInEx.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="0Harmony"><HintPath>$(BepInExCore)0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Content Include="Support/report-endpoint.txt" Link="report-endpoint.txt" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="Speech/phrases.json" />
     <EmbeddedResource Include="Audio/Cues/*.wav" />
     <EmbeddedResource Include="Audio/Beds/*.wav" />
+    <Content Include="../setup/*.py" Link="Setup/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../services/*.py" Link="services/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="CheckGameReferences" BeforeTargets="ResolveReferences">

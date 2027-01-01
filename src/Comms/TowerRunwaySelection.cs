@@ -5,7 +5,10 @@ namespace Overwatch.Comms {
   internal static int Select(RunwayInfo[] runways,PlayerState player){
    if(runways==null)return -1;
    for(int i=0;i<runways.Length;i++)if(runways[i].NativeAssigned&&(player.Grounded?runways[i].Takeoff:runways[i].Landing)&&!float.IsNaN(runways[i].HeadingDeg)&&!float.IsInfinity(runways[i].HeadingDeg))return i;
+   // Prefer the strip actually occupied over a nearby parallel taxi/departure
+   // lane, but never override an explicit native assignment above.
    int best=-1;float score=float.PositiveInfinity;
+   bool occupied=false;
    for(int i=0;i<runways.Length;i++){
     var r=runways[i];if(player.Grounded?!r.Takeoff:!r.Landing)continue;
     if(float.IsNaN(r.HeadingDeg)||float.IsInfinity(r.HeadingDeg))continue;
@@ -14,7 +17,9 @@ namespace Overwatch.Comms {
     // On the ground, choose the physical strip nearby. Airborne, prefer the
     // game's current operating direction matching the aircraft's approach.
     float candidate=distance+(player.Grounded?angle*2:angle*40);
-    if(candidate<score){best=i;score=candidate;}
+    if(float.IsNaN(candidate)||float.IsInfinity(candidate))continue;
+    bool onStrip=player.Grounded&&r.PlayerOnRunway;
+    if(onStrip&&!occupied||onStrip==occupied&&candidate<score){best=i;score=candidate;occupied=onStrip;}
    }
    return best;
   }

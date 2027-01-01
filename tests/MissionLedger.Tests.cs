@@ -30,6 +30,16 @@ namespace Overwatch.Comms
             ledger.Commit(2,11,true,51);ledger.Lease(2,30,70);ledger.Expire(90);
             Check(contract.Members.ContainsKey(2),"A joiner leases the stable mission identity after partial completion");
             ledger.Reconcile(new System.Collections.Generic.HashSet<uint>{31});Check(ledger.Contracts.Count==0,"Confirmed destruction of the final target releases the shared contract");
+            for(uint pilot=1;pilot<=8;pilot++){
+                Check(ledger.Reserve(pilot,pilot,FlightMissionRole.Cas,new uint[]{42},pilot!=1,100,out _)&&ledger.Commit(pilot,pilot,true,100),"Member "+pilot+" joins within capacity");
+            }
+            Check(!ledger.Reserve(9,99,FlightMissionRole.Cas,new uint[]{42},true,101,out _),"Ninth pilot cannot overbook a mission");
+            Check(ledger.Reserve(1,100,FlightMissionRole.Cas,new uint[]{42},false,101,out _)&&ledger.Commit(1,100,true,101),"Existing member can refresh a full mission");
+            ledger.Reset();
+            ledger.Reserve(1,1,FlightMissionRole.Cap,new uint[]{77},false,200,out _);
+            ledger.Commit(1,1,true,200);
+            ledger.Lease(1,77,231);
+            Check(ledger.Find(77)==null,"A late heartbeat cannot restore an expired mission between host ticks");
             return checks+" shared mission checks passed";
         }
     }

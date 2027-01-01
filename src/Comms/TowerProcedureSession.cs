@@ -17,19 +17,44 @@ namespace Overwatch.Comms {
    Stage = Arrival ? TowerProcedureStage.GoAround : TowerProcedureStage.DepartureHold;
   }
   internal void Reset(){ReadbackRevoked=false;AircraftId=AirbaseId=0;RunwayName=null;Stage=TowerProcedureStage.None;_landedEvidence=false;_lastDepartureHoldAt=float.NegativeInfinity;}
+  internal bool HasTrafficRequest(PlayerState player)=>
+   !ReadbackRevoked && player.Valid && !player.Destroyed && !player.Ejected &&
+   player.AircraftInstanceId==AircraftId && player.Grounded!=Arrival &&
+   Stage!=TowerProcedureStage.None && Stage!=TowerProcedureStage.Landed &&
+   Stage!=TowerProcedureStage.Vacated && Stage!=TowerProcedureStage.GoAround && Stage!=TowerProcedureStage.Airborne;
+
+  // Only provisional selections can move. Refresh before asking the host so
+  // an old runway's permission is never applied to a new surface.
+  internal bool Refresh(PlayerState player,AirbaseInfo home){
+   if(home.InstanceId!=AirbaseId||!HasTrafficRequest(player))return false;
+   bool pending=Arrival ? Stage==TowerProcedureStage.Inbound||Stage==TowerProcedureStage.FinalPending
+                        : Stage==TowerProcedureStage.DepartureHold||Stage==TowerProcedureStage.LineUp;
+   if(!pending)return false;
+   int selected=TowerRunwaySelection.Select(home.Runways,player);
+   if(selected<0)return false;
+   var r=home.Runways[selected];
+   if(r.Index==RunwayIndex&&r.Name==RunwayName)return false;
+   // Taxiing and heading changes alone must not shuffle queue tickets.
+   if(!r.NativeAssigned&&TryRunway(home,out var old)&&
+      (Arrival||!r.PlayerOnRunway||old.PlayerOnRunway))return false;
+   RunwayIndex=r.Index;RunwayName=r.Name;
+   if(!Arrival)Stage=TowerProcedureStage.DepartureHold;
+   return true;
+  }
   internal bool Begin(PlayerState player,AirbaseInfo home,bool arrival){
-   if(AircraftId==player.AircraftInstanceId&&AirbaseId==home.InstanceId&&Arrival==arrival&&Stage!=TowerProcedureStage.None&&Stage!=TowerProcedureStage.Vacated&&Stage!=TowerProcedureStage.Airborne&&Stage!=TowerProcedureStage.GoAround&&TryRunway(home,out _))return true;
-   int selected=-1;
-   if(home.Runways!=null)for(int i=0;i<home.Runways.Length;i++)if(home.Runways[i].NativeAssigned&&(arrival?home.Runways[i].Landing:home.Runways[i].Takeoff)){selected=i;break;}
-   if(selected<0)selected=TowerRunwaySelection.Select(home.Runways,player);
+   if(!player.Valid||player.Destroyed||player.Ejected||player.Grounded==arrival)return false;
+   if(AircraftId!=player.AircraftInstanceId||AirbaseId!=home.InstanceId||Arrival!=arrival)ReadbackRevoked=false;
+   if(AircraftId==player.AircraftInstanceId&&AirbaseId==home.InstanceId&&Arrival==arrival&&Stage!=TowerProcedureStage.None&&Stage!=TowerProcedureStage.Vacated&&Stage!=TowerProcedureStage.Airborne&&Stage!=TowerProcedureStage.GoAround&&Stage!=TowerProcedureStage.Landed){
+    Refresh(player,home);
+    if(TryRunway(home,out _))return true;
+   }
+   int selected=TowerRunwaySelection.Select(home.Runways,player);
    if(selected<0)return false;
    var r=home.Runways[selected];AircraftId=player.AircraftInstanceId;AirbaseId=home.InstanceId;Arrival=arrival;RunwayIndex=r.Index;RunwayName=r.Name;
    Stage=arrival?TowerProcedureStage.Inbound:TowerProcedureStage.DepartureHold;_landedEvidence=false;_lastDepartureHoldAt=float.NegativeInfinity;return true;
   }
   internal bool TryRunway(AirbaseInfo home,out RunwayInfo runway){
    runway=default;if(home.InstanceId!=AirbaseId||home.Runways==null)return false;
-   // The game's actual approach assignment supersedes an early provisional choice.
-   if(Arrival&&(Stage==TowerProcedureStage.Inbound||Stage==TowerProcedureStage.FinalPending))foreach(var candidate in home.Runways)if(candidate.NativeAssigned&&candidate.Landing){RunwayIndex=candidate.Index;RunwayName=candidate.Name;break;}
    foreach(var candidate in home.Runways)if(candidate.Index==RunwayIndex&&candidate.Name==RunwayName){runway=candidate;return Arrival?candidate.Landing:candidate.Takeoff;}
    return false;
   }
@@ -57,7 +82,12 @@ namespace Overwatch.Comms {
    Stage==TowerProcedureStage.DepartureHold&&player.Grounded&&player.AircraftInstanceId==AircraftId&&
    now-Math.Max(_lastDepartureHoldAt,lastQueueUpdate)>=35;
   internal TowerProcedureAction Next(PlayerState player,AirbaseInfo home){
-   if(ReadbackRevoked||player.AircraftInstanceId!=AircraftId||Stage==TowerProcedureStage.None)return TowerProcedureAction.None;
+   if(ReadbackRevoked||!player.Valid||player.Destroyed||player.Ejected||player.AircraftInstanceId!=AircraftId||Stage==TowerProcedureStage.None)return TowerProcedureAction.None;
+   if(home.InstanceId!=AirbaseId)return TowerProcedureAction.None;
+   // Handoff depends on confirmed liftoff, even if a new snapshot has
+   // already retired the runway assignment.
+   if(!Arrival&&Stage==TowerProcedureStage.DepartureCleared&&!player.Grounded&&player.AltitudeAglM>5)return TowerProcedureAction.Airborne;
+   Refresh(player,home);
    if(!TryRunway(home,out var r))return Stage==TowerProcedureStage.LandingCleared&&!_landedEvidence&&!player.Grounded?TowerProcedureAction.GoAround:TowerProcedureAction.None;
    if(!Arrival){
     if(Stage==TowerProcedureStage.DepartureCleared&&player.Grounded&&player.SpeedMs<5&&r.QueueRequired&&(!r.QueueKnown||!r.QueueTakeoff))return TowerProcedureAction.HoldShort;
@@ -66,7 +96,6 @@ namespace Overwatch.Comms {
     if(Stage==TowerProcedureStage.DepartureHold&&CanLineUp(player,r))return r.PlayerOnRunway&&CanDepart(player,r)?TowerProcedureAction.DepartureClear:TowerProcedureAction.LineUp;
     if(Stage==TowerProcedureStage.LineUp&&player.Grounded&&r.QueueKnown&&r.TrafficConflict)return TowerProcedureAction.HoldShort;
     if((Stage==TowerProcedureStage.LineUp||Stage==TowerProcedureStage.DepartureHold&&!r.QueueRequired)&&CanDepart(player,r))return TowerProcedureAction.DepartureClear;
-    if(Stage==TowerProcedureStage.DepartureCleared&&!player.Grounded&&player.AltitudeAglM>5)return TowerProcedureAction.Airborne;
     return TowerProcedureAction.None;
    }
    if(player.Grounded&&r.PlayerOnRunway)_landedEvidence=true;

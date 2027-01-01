@@ -19,7 +19,7 @@ The host reserves identities using the game's player join order, independently o
 - A recognized reconnect to the **same running host session** keeps the slot. Starting a new session resets the roster.
 - Departed players' slots are not handed to a different person during that session. A recycled network player ID is checked against identity.
 - Duplicate assignments are rejected. The protocol supports slots **1–64**; this is not a claim that the game supports 64 simultaneous players.
-- In single player the configured player callsign defaults to **Falcon 1-1**. Recorded player-address coverage is built around the Falcon family; arbitrary custom names may not have complete audio.
+- Single-player radio uses **Falcon 1-1**. OVERWATCH ignores old `PlayerCallsign` values, including those imported from legacy settings. In multiplayer the host assigns the Falcon slot. This keeps tower delivery and AWACS responses aligned with the recorded voices.
 
 For example, **Falcon 1-3** means the third player slot. **Viper 3-1** is an AI flight identity and does not mean that player.
 

@@ -189,17 +189,24 @@ class Installer:
    except Exception:
     if attempt==2:raise
   raise InstallError('Unreachable download state')
- def install(self,url,expected):
-  lease=self.root/'.install.lock';lock=lease.open('a+b')
+ def install(self,url,expected,*,expected_bank=None,previous_pins=()):
+  lease=self.root/'.install.lock';no_links(lease);lock=lease.open('a+b')
   try:
-   import msvcrt
-   lock.seek(0);lock.write(b'0');lock.flush();lock.seek(0)
-   try:msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+   try:
+    if os.name=='nt':
+     import msvcrt
+     # Windows can lock beyond EOF. Never append a byte on every retry.
+     lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+    else:
+     import fcntl
+     fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
    except OSError:raise InstallError('Another OVERWATCH setup is using this data folder')
    from activation_recovery import recover
    recover(self.root,no_links=no_links,ready=ready,atomic_json=atomic_json,error=InstallError)
    m=self.manifest(url,expected)
-   if m['schema']==2:return self.install_grouped(m,expected)
+   if expected_bank is not None and m['bank_id']!=expected_bank:
+    raise InstallError('Downloaded bank does not match this mod build')
+   if m['schema']==2:return self.install_grouped(m,expected,previous_pins)
    cache=self.root/'downloads';cache.mkdir(exist_ok=True);no_links(cache)
    total=sum(p['bytes'] for p in m['parts']);expanded=sum(f['bytes'] for f in m['files'])
    # A retry must not demand a second copy of verified downloaded/staged bytes.
@@ -278,16 +285,26 @@ class Installer:
   finally:
    lock.close() # OS locking releases automatically, including after a crash.
 
- def install_grouped(self,m,expected):
+ def install_grouped(self,m,expected,previous_pins=()):
   """Small independently verified components; retain the old bank until commit."""
   root_manifest=self.manifest_bytes
   stage=self.root/(m['bank_id']+'.staging');final=self.root/m['bank_id']
   no_links(stage);no_links(final)
   marker=dict(bank_id=m['bank_id'],manifest_sha256=expected,files=len(m['files']))
   if final.exists():
+   saved=final/'bank.manifest.json';no_links(saved);no_links(final/'bank.ready.json')
    try:same=json.loads((final/'bank.ready.json').read_bytes())==marker
    except (OSError,ValueError):same=False
-   if not same:raise InstallError('Different bank already occupies this version')
+   if not same:
+    # Only repair a damaged marker if the stored manifest proves ownership.
+    # Earlier NVIDIA delivery manifests must describe exactly the same payload.
+    identity=digest(saved,self.cancel) if saved.is_file() else None
+    if identity!=expected:
+     if not identity or identity not in previous_pins:raise InstallError('Different bank already occupies this version')
+     previous=decode_manifest(saved.read_bytes());validate(previous)
+     def files(bank):return {(f['path'],f['bytes'],f['sha256']) for f in bank['files']}
+     if previous['bank_id']!=m['bank_id'] or files(previous)!=files(m):
+      raise InstallError('Previous NVIDIA files do not match this release')
   groups={p['id']:[] for p in m['packages']}
   for f in m['files']:groups[f['package']].append(f)
   have=set();oldgood={};childgood={};old=None
@@ -307,7 +324,11 @@ class Installer:
    elif old is not None and old.is_dir():
     source=old.joinpath(*relative(name).parts)
     if matches(source,f):oldgood[name]=source
-   if i%1000==0:self.progress(dict(phase='plan',completed=i,total=len(m['files']),percent=5*i/len(m['files']),message='Checking reusable radio files'))
+   if i%1000==0 or m['bank_id']=='overwatch-nvidia-stt-1':
+    self.progress(dict(phase='plan',completed=i+1,total=len(m['files']),percent=5*(i+1)/len(m['files']),message='Checking reusable files'))
+  # A clean repair should neither duplicate the active bank nor need free space.
+  if final.is_dir() and len(oldgood)==len(m['files']) and ready(self.root,m['bank_id'],expected,all_sizes=True):
+   self.check();atomic_json(active,marker);self.emit('ready',1,1);return final
   # Credits include valid files left in an interrupted inactive component,
   # even if it had not reached its own ready marker before the interruption.
   for package in m['packages']:
@@ -386,7 +407,10 @@ class Installer:
   for p in stage.rglob('*'):
    if p.is_file() and p.relative_to(stage).as_posix() not in allowed:
     rel=p.relative_to(stage).as_posix()
-    if rel.endswith('.pending') and rel[:-8] in have:p.unlink()
+    # An interrupted atomic_json can leave this exact temporary marker.
+    # Rebuild it from verified contents, never promote partial metadata.
+    if rel=='bank.ready.json.pending' or (rel.endswith('.pending') and rel[:-8] in have):
+     no_links(p);p.unlink()
     else:raise InstallError('Unexpected file in prepared bank: '+str(p))
   (stage/'bank.manifest.json').write_bytes(root_manifest);atomic_json(stage/'bank.ready.json',marker);self.check()
   previous=None
@@ -429,10 +453,14 @@ class MultipartStream(io.RawIOBase):
 
 def ready(root,bank_id,expected,*,all_sizes=False):
  root=filesystem_root(root);no_links(root);bank=root/bank_id;no_links(bank)
- path=bank/'bank.manifest.json'
+ path=bank/'bank.manifest.json';no_links(path)
  if not path.is_file() or digest(path)!=expected:return False
  m=decode_manifest(path.read_bytes());validate(m)
- marker=json.loads((bank/'bank.ready.json').read_bytes())
+ if m['bank_id']!=bank_id:return False
+ marker_path=bank/'bank.ready.json';no_links(marker_path)
+ if not marker_path.is_file():return False
+ try:marker=json.loads(marker_path.read_bytes())
+ except ValueError:return False
  if marker!={'bank_id':bank_id,'manifest_sha256':expected,'files':len(m['files'])}:return False
  files={f['path']:f for f in m['files']}
  if all_sizes:

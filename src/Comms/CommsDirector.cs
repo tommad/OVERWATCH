@@ -1391,7 +1391,7 @@ private void ClearCombatTaskSelection() { ClearMissionCas(); _missionTask.Clear(
             return Overwatch.Audio.VoicePoolPolicy.Prefix+RecordedRadioLibrary.Current.BindSelected(selected);
         }
 
-        private bool QueueText(RadioRole role,RadioEventType type,string text,float now,int priority,float displaySeconds,float cooldownSeconds,bool urgent,float duplicateWindowSeconds=DuplicateWindowSeconds,float availableAt=float.NegativeInfinity,uint subjectId=0,bool bypassStartupHold=false,string recordedVoice=null)
+        private bool QueueText(RadioRole role,RadioEventType type,string text,float now,int priority,float displaySeconds,float cooldownSeconds,bool urgent,float duplicateWindowSeconds=DuplicateWindowSeconds,float availableAt=float.NegativeInfinity,uint subjectId=0,bool bypassStartupHold=false,string recordedVoice=null,System.Func<bool> clearanceValid=null,System.Action clearanceDropped=null)
         {
             if(string.IsNullOrWhiteSpace(text)||!RadioRoles.AllowsPlayerSpeech(_config,role,type))return false;
             if(role==RadioRole.Tower&&LocalTowerOffline()&&!TowerIncidentPlayback.IsIncident(type))return false;
@@ -1411,7 +1411,7 @@ private void ClearCombatTaskSelection() { ClearMissionCas(); _missionTask.Clear(
                 if((!separate||net==RadioNet.Air)&&type!=RadioEventType.BattlefieldChatter)CancelTransmissions(RadioEventType.BattlefieldChatter);
                 if((!separate||net==RadioNet.Tactical)&&type!=RadioEventType.GroundRoutineChatter)CancelTransmissions(RadioEventType.GroundRoutineChatter);
             }
-            var item=new PendingTransmission();
+            var item=new PendingTransmission{ClearanceValid=clearanceValid,ClearanceDropped=clearanceDropped};
             item.Text=text;item.RecordedVoice=recordedVoice;item.SubjectId=subjectId;
             item.Role=role;item.Type=type;item.Channel=net;item.Priority=priority;
             item.CreatedAt=now;item.AvailableAt=System.Math.Max(now,availableAt);
@@ -1419,9 +1419,8 @@ private void ClearCombatTaskSelection() { ClearMissionCas(); _missionTask.Clear(
             item.ExpiresAt=item.AvailableAt+System.Math.Max(15,item.DisplaySeconds+10);
             item.BypassStartupHold=bypassStartupHold;item.ReducedRoutine=routine;
             bool held=role==RadioRole.Awacs&&!bypassStartupHold&&_startupGate.ShouldHoldAwacs(now,urgent);
-            if(urgent)_queue.RemoveAll(old=>old.Priority<priority&&(!separate||old.Channel==net));
             if(held)_startupGate.HoldAwacs(item);
-            else if(!_queue.Add(item))return false;
+            else if(!_queue.Add(item,urgent,separate))return false;
             // Admission, rather than a failed attempt, consumes a cooldown/history entry.
             _queue.MarkQueued(text,type,now);
             _radioCongestion.Queued(controlled,routine,net,now);
@@ -1455,17 +1454,7 @@ private void ClearCombatTaskSelection() { ClearMissionCas(); _missionTask.Clear(
 }
 private bool DiscardAtDispatch(PendingTransmission item, float now)
 {
-    if (StaleProcedureClearance(item.Type)) {
-        _log.LogInfo("Tower reply withheld after traffic changed: "+item.Type+"; "+item.Text);
-        if(_procedureSnapshot!=null&&UseDeckPadTower(_procedureSnapshot)&&TryDeckPadBase(_procedureSnapshot,out var deck)) {
-            if(item.Type==RadioEventType.TowerTakeoff&&_procedureSnapshot.Player.Grounded)
-                QueueDeckPad("hold",_procedureSnapshot,deck,_config.EffectivePlayerCallsign);
-            else if(item.Type==RadioEventType.TowerFinal&&!_procedureSnapshot.Player.Grounded)
-                QueueDeckPad("continue",_procedureSnapshot,deck,_config.EffectivePlayerCallsign);
-            _output.ShowSubtitle(RadioRole.System,"Deck traffic changed. Clearance withheld; await a new clearance.",8);
-        }
-        return true;
-    }
+    if (item.Type==RadioEventType.TowerGoAround && _procedureSnapshot!=null && _procedureSnapshot.Player.Grounded) return true;
     if (item.Role == RadioRole.Tower && !TowerIncidentPlayback.IsIncident(item.Type) && LocalTowerOffline()) return true;
     if (IsContactInfoCall(item.Type) && (IsKnownDestroyed(item.SubjectId) ||
         item.SubjectId!=0 && (_incidentSnapshot==null || !_incidentSnapshot.TryCurrentContact(item.SubjectId,out _)))) return true;
@@ -1590,7 +1579,7 @@ private void ResetSortieProcedures()
     _departureConfirmation = default;
     _towerPermit = null; _procedureSnapshot = null;
     _towerQueueActualAhead = _towerQueueActualPosition = _towerQueueAhead = _towerQueuePosition = 0;
-    _towerQueueAnnounced = -999;
+    _towerQueueAnnounced = -999; _lastHoldLog = null; _nextHoldLog = 0;
     _homeAirbaseInstanceId = 0; _homeAirbaseIsCarrier = false;
     _stableGrounded = null; _airborneTicks = _groundedTicks = 0;
     _airborneAnnounced = _takeoffClearanceAnnounced = _landedAnnounced = _finalAnnounced = _approachAnnounced = false;

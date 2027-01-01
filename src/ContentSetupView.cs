@@ -90,7 +90,7 @@ namespace Overwatch {
    _addonProgress=Label(panel,"",16,Accent,24,275,812,29);
    _addonDownload=Button(panel,"Download NVIDIA speech",24,319,259,addon.DownloadOrPause,true);
    _addonAction=_addonDownload.GetComponentInChildren<TMP_Text>();
-   _addonBackend=Button(panel,"Use CPU speech",24,319,259,addon.ToggleBackend);
+   _addonBackend=Button(panel,"Use CPU speech",296,319,284,addon.ToggleBackend);
    _addonBackendText=_addonBackend.GetComponentInChildren<TMP_Text>();
    var back=Button(panel,"Back",660,319,176,close);
    EventSystem.current?.SetSelectedGameObject(back.gameObject);
@@ -105,10 +105,10 @@ namespace Overwatch {
    var fill=(RectTransform)_fill.transform;
    fill.anchorMax=new Vector2(installed?1:_addon.Percent/100f,1);
    fill.offsetMin=fill.offsetMax=Vector2.zero;
-   _addonDownload.gameObject.SetActive(!installed);
+   _addonDownload.gameObject.SetActive(true);
    _addonDownload.interactable=_addon.State!="pausing";
    _addonAction.text=_addon.State=="working"?"Pause download":_addon.State=="pausing"?"Pausing…":
-    _addon.State=="paused"?"Resume download":_addon.State=="error"?"Retry download":"Download NVIDIA speech";
+    installed?"Verify and repair":_addon.State=="paused"?"Resume":_addon.State=="error"?"Retry":"Download NVIDIA speech";
    _addonBackend.gameObject.SetActive(_addon.CanUseCpu);
    _addonBackendText.text=_addon.GpuSelected?"Switch to CPU speech":"Switch to NVIDIA speech";
   }

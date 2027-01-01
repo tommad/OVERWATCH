@@ -18,6 +18,10 @@ namespace Overwatch.Comms
         public string RecordedVoice;
         public RadioNet Channel;
         public bool ReducedRoutine;
+        // Only actual clearances have these callbacks. Holds and queue reports
+        // share the same radio event IDs and must not consume a later grant.
+        public Func<bool> ClearanceValid;
+        public Action ClearanceDropped;
     }
 
 
@@ -31,15 +35,38 @@ namespace Overwatch.Comms
         public TransmissionQueue(float duplicateWindowSeconds){retention=Math.Max(0,duplicateWindowSeconds)*2;}
         public int Count=>pending.Count;
         public PendingTransmission this[int index]=>pending[index];
-        public bool Add(PendingTransmission item)
+        public bool Add(PendingTransmission item, bool urgent=false, bool separate=false)
         {
+            List<Action> dropped=null;
+            if(urgent)
+            {
+                pending.RemoveAll(old=>{
+                    if(old.Priority>=item.Priority || separate && old.Channel!=item.Channel)return false;
+                    if(old.ClearanceDropped!=null)
+                    {
+                        if(dropped==null)dropped=new List<Action>();
+                        dropped.Add(old.ClearanceDropped);
+                    }
+                    return true;
+                });
+            }
             if(pending.Count>=Capacity)
             {
                 int weakest=Enumerable.Range(0,pending.Count).OrderBy(i=>pending[i].Priority).ThenBy(i=>pending[i].CreatedAt).First();
                 if(pending[weakest].Priority>=item.Priority)return false;
+                var evicted=pending[weakest];
                 pending.RemoveAt(weakest);
+                if(evicted.ClearanceDropped!=null)
+                {
+                    if(dropped==null)dropped=new List<Action>();
+                    dropped.Add(evicted.ClearanceDropped);
+                }
             }
-            pending.Add(item);return true;
+            // An involuntary eviction must rearm the clearance. Admit the new
+            // call first because deck withdrawal can itself queue a response.
+            pending.Add(item);
+            if(dropped!=null)foreach(var notify in dropped)notify();
+            return true;
         }
         public void RemoveAt(int index)=>pending.RemoveAt(index);
         public int RemoveAll(Predicate<PendingTransmission> match)=>pending.RemoveAll(match);
@@ -64,9 +91,17 @@ namespace Overwatch.Comms
             var eligible=new List<PendingTransmission>();
             var deferred=new List<PendingTransmission>();
             var held=new List<PendingTransmission>();
+            List<Action> dropped=null;
             foreach(var item in pending)
             {
-                if(item.ExpiresAt<now||isStale?.Invoke(item)==true)continue;
+                if(item.ExpiresAt<now||isStale?.Invoke(item)==true||item.ClearanceValid?.Invoke()==false)
+                {
+                    if(item.ClearanceDropped!=null){
+                        if(dropped==null)dropped=new List<Action>();
+                        dropped.Add(item.ClearanceDropped);
+                    }
+                    continue;
+                }
                 if(item.AvailableAt>now){deferred.Add(item);continue;}
                 if(shouldHold?.Invoke(item)==true){held.Add(item);continue;}
                 eligible.Add(item);
@@ -76,6 +111,7 @@ namespace Overwatch.Comms
             if(ordered.Length>0){next=ordered[0];pending.AddRange(ordered.Skip(1));}
             // Callbacks run after queue mutation so a callback may safely enqueue another call.
             foreach(var item in held)hold?.Invoke(item);
+            if(dropped!=null)foreach(var notify in dropped)notify();
             return ordered.Length!=0;
         }
     }

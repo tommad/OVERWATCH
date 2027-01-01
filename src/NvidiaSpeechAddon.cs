@@ -32,7 +32,7 @@ namespace Overwatch
         internal long RequiredBytes { get; }
         internal float Percent { get; private set; }
         internal bool Working => State == "working" || State == "pausing";
-        internal bool CanUseCpu => _installed;
+        internal bool CanUseCpu => _installed && !Working;
         internal bool GpuSelected => _config.NvidiaSpeechEnabled.Value;
 
         NvidiaSpeechAddon(Config config, bool managed, string verifiedPath)
@@ -85,15 +85,21 @@ namespace Overwatch
 
         internal void ToggleBackend()
         {
-            if (!_installed) return;
+            if (!CanUseCpu) return;
             _config.NvidiaSpeechEnabled.Value = !GpuSelected;
+            _config.Save();
             Message = GpuSelected ? "NVIDIA speech selected. Restart Nuclear Option to switch." :
                 "CPU speech selected. Restart Nuclear Option to switch.";
         }
 
         internal void DownloadOrPause()
         {
-            if (!Offered || _installed || State == "pausing") return;
+            if (!Offered || State == "pausing") return;
+            if (_servicePath != null)
+            {
+                Message = "Switch to CPU speech and restart the game before repairing NVIDIA files.";
+                return;
+            }
             try
             {
                 if (Working)
@@ -105,10 +111,12 @@ namespace Overwatch
                 }
                 if (_worker != null && !_worker.HasExited) return;
                 _worker?.Dispose();
-                _worker = ContentSetup.StartWorker(_descriptor, _root, true, out _statusFile, out _cancelFile);
+                _worker = null;
+                bool repair = _installed || Directory.Exists(Path.Combine(_root, Bank));
+                _worker = ContentSetup.StartWorker(_descriptor, _root, true, out _statusFile, out _cancelFile, repair);
                 State = "working";
                 Percent = 0;
-                Message = "Preparing the NVIDIA download.";
+                Message = repair ? "Checking NVIDIA files. Only damaged components will download." : "Preparing the NVIDIA download.";
             }
             catch (Exception error) { Fail(error); }
         }
@@ -119,6 +127,9 @@ namespace Overwatch
             _nextPoll = Time.unscaledTime + .25f;
             try
             {
+                // Sample process state first so the final atomic status update
+                // cannot race a subsequent HasExited check.
+                bool exited = _worker.HasExited;
                 string status = ContentSetup.ReadStatus(_statusFile);
                 if (status != null)
                 {
@@ -128,9 +139,10 @@ namespace Overwatch
                         if (!IsExpectedPath(MiniJson.ExtractString(status, "bank_path")))
                             throw new IOException("Setup returned another NVIDIA add-on path.");
                         _installed = true;
-                        _config.NvidiaSpeechEnabled.Value = true;
+                        Percent = 100;
                         State = "installed";
-                        Message = "Download verified. Restart Nuclear Option to use NVIDIA speech.";
+                        Message = GpuSelected ? "Verified. Restart Nuclear Option to use NVIDIA speech."
+                            : "Verified. CPU speech remains selected. Switch to NVIDIA speech to enable it.";
                         return;
                     }
                     if (state == "paused" || state == "error" || State == "working")
@@ -141,7 +153,7 @@ namespace Overwatch
                     if (float.TryParse(ContentSetup.Number(status, "percent"), NumberStyles.Float,
                         CultureInfo.InvariantCulture, out var progress)) Percent = Mathf.Clamp(progress, 0, 100);
                 }
-                if (Working && _worker.HasExited)
+                if (Working && exited)
                     throw new IOException("The NVIDIA setup stopped. Retry to resume the download.");
             }
             catch (Exception error) { Fail(error); }

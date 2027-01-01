@@ -22,7 +22,7 @@ namespace Overwatch.Audio
             if (_final != 0 && frame.Sequence >= _final && !frame.End) return false;
             if (frame.End)
             {
-                if (_final != 0 && _final != frame.Sequence || frame.Samples.Length != 0) return false;
+                if (_final != 0 || frame.Sequence <= _highest || frame.Samples.Length != 0) return false;
                 _final = frame.Sequence;
             }
             else

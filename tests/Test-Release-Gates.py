@@ -28,7 +28,7 @@ class ReleaseGateTests(unittest.TestCase):
         path.write_text(json.dumps(obj), encoding='utf-8')
 
     def complete(self):
-        self.put('results.json', {'binary_sha256': self.pin, 'game_tests_run': True,
+        self.put('results.json', {'binary_sha256': self.pin, 'game_tests_run': True, 'development_build': '1.12.0',
             'inputs_changed_during_run': False,
             'suites': [{'suite': name, 'passed': True} for name in sorted(gate.SUITES)],
             'input_files': [{'path': p, 'sha256': s} for p, s in self.source.items()]})
@@ -45,12 +45,39 @@ class ReleaseGateTests(unittest.TestCase):
         self.put('asset-provenance.json', {'review_complete': True, 'unresolved': 0,
             'content_archive_sha256': 'bank-fixture'})
 
+    def test_release_summary_uses_tested_build(self):
+        self.complete()
+        self.assertEqual(gate.evaluate(self.root)['version'], '1.12.0')
+        self.put('live-acceptance.json', {'binary_sha256': 'old', 'cases': {'two_team_radio': True}})
+        self.assertFalse(gate.evaluate(self.root)['live_gameplay_tested'])
+
+    def test_empty_provenance_cannot_pass(self):
+        self.complete()
+        self.put('provenance-release-upstream.json', {'total_files': 1, 'files': []})
+        self.put('provenance-resolution.json', {'review_complete': True, 'unresolved': 0, 'source_files': {}})
+        self.assertFalse(gate.evaluate(self.root)['release_ready'])
+
+    def test_non_boolean_pass_cannot_authorize_release(self):
+        self.complete()
+        receipt=gate.read_json(self.root/'verification/results.json')
+        receipt['suites'][0]['passed']='false'
+        self.put('results.json',receipt)
+        self.assertFalse(gate.evaluate(self.root)['release_ready'])
+
     def test_absent_evidence_blocks(self):
         self.assertFalse(gate.evaluate(self.root)['release_ready'])
 
     def test_complete_fixture_passes(self):
         self.complete()
         self.assertTrue(gate.evaluate(self.root)['release_ready'])
+
+    def test_omitted_regression_cannot_pass(self):
+        for suite in ('radio-bindings', 'tower-clearances', 'nvidia-addon', 'controller-authority'):
+            self.complete()
+            receipt=gate.read_json(self.root/'verification/results.json')
+            receipt['suites']=[s for s in receipt['suites'] if s['suite']!=suite]
+            self.put('results.json',receipt)
+            self.assertFalse(gate.evaluate(self.root)['release_ready'],suite)
 
     def test_source_edit_invalidates_receipt(self):
         self.complete()

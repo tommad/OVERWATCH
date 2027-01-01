@@ -24,6 +24,25 @@ with tempfile.TemporaryDirectory(prefix='bank-regression-',dir=ROOT/'tests') as 
     root=install.root
     final=install.install('bundle:manifest.json',pin)
     assert ready(root,'bank-test',pin,all_sizes=True)
+    # A concurrent install must not touch the bank. Closing releases the lock.
+    from bank_installer import InstallError
+    with (root/'.install.lock').open('a+b') as lock:
+        if os.name=='nt':
+            import msvcrt
+            lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+        else:
+            import fcntl
+            fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        try:install.install('bundle:manifest.json',pin)
+        except InstallError as exc:assert 'Another OVERWATCH setup' in str(exc)
+        else:raise AssertionError('second installer acquired an active lock')
+    marker=final/'bank.ready.json'
+    saved=marker.read_bytes()
+    marker.unlink()
+    assert not ready(root,'bank-test',pin)
+    marker.write_bytes(b'{')
+    assert not ready(root,'bank-test',pin)
+    marker.write_bytes(saved)
     (final/'sidecar/server.py').write_bytes(b'corrupt!')
     install.install('bundle:manifest.json',pin)
     assert (final/'sidecar/server.py').read_bytes()==payload
@@ -35,6 +54,16 @@ with tempfile.TemporaryDirectory(prefix='bank-regression-',dir=ROOT/'tests') as 
     Installer(root,bundle=bundle).install('bundle:manifest.json',pin)
     assert (final/'sidecar/server.py').read_bytes()==payload
     assert not (root/'activation.json').exists()
+    # Dotted release identifiers are valid bank names in both manifest schemas.
+    dotted = dict(manifest,bank_id='bank-test.2')
+    data=json.dumps(dotted).encode()
+    (bundle/'dotted.json').write_bytes(data)
+    dotted_bank=Installer(root,bundle=bundle).install('bundle:dotted.json',sha(data))
+    previous=root/'previous-bank-test.2-01234567'
+    os.replace(dotted_bank,previous)
+    (root/'activation.json').write_text(json.dumps(dict(bank_id='bank-test.2',manifest_sha256=sha(data),previous=previous.name)))
+    Installer(root,bundle=bundle).install('bundle:dotted.json',sha(data))
+    assert (dotted_bank/'sidecar/server.py').read_bytes()==payload and not (root/'activation.json').exists()
     # A journal cannot redirect recovery outside the installer-owned directory.
     (root/'activation.json').write_text(json.dumps(dict(bank_id='bank-test',manifest_sha256=pin,previous='../other')))
     rejected=False

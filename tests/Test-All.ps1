@@ -10,7 +10,7 @@ $python=(Get-Command python -ErrorAction Stop).Source
 function Get-VerificationInputs {
     $paths=@(foreach($folder in @('src','services','setup','third-party','tests')) {
         Get-ChildItem (Join-Path $root $folder) -Recurse -File |
-            Where-Object { $_.FullName -notmatch '\\(obj|bin|__pycache__)\\' }
+            Where-Object { [IO.Path]::GetRelativePath($root,$_.FullName) -notmatch '(^|[\\/])(obj|bin|__pycache__)[\\/]' }
     }) + @(Get-ChildItem $root -Filter 'Build*.ps1' -File) + @(Get-Item (Join-Path $root 'tools/Check-Release.py'))
     return @($paths | Sort-Object FullName | ForEach-Object {
         @{path=[IO.Path]::GetRelativePath($root,$_.FullName).Replace('\','/');sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}
@@ -18,12 +18,17 @@ function Get-VerificationInputs {
 }
 $inputsBefore=Get-VerificationInputs
 $suites=@(
+    @{Name='settings-and-support';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-Support.ps1")}
+    @{Name='tower-clearances';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-Clearances.ps1")}
+    @{Name='assigned-cast';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-AssignedCast.ps1")}
+    @{Name='radio-bindings';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-RadioBindings.ps1")}
     @{Name='team-voice-and-ordering';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-TeamVoice.ps1")}
     @{Name='recording-pipeline';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-Pipeline.ps1")}
     @{Name='shared-missions';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-Missions.ps1")}
     @{Name='event-inbox';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-Inbox.ps1")}
     @{Name='recognition-worker';Program=$python;Args=@('-B',"$PSScriptRoot/Test-Worker.py")}
     @{Name='recognition-launcher';Program=$python;Args=@('-B',"$PSScriptRoot/Test-Launcher.py")}
+    @{Name='nvidia-addon';Program=$python;Args=@('-B',"$PSScriptRoot/Test-Nvidia.py")}
     @{Name='installer';Program=$python;Args=@('-B',"$PSScriptRoot/Test-Installer.py")}
     @{Name='release-gates';Program=$python;Args=@('-B',"$PSScriptRoot/Test-Release-Gates.py")}
     @{Name='replacement-policies';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-ReplacementPolicies.ps1")}
@@ -55,7 +60,9 @@ $results=foreach($suite in $suites){
 $binary=Join-Path $root 'bin/Overwatch.dll'
 $inputsAfter=Get-VerificationInputs
 $inputsChanged=(@($inputsBefore|ForEach-Object {$_.path+' '+$_.sha256}) -join "`n") -ne (@($inputsAfter|ForEach-Object {$_.path+' '+$_.sha256}) -join "`n")
-$summary=@{development_build='1.12.0';game_tests_run=(!$SkipGame);suites=$results;live_gameplay_tested=$false;authorship_certified=$false;input_files=$inputsBefore;inputs_changed_during_run=$inputsChanged;toolchain=@{powershell=$PSVersionTable.PSVersion.ToString();python=(& $python --version | Out-String).Trim()}}
+$version=[regex]::Match((Get-Content (Join-Path $root 'src/Plugin.cs') -Raw),'public const string Version\s*=\s*"([^"]+)"').Groups[1].Value
+if (!$version) { throw 'Cannot identify the plugin version.' }
+$summary=@{development_build=$version;game_tests_run=(!$SkipGame);suites=$results;live_gameplay_tested=$false;authorship_certified=$false;input_files=$inputsBefore;inputs_changed_during_run=$inputsChanged;toolchain=@{powershell=$PSVersionTable.PSVersion.ToString();python=(& $python --version | Out-String).Trim()}}
 if(Test-Path -LiteralPath $binary){$summary.binary_sha256=(Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash.ToLowerInvariant()}
 $summary|ConvertTo-Json -Depth 5|Set-Content -LiteralPath (Join-Path $destination 'results.json')
 if(@($results|Where-Object {!$_.passed}).Count){throw 'One or more verification suites failed; see verification/results.json.'}

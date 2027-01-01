@@ -34,7 +34,16 @@ namespace Overwatch.Comms {
   internal readonly Dictionary<uint,Claim> Claims=new Dictionary<uint,Claim>();
   internal bool Reserve(uint target,uint owner,uint request,float now){Expire(now);if(target==0||owner==0||request==0)return false;if(Claims.TryGetValue(target,out var old)&&old.Owner!=owner)return false;Claims[target]=new Claim{Owner=owner,Request=request,Until=now+6,Committed=old!=null&&old.Committed};return true;}
   internal bool Commit(uint target,uint owner,uint request,bool accepted,float now){if(!Claims.TryGetValue(target,out var c)||c.Owner!=owner||c.Request!=request||c.Until<now)return false;if(!accepted){if(c.Committed)c.Until=now+30;else Claims.Remove(target);return false;}var remove=new List<uint>();foreach(var x in Claims)if(x.Key!=target&&x.Value.Owner==owner)remove.Add(x.Key);foreach(uint id in remove)Claims.Remove(id);c.Committed=true;c.Until=now+30;return true;}
-  internal void Lease(uint owner,uint active,float now){var remove=new List<uint>();foreach(var x in Claims)if(x.Value.Owner==owner){if(x.Key==active&&x.Value.Committed)x.Value.Until=now+30;else if(x.Value.Committed)remove.Add(x.Key);}foreach(uint id in remove)Claims.Remove(id);}
+  internal void Lease(uint owner,uint active,float now){
+   var remove=new List<uint>();
+   foreach(var x in Claims){
+    var claim=x.Value;
+    if(claim.Owner!=owner||!claim.Committed)continue;
+    if(x.Key==active&&claim.Until>=now)claim.Until=now+30;
+    else remove.Add(x.Key);
+   }
+   foreach(uint id in remove)Claims.Remove(id);
+  }
   internal void Release(uint owner){var remove=new List<uint>();foreach(var x in Claims)if(x.Value.Owner==owner)remove.Add(x.Key);foreach(uint id in remove)Claims.Remove(id);}
   internal void Expire(float now){var remove=new List<uint>();foreach(var x in Claims)if(now>x.Value.Until)remove.Add(x.Key);foreach(uint id in remove)Claims.Remove(id);}
   internal bool OtherOwns(uint target,uint local,float now){Expire(now);return Claims.TryGetValue(target,out var c)&&c.Owner!=local;}

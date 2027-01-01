@@ -1,4 +1,4 @@
-OVERWATCH 1.12 | Nuclear Option 0.35 | Windows x64
+OVERWATCH 1.12.1 RC 1 | Nuclear Option 0.35 | Windows x64
 Full installation with recordings and offline CPU speech recognition
 
 1. Close Nuclear Option. In Steam, select Manage > Browse local files.
@@ -14,5 +14,11 @@ Full installation with recordings and offline CPU speech recognition
 To uninstall, close the game and move OverwatchRadio outside BepInEx.
 To roll back, restore the previous folder and matching configuration.
 
-Built against 0.35.4. Live flight and multiplayer checks remain open.
-https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.12.0
+This prerelease uses compile-time references for 0.35.x. Live flight,
+hardware, game hook resolution and multiplayer checks remain open.
+Use trusted test lobbies. Keep report-endpoint.txt beside Overwatch.dll.
+Support lets you type a bug description, optionally share a Discord
+username and review the filtered log before sending. Anyone with access
+to the support channel can read the attachment. Update checks contact
+GitHub from the main menu. You can turn them off in Support.
+https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.12.1-rc.1

@@ -5,9 +5,11 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SUITES = {'game-build', 'team-voice-and-ordering', 'recording-pipeline', 'shared-missions',
+SUITES = {'game-build', 'settings-and-support', 'team-voice-and-ordering', 'recording-pipeline', 'shared-missions',
           'event-inbox', 'recognition-worker', 'recognition-launcher', 'installer',
-          'release-gates', 'replacement-policies', 'fallback-contracts', 'runtime-grammar-wave-packet-hooks', 'command-routing'}
+          'release-gates', 'replacement-policies', 'fallback-contracts', 'runtime-grammar-wave-packet-hooks', 'command-routing',
+          'assigned-cast', 'radio-bindings', 'tower-clearances', 'nvidia-addon', 'inverno-atc', 'controller-authority',
+          'splash-calls', 'datalink', 'tower-strikes', 'ground-roster', 'reported-radio-requests'}
 LIVE_CASES = ('clean_install', 'upgrade_and_rollback', 'single_player_support_exchange',
               'tower_readback_and_retune', 'disable_and_reenable', 'death_and_respawn',
               'two_peer_host_authority', 'two_team_radio', 'late_join_and_reconnect',
@@ -47,8 +49,8 @@ def evaluate(root):
     tested = receipt.get('binary_sha256')
     inputs = {row['path']: row['sha256'] for row in receipt.get('input_files', [])}
     suites = receipt.get('suites', [])
-    check('build_and_regressions', SUITES.issubset({s.get('suite') for s in suites}) and all(s.get('passed') for s in suites)
-          and receipt.get('game_tests_run') and built.is_file() and sha(built) == tested,
+    check('build_and_regressions', SUITES.issubset({s.get('suite') for s in suites}) and all(s.get('passed') is True for s in suites)
+          and receipt.get('game_tests_run') is True and built.is_file() and sha(built) == tested,
           'A complete local suite must identify this built DLL. Game-assembly tests are not gameplay tests.')
     check('tested_source_identity', inputs and inputs == inventory(root)
           and receipt.get('inputs_changed_during_run') is False,
@@ -58,7 +60,10 @@ def evaluate(root):
     audit_current = all((root/row['path']).is_file() and sha(root/row['path']) == row['sha256']
                         for row in provenance.get('files', []))
     resolution = read_json(root/'verification/provenance-resolution.json')
-    check('source_provenance', provenance.get('total_files', 0) > 0 and audit_current
+    reviewed = provenance.get('files', [])
+    check('source_provenance', bool(reviewed) and len(reviewed) == provenance.get('total_files')
+          and len({row['path'] for row in reviewed}) == len(reviewed) and audit_current
+          and provenance.get('reference_sha256')
           and resolution.get('review_complete') is True
           and resolution.get('reference_sha256') == provenance.get('reference_sha256')
           and resolution.get('unresolved', 1) == 0
@@ -85,9 +90,10 @@ def evaluate(root):
           and assets.get('content_archive_sha256') == content.get('archive_sha256')
           and assets.get('review_complete') is True and assets.get('unresolved', 1) == 0,
           'Validate catalog files and retain redistribution records for recordings, music, models and dependencies.')
-    return {'version': '1.1.0', 'release_ready': all(c['passed'] for c in checks),
+    return {'version': receipt.get('development_build'), 'release_ready': all(c['passed'] for c in checks),
             'binary_sha256': tested, 'checks': checks,
-            'authorship_certified': False, 'live_gameplay_tested': bool(live.get('cases'))}
+            'authorship_certified': False, 'live_gameplay_tested': bool(tested and live.get('binary_sha256') == tested
+                 and any(live.get('cases', {}).get(c) is True for c in LIVE_CASES if c not in ('clean_install', 'upgrade_and_rollback')))}
 
 
 def main():
