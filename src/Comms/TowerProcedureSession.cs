@@ -34,9 +34,12 @@ namespace Overwatch.Comms {
    if(selected<0)return false;
    var r=home.Runways[selected];
    if(r.Index==RunwayIndex&&r.Name==RunwayName)return false;
-   // Taxiing and heading changes alone must not shuffle queue tickets.
-   if(!r.NativeAssigned&&TryRunway(home,out var old)&&
-      (Arrival||!r.PlayerOnRunway||old.PlayerOnRunway))return false;
+   // The approach sector can pick a strip while the player is still on
+   // downwind. Change only for an actual final or a new native assignment.
+   if(!r.NativeAssigned&&TryRunway(home,out var old)){
+    if(Arrival ? old.NativeAssigned||!r.CenterlineFinal||old.CenterlineFinal
+               : !r.PlayerOnRunway||old.PlayerOnRunway)return false;
+   }
    RunwayIndex=r.Index;RunwayName=r.Name;
    if(!Arrival)Stage=TowerProcedureStage.DepartureHold;
    return true;
@@ -58,7 +61,30 @@ namespace Overwatch.Comms {
    foreach(var candidate in home.Runways)if(candidate.Index==RunwayIndex&&candidate.Name==RunwayName){runway=candidate;return Arrival?candidate.Landing:candidate.Takeoff;}
    return false;
   }
-  internal static bool CanLand(PlayerState player,RunwayInfo runway)=>!player.Grounded&&player.GearDown&&runway.Landing&&runway.PlayerOnFinal&&runway.NativeLandingClearance&&runway.TrafficKnown&&!runway.TrafficConflict&&(!runway.QueueRequired||runway.QueueKnown&&runway.QueueLand);
+  internal static bool CanLand(PlayerState player,RunwayInfo runway){
+   if(!player.Valid||player.Destroyed||player.Ejected||player.Grounded||!player.GearDown||
+      !runway.Landing||!runway.PlayerOnFinal||!runway.TrafficKnown||runway.TrafficConflict)return false;
+   if(runway.QueueRequired&&(!runway.QueueKnown||!runway.QueueLand))return false;
+   if(runway.NativeLandingClearance)return true;
+   // The HUD overlay can have no assignment for a human pilot. Only use
+   // a fresh runway-specific host grant with observed native registration.
+   // Never override an explicit assignment that has not cleared landing.
+   return !runway.NativeAssigned&&runway.NativeArrivalRegistered&&runway.CenterlineFinal&&
+    !runway.PlayerOnRunway&&runway.QueueRequired&&runway.QueuePosition==1;
+  }
+  internal static string LandingHold(PlayerState pilot,RunwayInfo r){
+   if(!r.TrafficKnown||r.QueueRequired&&!r.QueueKnown)return "Waiting for traffic information.";
+   if(r.TrafficConflict)return "Conflicting traffic. Await clearance.";
+   if(r.QueueRequired&&r.QueuePosition>1)return "Number "+r.QueuePosition+" for landing.";
+   if(!pilot.GearDown)return "Check landing gear.";
+   if(!r.PlayerOnFinal){
+    int heading=(int)Math.Round(r.HeadingDeg)%360;
+    if(heading<=0)heading+=360;
+    return "Join final, heading "+heading.ToString("000")+".";
+   }
+   if(r.QueueRequired&&!r.QueueLand)return "Waiting for runway release.";
+   return "Waiting for landing authorization.";
+  }
   internal static bool CanLineUp(PlayerState player,RunwayInfo runway)=>player.Grounded&&runway.Takeoff&&runway.TrafficKnown&&!runway.TrafficConflict&&runway.QueueRequired&&runway.QueueKnown&&runway.QueueLineUp;
   internal static bool CanDepart(PlayerState player,RunwayInfo runway){
    float length=GPos.Distance2D(runway.Start,runway.End);

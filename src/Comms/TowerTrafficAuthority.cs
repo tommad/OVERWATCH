@@ -9,7 +9,9 @@ namespace Overwatch.Comms {
   internal static TowerTrafficRequest Read(BinaryReader r){var x=new TowerTrafficRequest{Sequence=r.ReadUInt32(),Aircraft=r.ReadUInt32(),Field=MpPacket.Text(r,128),Runway=r.ReadByte(),Reversed=r.ReadBoolean(),Arrival=r.ReadBoolean(),Release=r.ReadBoolean()};return r.BaseStream.Position!=r.BaseStream.Length||x.Sequence==0||x.Aircraft==0||string.IsNullOrWhiteSpace(x.Field)?null:x;}
  }
  internal sealed class TowerTrafficAdvice {
-  internal uint Sequence,Aircraft;internal bool Known,LineUp,Takeoff,Land,Conflict;internal int Position,AheadSlot;internal float ReceivedAt;
+  internal uint Sequence,Aircraft;internal bool Known,LineUp,Takeoff,Land,Conflict;
+  internal string Blocker; // Local diagnostic only. Keep the existing network packet.
+  internal int Position,AheadSlot;internal float ReceivedAt;
   internal bool Fresh(float now)=>Known&&now>=ReceivedAt&&now-ReceivedAt<=2.5f;
   internal void Write(BinaryWriter w){w.Write(Sequence);w.Write(Aircraft);w.Write(Known);w.Write(LineUp);w.Write(Takeoff);w.Write(Land);w.Write(Conflict);w.Write((ushort)Position);w.Write((byte)AheadSlot);}
   internal static TowerTrafficAdvice Read(BinaryReader r){var x=new TowerTrafficAdvice{Sequence=r.ReadUInt32(),Aircraft=r.ReadUInt32(),Known=r.ReadBoolean(),LineUp=r.ReadBoolean(),Takeoff=r.ReadBoolean(),Land=r.ReadBoolean(),Conflict=r.ReadBoolean(),Position=r.ReadUInt16(),AheadSlot=r.ReadByte()};return r.BaseStream.Position!=r.BaseStream.Length||x.Sequence==0||x.Aircraft==0||x.Position>4096||x.AheadSlot>64||!x.Known&&(x.LineUp||x.Takeoff||x.Land)||x.Position!=1&&(x.LineUp||x.Takeoff||x.Land)||x.Conflict&&(x.LineUp||x.Takeoff||x.Land)?null:x;}

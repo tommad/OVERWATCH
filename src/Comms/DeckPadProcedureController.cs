@@ -26,7 +26,9 @@ namespace Overwatch.Comms {
   System.Collections.Generic.Dictionary<string,string> DeckPadSlots(AirbaseInfo home,string callsign,string action){var slots=VoiceSlots(callsign);slots["tower_station"]=home.IsCarrier?"Carrier Control":home.Name;slots["awacs"]=home.IsCarrier?"Carrier Control":"Tower";slots["recorded_delivery"]=action=="waveoff"?"urgent":"composed";return slots;}
   bool TryDeckPadBase(Snapshot snapshot,out AirbaseInfo home){
    home=default;if(!snapshot.Player.Valid||!snapshot.InMission)return false;float best=35000;
-   if(_deckPad.AircraftId==snapshot.Player.AircraftInstanceId&&_deckPad.Stage!=null&&_deckPad.Stage!="landed"&&_deckPad.Stage!="handoff"&&_deckPad.Stage!="waveoff")foreach(var b in snapshot.FriendlyAirbases)if(b.InstanceId==_deckPad.BaseId&&GPos.Distance2D(snapshot.Player.Position,b.Position)<35000){home=b;return true;}
+   if(TowerDepartureContext.GroundStation(snapshot,out home))return true;
+   if(!snapshot.Player.Grounded&&TowerDepartureContext.LocalCarrier(snapshot,out home))return true;
+   if(_deckPad.AircraftId==snapshot.Player.AircraftInstanceId&&(_deckPad.Arrival||_deckPad.Stage!="hold"||snapshot.Player.Grounded)&&_deckPad.Stage!=null&&_deckPad.Stage!="landed"&&_deckPad.Stage!="handoff"&&_deckPad.Stage!="waveoff")foreach(var b in snapshot.FriendlyAirbases)if(b.InstanceId==_deckPad.BaseId&&GPos.Distance2D(snapshot.Player.Position,b.Position)<35000){home=b;return true;}
    foreach(var b in snapshot.FriendlyAirbases){float d=GPos.Distance2D(snapshot.Player.Position,b.Position);if(d<best){best=d;home=b;}}
    return home.InstanceId!=0;
   }
@@ -41,7 +43,7 @@ namespace Overwatch.Comms {
     bool ongoingRunwayDeparture=!_towerProcedure.Arrival&&_towerProcedure.AircraftId==snapshot.Player.AircraftInstanceId&&
      _towerProcedure.AirbaseId==home.InstanceId&&_towerProcedure.Stage==TowerProcedureStage.DepartureCleared;
     if(snapshot.Player.Grounded&&SelectedDepartureMode(snapshot,home)!=TowerDepartureMode.Vertical&&!DeckPadProcedureSession.UsePadForLandDeparture(snapshot.Player,home)||
-       !snapshot.Player.Grounded&&ongoingRunwayDeparture)return false;
+       !snapshot.Player.Grounded&&(ongoingRunwayDeparture||!activeVertical&&!DeckPadProcedureSession.UsePadForLandArrival(snapshot.Player,home)))return false;
    }
    string voice=DeckPadVoice(home);if(voice==null)return false;
    foreach(string action in DeckPadActions)if(!RecordedRadioLibrary.Current.HasMatching(voice,DeckPadKey(vertical&&!home.IsCarrier,action),DeckPadSlots(home,_config.EffectivePlayerCallsign,action)))return false;
@@ -76,7 +78,18 @@ namespace Overwatch.Comms {
    if(!QueueText(RadioRole.Tower,type,text,snapshot.Time,action=="waveoff"?100:VoiceResponsePriority,5,0,action=="waveoff",duplicateWindowSeconds:2,bypassStartupHold:true,recordedVoice:VoicePoolPolicy.Prefix+voice,clearanceValid:valid,clearanceDropped:dropped))return false;
    if(advance)_deckPad.Commit(action);BindProcedureStation(home);
    if(action=="depart"){_takeoffClearanceAnnounced=true;_startupGate.NoteTakeoffClearanceQueued(snapshot.Time);}
-   if(action=="land")_finalAnnounced=_approachAnnounced=true;
+   if(action=="land"){
+    _finalAnnounced=_approachAnnounced=true;
+    if(_deckPad.LocalPad&&home.LandingPads!=null)foreach(var pad in home.LandingPads)if(pad.Index==_deckPad.SurfaceIndex){
+     int bearing=(int)Math.Round(GPos.Bearing(snapshot.Player.Position,pad.Position));
+     string target="Pad "+(pad.Index+1)+" • bearing "+(bearing==0?360:bearing).ToString("000")+" • "+
+      GPos.Distance2D(snapshot.Player.Position,pad.Position).ToString("0")+" m";
+     _output.ShowSubtitle(RadioRole.System,target,8);
+     _log.LogInfo("Local recovery queued: "+home.Name+" "+target);
+     break;
+    }
+   }
+   if(action=="depart"&&_deckPad.SpotLift)_log.LogInfo("Carrier spot departure queued: "+home.Name+" aircraft="+snapshot.Player.AircraftName);
    if(action=="landed")_landedAnnounced=true;
    if(action=="handoff"){_departureMode=null;_airborneAnnounced=true;_awaitingAwacsCheckIn=_config.RadioCommandsAvailable&&!_checkedInThisSortie;}
    return true;
@@ -102,12 +115,24 @@ namespace Overwatch.Comms {
    if(action=="hold"&&_deckPad.Vertical&&home.LandingPads!=null)
     foreach(var pad in home.LandingPads)if(pad.Index==_deckPad.SurfaceIndex){
      var distance=GPos.Distance2D(snapshot.Player.Position,pad.Position);
-     if (distance > pad.RadiusM && SelectedDepartureMode(snapshot,home)==TowerDepartureMode.Vertical)
-      _output.ShowSubtitle(RadioRole.System,"Move to a departure pad and hold for vertical clearance.",8);
+     if(distance>pad.RadiusM)
+      _output.ShowSubtitle(RadioRole.System,home.IsCarrier&&snapshot.Player.NonTaxiTransport?
+       "Hold position. Waiting for a clear deck and confirmed ground contact.":
+       "Outside the departure pad ("+distance.ToString("0")+" m away). Move onto the pad and await vertical clearance.",8);
      _log.LogInfo("Pad departure hold: field="+home.Name+" pad="+pad.Index+" distance="+distance.ToString("0")+
-      "m radius="+pad.RadiusM.ToString("0")+"m trafficKnown="+pad.TrafficKnown+" occupied="+pad.Occupied+" available="+pad.Available);
+      "m radius="+pad.RadiusM.ToString("0")+"m trafficKnown="+pad.TrafficKnown+" occupied="+pad.Occupied+" available="+pad.Available+
+      " emptyQueue="+pad.EmptyQueue+" contact="+snapshot.Player.DeckContact+" transport="+snapshot.Player.NonTaxiTransport+
+      " liftAreaClear="+pad.DeckLiftAvailable+" heightOffset="+Math.Abs(snapshot.Player.Position.y-pad.Position.y).ToString("0.0"));
      break;
     }
+   if(arrival&&_deckPad.Vertical&&action=="continue"){
+    string reason=_deckPad.WaitReason;
+    string hint=reason=="outside recovery range"||reason=="above recovery height"?
+     "Continue within 2 km and 450 m of deck height. Await clearance.":
+     reason=="gear up"?"Check landing gear. Await clearance.":
+     "Recovery pending ("+reason+"). Await clearance.";
+    _output.ShowSubtitle(RadioRole.System,hint,8);
+   }
    if(!queued)_output.ShowSubtitle(RadioRole.System,"Deck request received; radio reply could not be queued. No new clearance issued.",8);
   }
   void UpdateDeckPad(Snapshot snapshot){

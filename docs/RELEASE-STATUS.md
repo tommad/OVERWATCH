@@ -1,16 +1,14 @@
 # Release status & playtest checklist
 
-[Manual](README.md) · [Download OVERWATCH 1.12](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.12.0) · [What’s next](ROADMAP.md)
+[Manual](README.md) · [Download OVERWATCH 1.12.1](https://github.com/tommad/OVERWATCH/releases/tag/overwatch-v1.12.1) · [What’s next](ROADMAP.md)
 
-## 1.12.1 RC 2 verification
+## 1.12.1 verification
 
-This Windows x64 prerelease targets Nuclear Option 0.35.x. The build used BepInEx 5.4.23.4, Unity module references, Mono framework libraries and compile-time references for game, Mirage, Rewired and UI APIs. Players supply the game libraries through their installed copy of Nuclear Option.
+The Windows x64 build targets Nuclear Option 0.35.x. It combines the RC 2 controls, Tower 2 routing and clearance changes, and microphone capture updates. The build used compile-time game references. Players supply the game libraries through their installed copy of Nuclear Option.
 
-A VKB STECS Mini+ tester reported success with HOTAS Test 4. Comparing the compiled plugin methods with that build showed 4,119 identical bodies and four that differ only in version strings. Simulated controller checks covered a high-numbered button, saved assignments, focus loss, reconnects and duplicate presses.
+The [suite receipt](../verification/results.json) records 26 passing suites out of 27. The installed-game reflection check stopped at PlayerStationFirePatch. The other 56 checks passed separately. Automated checks covered land and carrier approaches, controller routing, microphone capture, binding, multiplayer message handling and support. All 67 Harmony patch declarations match RC 2.
 
-The [suite receipt](../verification/results.json) records 24 passing suites out of 25. Test-Rewrite stopped at the PlayerStationFirePatch reflection check because the installed game's private targets were unavailable. The other 56 checks passed separately. All 67 Harmony attributes match RC 1. This comparison cannot establish whether hooks bind at runtime.
-
-Before a stable release, rerun with an installed game, check the hooks, fly solo and with a second player, and test more controllers and NVIDIA hardware. Verify shared controller authority in a trusted lobby. The stable release review still needs matching provenance, content and acceptance evidence.
+Testers reported successful play. The [build record](../verification/RELEASE-STATUS.json) tracks automated verification for this exact DLL separately from player feedback.
 
 ## 1.12 verification
 

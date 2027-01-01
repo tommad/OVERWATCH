@@ -4,7 +4,7 @@ $files=@('Game/Snapshot','Game/NativeTowerTraffic','Comms/TowerDepartureOccupanc
     'Comms/DeckPadProcedureSession','Comms/TransmissionQueue','Comms/MultiplayerRadioProtocol',
     'Comms/MultiplayerTowerTraffic','Comms/TowerTrafficAuthority','Comms/RadioPttState',
     'Comms/RadioTypes','Comms/RadioNets','Comms/ReducedRadioCongestion','Comms/SharedMissionLedger',
-    'Comms/ProceduralTowerController','Comms/DeckPadProcedureController','Audio/MpVoiceFrame',
+    'Comms/TowerDepartureContext','Comms/ProceduralTowerController','Comms/DeckPadProcedureController','Audio/MpVoiceFrame',
     'Audio/MpVoiceFloor','Audio/MpVoiceReorderBuffer') | ForEach-Object { Join-Path $src "$_.cs" }
 
 # Compile the actual admission path without the rest of the Unity-dependent director.

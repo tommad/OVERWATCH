@@ -40,17 +40,33 @@ namespace Overwatch.Game{
     if(DirectRadio.Down(cfg,cfg.RadioMonitorCommandToggle))SetPriorityMonitor(cfg,!MonitorCommand);
     if(DirectRadio.Down(cfg,cfg.RadioMonitorSelectedToggle))ToggleSelectedMonitor(cfg);
    }
-   // Nearest friendly base is a station hint, not a claim of a working RF link.
-   if(TowerControlWorld.Available){
+   int previousId=_towerId;
+   string previousName=_towerName;
+   RefreshTower(snapshot);
+   if(cfg.RadioInputDiagnostics.Value&&(previousId!=_towerId||previousName!=_towerName))
+   {
+    float nearestDeck=float.PositiveInfinity;
+    foreach(var field in snapshot.FriendlyAirbases)
+     if(field.IsCarrier)nearestDeck=Math.Min(nearestDeck,GPos.Distance2D(snapshot.Player.Position,field.Position));
+    Plugin.Log?.LogInfo("Tower routing: "+TowerStation+"; stationId="+_towerId+"; grounded="+snapshot.Player.Grounded+
+     "; aircraft="+snapshot.Player.AircraftName+"; vertical="+snapshot.Player.VerticalOperationsSupported+
+     "; runway="+snapshot.Player.RunwayProceduresSupported+"; airspace="+TowerControlWorld.Display+"; closestCarrierM="+(float.IsPositiveInfinity(nearestDeck)?"none":nearestDeck.ToString("0")));
+   }
+   Station=Selected==RadioNet.Tower?TowerDisplay:Selected==RadioNet.Command?"Overwatch":Selected==RadioNet.Tactical?"Ground coordination":"Friendly aircraft";
+  }
+  internal static void RefreshTower(Snapshot snapshot){
+   if(TowerDepartureContext.LocalCarrier(snapshot,out var carrier)){
+    _towerId=carrier.InstanceId;_towerName="Carrier Control";
+   } else if(TowerControlWorld.Available){
     var control=TowerControlWorld.Current;_towerId=control?.Site.Id??0;_towerName=control?.Key;
-    foreach(var carrier in snapshot.FriendlyAirbases)if(carrier.IsCarrier&&GPos.Distance2D(snapshot.Player.Position,carrier.Position)<6000){_towerId=carrier.InstanceId;_towerName="Carrier Control";break;}
+   } else if(TowerDepartureContext.GroundStation(snapshot,out var ground)){
+    _towerId=ground.InstanceId;_towerName=PlayerClearanceRequest.Station(ground);
    } else {
    float best=float.PositiveInfinity,current=float.PositiveInfinity;AirbaseInfo nearest=default(AirbaseInfo);
    foreach(var b in snapshot.FriendlyAirbases){if(!TowerVoiceStation.Supports(b))continue;float d=GPos.Distance2D(snapshot.Player.Position,b.Position);if(b.InstanceId==_towerId)current=d;if(d<best){best=d;nearest=b;}}
    if(nearest.InstanceId!=0&&(_towerId==0||float.IsPositiveInfinity(current)||best+2000f<current)){_towerId=nearest.InstanceId;_towerName=PlayerClearanceRequest.Station(nearest);}
    else if(nearest.InstanceId==0){_towerId=0;_towerName=null;}
    }
-   Station=Selected==RadioNet.Tower?TowerDisplay:Selected==RadioNet.Command?"Overwatch":Selected==RadioNet.Tactical?"Ground coordination":"Friendly aircraft";
   }
   internal static void Addressed(VoiceStation station){if(Active)LastTransmit=RadioNetPolicy.Transmit(Selected,station);}
   internal static string SpeakerName(RadioRole role,string text,Snapshot snapshot,uint subjectId=0){

@@ -42,9 +42,9 @@ namespace Overwatch.Game {
    // A mission without deployed infrastructure retains its existing direct comms.
    if(LiveRelays==0&&!_hadGroundRelay){Command=1;Path="DIRECT";}
    else {float direct=0;foreach(var b in s.FriendlyAirbases)direct=Math.Max(direct,ReceptionPolicy.Path(GPos.Distance2D(s.Player.Position,b.Position),s.Player.AltitudeAglM,10,12));Command=Math.Max(.12f,Math.Max(best,direct*.6f));if(best<direct*.6f){Path="DIRECT";SelectedRelayId=0;_selectedKey=0;}else if(best<=.12f){SelectedRelayId=0;_selectedKey=0;Path="RLY LOST";}if(LiveRelays==0)Path="RLY LOST";}
-   float nearest=float.PositiveInfinity,carrierDistance=6000;bool localCarrier=false;
-   foreach(var field in s.FriendlyAirbases)if(field.IsCarrier){float distance=GPos.Distance2D(s.Player.Position,field.Position);if(distance<carrierDistance){carrierDistance=distance;localCarrier=true;}}
-   if(localCarrier)nearest=carrierDistance;
+   float nearest=float.PositiveInfinity;
+   bool localCarrier=TowerDepartureContext.LocalCarrier(s,out var carrier);
+   if(localCarrier)nearest=GPos.Distance2D(s.Player.Position,carrier.Position);
    else if(TowerControlWorld.Current!=null)nearest=GPos.Distance2D(s.Player.Position,TowerControlWorld.Current.Site.Position);
    else foreach(var field in s.FriendlyAirbases)nearest=Math.Min(nearest,GPos.Distance2D(s.Player.Position,field.Position));
    if(!float.IsPositiveInfinity(nearest))Tower=Math.Max(.12f,ReceptionPolicy.Path(nearest,s.Player.AltitudeAglM,25,18));

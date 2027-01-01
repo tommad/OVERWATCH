@@ -7,52 +7,70 @@ namespace Overwatch.Comms {
   static bool Finite(float n) => !float.IsNaN(n) && !float.IsInfinity(n);
   static bool Position(GPos p) => Finite(p.x) && Finite(p.y) && Finite(p.z);
   static float Radius(AirbaseInfo field) => Finite(field.RadiusM) && field.RadiusM > 0 ? field.RadiusM : 0;
+  static bool OnSurface(AirbaseInfo b,GPos position) {
+   if(b.Runways!=null)foreach(var runway in b.Runways)if(runway.PlayerOnRunway)return true;
+   if(b.LandingPads!=null)foreach(var pad in b.LandingPads)
+    if(pad.RadiusM>0&&GPos.Distance2D(position,pad.Position)<=pad.RadiusM)return true;
+   return false;
+  }
+
   internal static bool TryLocalController(Snapshot s, Predicate<AirbaseInfo> supports, out AirbaseInfo field) {
    field = default;
    if(s == null || !s.InMission || !s.Player.Valid || s.Player.Destroyed || s.Player.Ejected || !Position(s.Player.Position) || supports == null) return false;
-   float best = float.PositiveInfinity;
+   float best = float.PositiveInfinity;bool onSurface=false;
    foreach(var candidate in s.FriendlyAirbases) {
-    if(candidate.InstanceId == 0 || !Position(candidate.Position) || !supports(candidate)) continue;
+    if(candidate.InstanceId == 0 || !Position(candidate.Position)) continue;
     float distance = GPos.Distance2D(s.Player.Position, candidate.Position);
-    if(distance <= Math.Max(1500, Radius(candidate) + 2500) && distance < best) { field = candidate; best = distance; }
+    if(distance>Math.Max(1500,Radius(candidate)+2500)||!supports(candidate))continue;
+    bool occupied=s.Player.Grounded&&OnSurface(candidate,s.Player.Position);
+    if(onSurface&&!occupied)continue;
+    if(occupied==onSurface&&(distance>best||distance==best&&candidate.InstanceId>=field.InstanceId))continue;
+    field=candidate;best=distance;onSurface=occupied;
    }
    return field.InstanceId != 0;
   }
+  static readonly Predicate<AirbaseInfo> Supported=TowerVoiceStation.Supports;
+  internal static bool GroundStation(Snapshot s,out AirbaseInfo field) {
+   field=default;
+   return s!=null&&s.Player.Grounded&&TryLocalController(s,Supported,out field);
+  }
+
+  internal const float CarrierRangeM=6000f;
+  internal static float LandRangeM(float radius)=>Math.Max(4500,Math.Min(8000,radius+3000));
+  internal static bool CarrierController(AirbaseInfo b) =>
+   b.IsCarrier&&b.InstanceId!=0&&Position(b.Position)&&Supported(b);
+
+  // A nearby ship must not take a grounded aircraft off its own tower.
+  // Keep the existing airborne range, choosing the nearest deck deterministically.
+  internal static bool LocalCarrier(Snapshot s,out AirbaseInfo carrier) {
+   carrier=default;
+   if(s==null||!s.InMission||!s.Player.Valid||s.Player.Destroyed||s.Player.Ejected||!Position(s.Player.Position))return false;
+   if(s.Player.Grounded) {
+    if(!GroundStation(s,out var home)||!home.IsCarrier)return false;
+    carrier=home;return true;
+   }
+   float best=CarrierRangeM;
+   foreach(var b in s.FriendlyAirbases) {
+    if(!CarrierController(b))continue;
+    float d=GPos.Distance2D(s.Player.Position,b.Position);
+    if(d<best||d==best&&carrier.InstanceId!=0&&b.InstanceId<carrier.InstanceId){best=d;carrier=b;}
+   }
+   if(carrier.InstanceId==0)return false;
+   // In overlapping areas use the closer local tower. A land departure
+   // should not immediately tune away from its handoff on weight-off-wheels.
+   foreach(var field in s.FriendlyAirbases) {
+    if(field.IsCarrier||field.InstanceId==0||!Position(field.Position))continue;
+    float d=GPos.Distance2D(s.Player.Position,field.Position);
+    if(d<=best&&d<=LandRangeM(Radius(field))&&Supported(field)){carrier=default;return false;}
+   }
+   return true;
+  }
+
   internal static bool AtFriendlyDepartureSite(Snapshot s) {
    if(s == null || !s.InMission || !s.Player.Valid || s.Player.Destroyed || s.Player.Ejected || !Position(s.Player.Position)) return false;
    foreach(var field in s.FriendlyAirbases)
     if(field.InstanceId != 0 && Position(field.Position) && GPos.Distance2D(s.Player.Position, field.Position) <= Math.Max(500, Radius(field) + 500)) return true;
    return false;
-  }
- }
-
- internal sealed partial class CommsDirector {
-  bool LocalDepartureController(Snapshot snapshot, out AirbaseInfo field) =>
-   TowerDepartureContext.TryLocalController(snapshot, candidate => TowerVoiceStation.Supports(candidate), out field);
-
-  bool RespondRemoteDeparture(Snapshot snapshot, string callsign) {
-   if(!snapshot.Player.Grounded) return false;
-   LeaveApproachArrival();
-   if(LocalDepartureController(snapshot, out var local)) { BindProcedureStation(local); return false; }
-   var slots = VoiceSlots(callsign);
-   string controller = "none"; float distance = float.PositiveInfinity;
-   if(TowerControlWorld.Available){
-    var current=TowerControlWorld.Current;
-    if(current!=null&&current.Operational){
-     Overwatch.Audio.ProductionCast.Current.TowerStation=current.Site.Name;
-     GroundSpeechPlayback.Plan(0,TowerDepartureContext.Advisory,new GroundSpeechReceipt{SpeakerStation=current.Key,SharedSpeaker=current.Display,SilentOnDestroyed=true});
-     QueueVoiceResponse(RadioRole.Tower,RadioEventType.VoiceCommandResponse,"tower_remote_departure",slots,snapshot.Time);
-    }else _output.ShowSubtitle(RadioRole.System,"Outside active local control. After departure, select Command and check in with Overwatch.",8);
-    _log.LogInfo("Remote departure advisory: airspace="+(current?.Display??"uncontrolled")+"; no runway clearance issued.");return true;
-   }
-   if(TryGetHomeBase(snapshot, out var remote, out distance) && distance < 35000) {
-    BindProcedureStation(remote); controller = remote.Name;
-    QueueVoiceResponse(RadioRole.Tower, RadioEventType.VoiceCommandResponse, "tower_remote_departure", slots, snapshot.Time);
-   } else {
-    _output.ShowSubtitle(RadioRole.System, "Outside local tower control. After departure, select Command and check in with Overwatch.", 8);
-   }
-   _log.LogInfo("Remote departure advisory: controller=" + controller + "; distanceM=" + distance.ToString("0") + "; aircraft=" + snapshot.Player.AircraftInstanceId + "; no runway clearance issued.");
-   return true;
   }
  }
 }

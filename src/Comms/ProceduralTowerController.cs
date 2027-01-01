@@ -43,7 +43,9 @@ namespace Overwatch.Comms {
     var r=copy[i];r.QueueRequired=true;r.QueueKnown=advice!=null&&advice.Fresh(UnityEngine.Time.unscaledTime);
     r.QueuePosition=r.QueueKnown?advice.Position:0;r.QueueAheadSlot=r.QueueKnown?advice.AheadSlot:0;
     r.QueueLineUp=r.QueueKnown&&advice.LineUp;r.QueueTakeoff=r.QueueKnown&&advice.Takeoff;r.QueueLand=r.QueueKnown&&advice.Land;
-    r.TrafficKnown=r.QueueKnown;r.TrafficConflict=r.QueueKnown&&(advice.Conflict||_towerProcedure.Arrival&&advice.Position>1&&r.PlayerOnFinal);copy[i]=r;
+    r.TrafficKnown=r.QueueKnown;r.TrafficConflict=r.QueueKnown&&(advice.Conflict||_towerProcedure.Arrival&&advice.Position>1&&r.PlayerOnFinal);
+    r.TrafficBlocker=r.QueueKnown?advice.Blocker:null;
+    copy[i]=r;
     _towerQueueActualPosition=r.QueuePosition;_towerQueueActualAhead=r.QueueAheadSlot;_towerQueueActualOnRunway=r.PlayerOnRunway;
     _towerPermit=new TowerClearancePermit{Aircraft=snapshot.Player.AircraftInstanceId,Base=home.InstanceId,Index=r.Index,Runway=r.Name,LineUp=TowerProcedureSession.CanLineUp(snapshot.Player,r),Takeoff=TowerProcedureSession.CanDepart(snapshot.Player,r),Land=TowerProcedureSession.CanLand(snapshot.Player,r)};
    }
@@ -73,8 +75,9 @@ namespace Overwatch.Comms {
    return _config.RecordedRadioEnabled.Value&&TowerProcedureCoverage.Ready(home,_config.EffectivePlayerCallsign);
   }
   void UpdateTowerVoiceStation(Snapshot snapshot){
-   if(TowerControlWorld.Available&&snapshot.FriendlyAirbases.Exists(x=>x.IsCarrier&&GPos.Distance2D(snapshot.Player.Position,x.Position)<6000)){Overwatch.Audio.ProductionCast.Current.TowerStation="Carrier Control";return;}
+   if(TowerDepartureContext.LocalCarrier(snapshot,out _)){Overwatch.Audio.ProductionCast.Current.TowerStation="Carrier Control";return;}
    if(TowerControlWorld.Available){Overwatch.Audio.ProductionCast.Current.TowerStation=TowerControlWorld.Current?.Site.Name;return;}
+   if(TowerDepartureContext.GroundStation(snapshot,out var ground)){Overwatch.Audio.ProductionCast.Current.TowerStation=ground.Name;return;}
    var stage=_towerProcedure.Stage;bool active=stage!=TowerProcedureStage.None&&stage!=TowerProcedureStage.Vacated&&stage!=TowerProcedureStage.Airborne&&stage!=TowerProcedureStage.GoAround;
    Overwatch.Audio.ProductionCast.Current.TowerStation=TowerVoiceStation.Select(snapshot,active?_towerProcedure.AirbaseId:0);
   }
@@ -83,6 +86,7 @@ namespace Overwatch.Comms {
    if(!_config.ProceduralTower.Value)return false;
    if(!snapshot.Player.RunwayProceduresSupported&&(!TryDeckPadBase(snapshot,out var modeField)||
       SelectedDepartureMode(snapshot,modeField)!=TowerDepartureMode.Conventional))return false;
+   if(TowerDepartureContext.GroundStation(snapshot,out var ground))return !ground.IsCarrier&&ProcedureStationAllowed(ground);
    if(_towerProcedure.AircraftId==snapshot.Player.AircraftInstanceId&&_towerProcedure.Stage!=TowerProcedureStage.None&&_towerProcedure.Stage!=TowerProcedureStage.Vacated&&_towerProcedure.Stage!=TowerProcedureStage.Airborne&&_towerProcedure.Stage!=TowerProcedureStage.GoAround)
     foreach(var b in snapshot.FriendlyAirbases)if(b.InstanceId==_towerProcedure.AirbaseId&&GPos.Distance2D(snapshot.Player.Position,b.Position)<35000)return !b.IsCarrier&&ProcedureStationAllowed(b);
    AirbaseInfo nearest=default;float best=float.PositiveInfinity;
@@ -91,6 +95,7 @@ namespace Overwatch.Comms {
   }
   bool TryProcedureBase(Snapshot snapshot,bool arrival,out AirbaseInfo home){
    home=default;float distance=float.PositiveInfinity;
+   if(!arrival&&TowerDepartureContext.GroundStation(snapshot,out home))return !home.IsCarrier&&ProcedureStationAllowed(home);
    if(arrival&&_approachContact&&ApproachDestination(snapshot,out home))return !home.IsCarrier;
    if(_towerProcedure.AircraftId==snapshot.Player.AircraftInstanceId&&_towerProcedure.Arrival==arrival&&_towerProcedure.Stage!=TowerProcedureStage.Vacated&&_towerProcedure.Stage!=TowerProcedureStage.Airborne&&_towerProcedure.Stage!=TowerProcedureStage.GoAround)
     foreach(var b in snapshot.FriendlyAirbases)if(b.InstanceId==_towerProcedure.AirbaseId&&GPos.Distance2D(snapshot.Player.Position,b.Position)<35000){home=b;return !b.IsCarrier;}
@@ -155,6 +160,10 @@ namespace Overwatch.Comms {
    bool queued=QueueText(RadioRole.Tower,type,text,snapshot.Time,action==TowerProcedureAction.GoAround?100:VoiceResponsePriority,5,0,action==TowerProcedureAction.GoAround,duplicateWindowSeconds:2,bypassStartupHold:true,recordedVoice:voice,clearanceValid:valid,clearanceDropped:dropped);
    if(!queued)return false;
    _towerProcedure.Commit(action,snapshot.Time);
+   if((action==TowerProcedureAction.ContinueApproach||action==TowerProcedureAction.Inbound)&&
+      _towerProcedure.TryRunway(home,out var pending)&&!TowerProcedureSession.CanLand(snapshot.Player,pending)){
+    _output.ShowSubtitle(RadioRole.System,home.Name+" / "+pending.Name+" — "+TowerProcedureSession.LandingHold(snapshot.Player,pending),7);
+   }
    if(action==TowerProcedureAction.LandClear){_finalAnnounced=_approachAnnounced=true;_towerReplyContext.Clear();}
    if(action==TowerProcedureAction.DepartureClear){_takeoffClearanceAnnounced=true;_startupGate.NoteTakeoffClearanceQueued(snapshot.Time);}
    if(action==TowerProcedureAction.Airborne){_departureMode=null;_airborneAnnounced=true;_awaitingAwacsCheckIn=_config.RadioCommandsAvailable&&!_checkedInThisSortie;MultiplayerRadio.ReleaseTowerTraffic();}
@@ -186,6 +195,7 @@ namespace Overwatch.Comms {
   }
   void UpdateProcedure(Snapshot snapshot){
    _procedureSnapshot=snapshot;
+   _deckPad.RetireGroundHold(snapshot.Player);
    if(!snapshot.Player.Grounded&&_departureMode!=null&&
       _towerProcedure.Stage!=TowerProcedureStage.DepartureCleared&&_deckPad.Stage!="depart")_departureMode=null;
    if(ApproachOwnsArrival(snapshot)){_towerPermit=null;return;}
@@ -213,7 +223,9 @@ namespace Overwatch.Comms {
       " queueKnown="+check.QueueKnown+" position="+check.QueuePosition+" conflict="+check.TrafficConflict+
       " lineup="+check.QueueLineUp+" takeoff="+check.QueueTakeoff+" land="+check.QueueLand+
       " onRunway="+check.PlayerOnRunway+" final="+check.PlayerOnFinal+" gear="+snapshot.Player.GearDown+
-      " nativeReady="+check.NativeDepartureReady+" nativeLanding="+check.NativeLandingClearance);
+      " nativeReady="+check.NativeDepartureReady+" nativeLanding="+check.NativeLandingClearance+
+      " assigned="+check.NativeAssigned+" registered="+check.NativeArrivalRegistered+" aligned="+check.CenterlineFinal+
+      " blocker="+(check.TrafficBlocker??(check.TrafficConflict?"traffic":"none")));
     }
     if(HasQueuedTransmission(RadioRole.Tower)||_output.HasAudioWork(RadioRole.Tower))return;
     string callsign=_config.EffectivePlayerCallsign;

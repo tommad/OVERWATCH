@@ -38,7 +38,7 @@ namespace Overwatch.Comms {
  internal static class EasterConversation {internal static bool PriorityBroadcast(RadioEventType t)=>false;}
  internal static class TowerIncidentPlayback {internal static bool IsIncident(RadioEventType t)=>false;}
  internal static class TowerProcedureCoverage {internal static bool Ready(AirbaseInfo h,string c)=>true;}
- internal static class TowerVoiceStation {internal static string Select(Snapshot s,int i)=>"Maris";}
+ internal static class TowerVoiceStation {internal static bool Supports(AirbaseInfo b)=>true;internal static string Select(Snapshot s,int i)=>"Maris";}
  internal static class TowerRadioNames {internal static string Spoken(string s)=>s;}
  internal static class RadioText {
   internal static string SpeakRunway(string s)=>s;

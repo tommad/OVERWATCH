@@ -1,8 +1,8 @@
-# Build OVERWATCH 1.12.1 RC 2
+# Build OVERWATCH 1.12.1
 
 Run `Build.ps1 -GameDir 'C:/path/to/Nuclear Option'` with PowerShell 7. The game directory needs Nuclear Option and BepInEx 5. Use the installed game’s managed libraries, including Rewired_Core.dll, for controller input. The build reads their managed libraries locally and writes `bin/Overwatch.dll`, `bin/OVERWATCH.Vorbis.dll`, and the first-party scripts in `bin/services` and `bin/Setup`. The build also stages the public Discord report route in bin/report-endpoint.txt. Keep it beside the plugin for in-game delivery. Overlay those two script directories on a matching test package. Keep the packaged `Setup/runtime`, descriptors and bundled manifests intact.
 
-The 1.12 tag contains the source for both DLLs and the first-party Python scripts. The recording bank and bundled recognition models are in the separate Full ZIP. See [installation](INSTALLATION.md) and [credits](../README.md#development--credits).
+The 1.12.1 tag contains the source for both DLLs and the first-party Python scripts. The recording bank and bundled recognition models are in the separate Full ZIP. See [installation](INSTALLATION.md) and [credits](../README.md#development--credits).
 
 ## Offline regression tests
 
@@ -14,6 +14,6 @@ Before release, run the full suite with `-GameDir` and check a live two-player s
 
 ## Support and update configuration
 
-The official prerelease already points at the hosted relay. To host a separate Discord forwarding service, follow [the maintainer setup](../tools/discord-reports/README.md). Run `node tests/Test-DiscordRelay.mjs` with Node 22 or later for its separate offline tests. The player needs neither Node nor Cloudflare credentials. Ship only the public endpoint file next to the plugin DLL. Keep the release version in `Plugin.Version` synchronized with the published tag, such as `overwatch-v1.12.1`.
+The official Full ZIP already points at the hosted relay. To host a separate Discord forwarding service, follow [the maintainer setup](../tools/discord-reports/README.md). Run `node tests/Test-DiscordRelay.mjs` with Node 22 or later for its separate offline tests. The player needs neither Node nor Cloudflare credentials. Ship only the public endpoint file next to the plugin DLL. Keep the release version in `Plugin.Version` synchronized with the published tag, such as `overwatch-v1.12.1`.
 
 Before release, open the native settings on a game-equipped PC and check the Support tab, the eight Advanced sections and the F1 warning. Test report submission with a dedicated test channel and a synthetic log. Verify that the update banner appears at the main menu when a newer stable release exists and stays out of missions.

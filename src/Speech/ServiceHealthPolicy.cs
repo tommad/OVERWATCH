@@ -22,8 +22,16 @@ namespace Overwatch.Speech {
  }
  internal static class RadioInputHealth {
   internal static volatile bool Busy;internal static volatile string Error;
+  static long _noticeUntil;
+  static volatile string _notice;
+  internal static string Recent=>DateTime.UtcNow.Ticks<Interlocked.Read(ref _noticeUntil)?_notice:null;
+  internal static void ClearNotice(){_notice=null;Error=null;}
+  internal static void Report(string message,bool error=true){
+   Error=error?message:null;_notice=message;
+   Interlocked.Exchange(ref _noticeUntil,DateTime.UtcNow.AddSeconds(6).Ticks);
+  }
   static long _lastDecoded;internal static DateTime LastDecoded=>new DateTime(Interlocked.Read(ref _lastDecoded),DateTimeKind.Utc);
-  internal static void Success(){Interlocked.Exchange(ref _lastDecoded,DateTime.UtcNow.Ticks);Error=null;}
-  internal static void ResetInput(){Interlocked.Exchange(ref _lastDecoded,0);Error=null;}
+  internal static void Success(){Interlocked.Exchange(ref _lastDecoded,DateTime.UtcNow.Ticks);ClearNotice();}
+  internal static void ResetInput(){Interlocked.Exchange(ref _lastDecoded,0);ClearNotice();}
  }
 }

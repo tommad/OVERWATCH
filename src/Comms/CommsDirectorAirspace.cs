@@ -37,7 +37,8 @@ namespace Overwatch.Comms {
     recordedVoice:VoicePoolPolicy.Prefix+RecordedRadioLibrary.Current.BindSelected(line));
   }
   bool SuitableApproachField(Snapshot world,AirbaseInfo field)=>!field.IsCarrier&&TowerControlWorld.Layout.Find(field.Name)?.Friendly==true&&
-   (world.Player.VerticalOperationsSupported?field.LandingPads!=null&&field.LandingPads.Length>0:field.Runways!=null&&field.Runways.Any(x=>x.Landing));
+   (world.Player.VerticalOperationsSupported&&field.LandingPads!=null&&field.LandingPads.Length>0||
+    world.Player.RunwayProceduresSupported&&field.Runways!=null&&field.Runways.Any(x=>x.Landing));
   bool ChooseApproachField(Snapshot world,string text,out AirbaseInfo home){
    home=default;
    // Prefer an explicitly named destination after the addressed controller, then preserve the active arrival.
@@ -56,7 +57,7 @@ namespace Overwatch.Comms {
    bool visual=intent.Kind==VoiceIntentKind.ReportFieldInSight;
    if(SpeechText.IndexOfWord(SpeechText.Normalize(text),"carrier")>=0||SpeechText.IndexOfWord(SpeechText.Normalize(text),"deck")>=0){LeaveApproachArrival();return false;}
    var current=TowerControlWorld.Current;
-   if(TryDeckPadBase(world,out var moving)&&moving.IsCarrier&&GPos.Distance2D(world.Player.Position,moving.Position)<6000){LeaveApproachArrival();return false;}
+   if(TowerDepartureContext.LocalCarrier(world,out _)){LeaveApproachArrival();return false;}
    if(current!=null&&!current.Approach){
     if(_approachContact&&ApproachDestination(world,out var other)&&other.InstanceId!=current.Site.Id){
      _output.ShowSubtitle(RadioRole.System,"Continue toward "+other.Name+". Approach will resume control outside "+TowerRadioNames.Spoken(current.Site.Name)+"'s local area.",6);return true;
@@ -79,7 +80,7 @@ namespace Overwatch.Comms {
     _approachDestination=home.InstanceId;_approachHandoffQueued=_approachHandoffFinished=false;_arrivalVisualUntil=float.NegativeInfinity;CancelTransmissions(RadioEventType.TowerFinal);_finalAnnounced=false;
    }
    _approachContact=true;_approachAnnounced=true;_homeAirbaseInstanceId=home.InstanceId;_homeAirbaseIsCarrier=false;
-   if(world.Player.RunwayProceduresSupported&&ProcedureStationAllowed(home)&&_towerProcedure.Begin(world.Player,home,true))home=ApplyTowerTraffic(world,home);
+   if(world.Player.RunwayProceduresSupported&&!DeckPadProcedureSession.UsePadForLandArrival(world.Player,home)&&ProcedureStationAllowed(home)&&_towerProcedure.Begin(world.Player,home,true))home=ApplyTowerTraffic(world,home);
    _towerPermit=null;
    string key=visual||_approachReplyStation==current.Key&&world.Time-_approachLastReply<40?"approach_sequence":"approach_inbound";
    if(AirspaceRecorded(key,current.Site.Name,key=="approach_inbound"?current.Key:null,current.Key,world,RadioEventType.TowerApproach)){
@@ -110,7 +111,7 @@ namespace Overwatch.Comms {
     _arrivalVisualUntil=float.NegativeInfinity;_approachContact=_approachHandoffQueued=_approachHandoffFinished=false;
     _approachDestination=0;_approachReplyStation=null;TowerControlWorld.Guidance=null;return;
    }
-   if(world.Player.RunwayProceduresSupported&&ProcedureStationAllowed(home)&&_towerProcedure.Begin(world.Player,home,true))home=ApplyTowerTraffic(world,home);
+   if(world.Player.RunwayProceduresSupported&&!DeckPadProcedureSession.UsePadForLandArrival(world.Player,home)&&ProcedureStationAllowed(home)&&_towerProcedure.Begin(world.Player,home,true))home=ApplyTowerTraffic(world,home);
    if(!_approachHandoffFinished)_towerPermit=null;
    UpdateApproachGuidance(world,home);var current=TowerControlWorld.Current;
    if(current==null||current.Approach||current.Site.Id!=home.InstanceId||!current.Operational||world.Time>_arrivalVisualUntil)

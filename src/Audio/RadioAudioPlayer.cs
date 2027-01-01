@@ -455,7 +455,13 @@ namespace Overwatch.Audio
         private void PlayClip(ReadyClip clip)
         {
             if(!GroundSpeechPlayback.IsValid(clip.GroundReceipt))return;
-            if(RadioNetPanel.Active&&RadioNetPolicy.For(clip.Role,clip.Type)==RadioNet.Tower&&!string.IsNullOrEmpty(clip.GroundReceipt?.SpeakerStation)&&!TowerControlWorld.CanHear(clip.GroundReceipt.SpeakerStation,clip.Type))return;
+            bool towerReply=RadioNetPanel.Active&&RadioNetPolicy.For(clip.Role,clip.Type)==RadioNet.Tower&&!string.IsNullOrEmpty(clip.GroundReceipt?.SpeakerStation);
+            if(towerReply&&!TowerControlWorld.CanHear(clip.GroundReceipt.SpeakerStation,clip.Type))
+            {
+                if(_config?.RadioInputDiagnostics.Value==true)
+                    _log?.LogInfo("Tower audio filtered: reply="+clip.GroundReceipt.SpeakerStation+"; receiver="+RadioNetPanel.TowerStation+"; type="+clip.Type);
+                return;
+            }
             if(StaleOwnGoAround(clip,RadioRuntime.RecognitionSnapshot)){_log?.LogInfo("Discarded own queued go-around after touchdown.");return;}
             if(clip.Role==RadioRole.Tower&&!TowerIncidentPlayback.IsIncident(clip.Type)&&NativeTowerIncidents.LocalOffline)return;
             if (clip.Audio == null || clip.Audio.Samples == null || clip.Audio.Samples.Length == 0 || _host == null)
@@ -488,6 +494,8 @@ namespace Overwatch.Audio
                 source.clip = audioClip;
                 if(clip.GroundReceipt?.SharedRadioId>0&&clip.GroundReceipt.SharedSeekSeconds>0)source.timeSamples=System.Math.Min(samples.Length-1,(int)(clip.GroundReceipt.SharedSeekSeconds*clip.Audio.SampleRate));
                 source.Play();
+                if(towerReply&&_config?.RadioInputDiagnostics.Value==true)
+                    _log?.LogInfo("Tower audio Play called: reply="+clip.GroundReceipt.SpeakerStation+"; receiver="+RadioNetPanel.TowerStation+"; type="+clip.Type);
                 if(!RadioRoles.IsPlayerRole(clip.Role))receiveToken=clip.GroundReceipt?.SharedSpeaker!=null?RadioNetPanel.BeginReceiving(RadioNetPolicy.For(clip.Role,clip.Type),clip.GroundReceipt.SharedSpeaker,Time.time,samples.Length/(float)clip.Audio.SampleRate):RadioNetPanel.Receiving(clip.Role,clip.Type,clip.Priority,samples.Length/(float)clip.Audio.SampleRate,clip.Text,clip.GroundReceipt?.SubjectId??0);
                 RadioNetPanel.SetReceiveLevel(receiveToken,ReceiveLevel(source));
             }

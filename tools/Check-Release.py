@@ -9,7 +9,7 @@ SUITES = {'game-build', 'settings-and-support', 'team-voice-and-ordering', 'reco
           'event-inbox', 'recognition-worker', 'recognition-launcher', 'installer',
           'release-gates', 'replacement-policies', 'fallback-contracts', 'runtime-grammar-wave-packet-hooks', 'command-routing',
           'assigned-cast', 'radio-bindings', 'tower-clearances', 'nvidia-addon', 'inverno-atc', 'controller-authority',
-          'splash-calls', 'datalink', 'tower-strikes', 'ground-roster', 'reported-radio-requests'}
+          'splash-calls', 'datalink', 'tower-strikes', 'ground-roster', 'reported-radio-requests', 'tower-routing', 'microphone-input'}
 LIVE_CASES = ('clean_install', 'upgrade_and_rollback', 'single_player_support_exchange',
               'tower_readback_and_retune', 'disable_and_reenable', 'death_and_respawn',
               'two_peer_host_authority', 'two_team_radio', 'late_join_and_reconnect',

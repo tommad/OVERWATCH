@@ -43,12 +43,13 @@ namespace Overwatch.Game
         public float AltitudeAglM;
         public bool GearDown;
         public bool Grounded;            // gear down + ~0 AGL (debounced by detectors, raw here)
+        public bool DeckContact,NonTaxiTransport;
         public float FuelFraction;       // 0..1
         public bool Ejected;
         public bool Destroyed;
         public bool VerticalOperationsSupported;
         public bool ConventionalVtolDepartureSupported;
-        public bool RunwayProceduresSupported; // fixed-wing native runway approach, not VTOL/deck recovery
+        public bool RunwayProceduresSupported; // conventional operations, including supported dual-mode aircraft
     }
 
     public struct ContactInfo
@@ -76,11 +77,14 @@ namespace Overwatch.Game
         public bool Takeoff,Landing,OperatingReversed;
         public bool TrafficKnown,TrafficConflict,PlayerOnRunway,PlayerOnFinal;
         public bool NativeAssigned,NativeLandingClearance,NativeDepartureReady;
+        public bool CenterlineFinal,NativeArrivalRegistered;
+        public string TrafficBlocker;
         public bool QueueRequired,QueueKnown,QueueLineUp,QueueTakeoff,QueueLand;
         public int QueuePosition,QueueAheadSlot;
     }
 
-    public struct LandingPadInfo { public int Index; public GPos Position; public float RadiusM; public bool TrafficKnown,Occupied,Available,Assigned,FirstInQueue; }
+    public struct LandingPadInfo { public int Index; public GPos Position; public float RadiusM; public bool TrafficKnown,Occupied,Available,Assigned,FirstInQueue;
+        public bool EmptyQueue,LocalArrivalAvailable,DeckLiftAvailable; }
 
     public struct AirbaseInfo
     {

@@ -56,7 +56,9 @@ namespace Overwatch.Comms {
    Overwatch.Audio.ProductionCast.Current.TowerStation=station;
    string callsign=_config.EffectivePlayerCallsign;var slots=VoiceSlots(callsign);slots["tower_station"]=station;
    var deliveryRunway=new TowerProcedureSession();
-   if(!home.IsCarrier&&world.Player.Grounded&&distance<Math.Max(2000,home.RadiusM+500)&&deliveryRunway.Begin(world.Player,home,false)&&deliveryRunway.TryRunway(home,out var runway)&&TowerRunwaySelection.DistanceFromSegment(world.Player.Position,runway.Start,runway.End)<2000)slots["runway"]=RadioText.RunwayReference(runway.Name);
+   if(!home.IsCarrier&&world.Player.Grounded&&
+      (!world.Player.VerticalOperationsSupported||!DeckPadProcedureSession.UsePadForLandDeparture(world.Player,home))&&
+      distance<Math.Max(2000,home.RadiusM+500)&&deliveryRunway.Begin(world.Player,home,false)&&deliveryRunway.TryRunway(home,out var runway)&&TowerRunwaySelection.DistanceFromSegment(world.Player.Position,runway.Start,runway.End)<2000)slots["runway"]=RadioText.RunwayReference(runway.Name);
    string text="Unassigned aircraft, "+TowerRadioNames.Spoken(station)+". Your callsign is "+callsign+". Contact Tower when ready for departure.";
    string voice=PrepareRecorded(RadioRole.Tower,RadioEventType.VoiceCommandResponse,"tower_player_delivery",slots,0,ref text);
    if(voice==null){_log.LogWarning("Clearance recording unavailable: station="+station+" callsign="+callsign+" runway="+(slots.TryGetValue("runway",out string attemptedRunway)?attemptedRunway:"unspecified"));_output.ShowSubtitle(RadioRole.System,"Your assigned callsign is "+callsign+". Tower recording unavailable.",7);return;}

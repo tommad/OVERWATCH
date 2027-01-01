@@ -2,7 +2,6 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using BepInEx.Logging;
-using BepInEx;
 using Overwatch.Audio;
 using Overwatch.Comms;
 using Overwatch.Game;
@@ -14,7 +13,7 @@ namespace Overwatch.Speech
     {
         sealed class Capture
         {
-            internal AudioClip Clip;internal string Device,Station;internal RadioNet Net;
+            internal RadioMicrophone Input;internal string Station;internal RadioNet Net;
             internal int Aircraft,Mission,Faction,Generation;internal float MissionTime,Started;internal uint Selected;
             internal bool Recognize;
             internal bool Matches(Snapshot world)=>world!=null&&world.InMission&&world.Player.Valid&&!world.Player.Destroyed&&!world.Player.Ejected&&world.Player.AircraftInstanceId==Aircraft&&world.MissionInstanceId==Mission&&world.LocalFactionInstanceId==Faction;
@@ -28,7 +27,9 @@ namespace Overwatch.Speech
         volatile bool disposed;
         int generation,running,workGeneration;
         RadioNet workNet;
-        bool lastHeld,warned;
+        bool lastHeld,inactiveHeld;
+        string lastWarning;
+        float nextWarning;
         GUIStyle indicator;
         public bool IsPushToTalkHeld{get;private set;}
         public RadioNet TransmitNet=>capture?.Net??ptt.Net;
@@ -42,7 +43,19 @@ namespace Overwatch.Speech
         {
             var world=RadioRuntime.RecognitionSnapshot;
             bool usable=!disposed&&settings?.Enabled.Value==true&&Application.isFocused&&!RadioSettingsMenu.IsOpen&&(ControllerAvailable(world)||MultiplayerRadio.PlayerVoiceEnabled);
-            if(!usable){if(capture!=null)StopCapture(false);IsPushToTalkHeld=lastHeld=false;ptt.Reset();return;}
+            if(!usable)
+            {
+                if(capture!=null)StopCapture(false);
+                IsPushToTalkHeld=lastHeld=false;ptt.Reset();
+                bool attempted=!disposed&&settings?.Enabled.Value==true&&Application.isFocused&&!RadioSettingsMenu.IsOpen&&
+                    world?.InMission==true&&world.Player.Valid&&!world.Player.Destroyed&&!world.Player.Ejected&&
+                    DirectRadio.Held(settings,settings.VoicePushToTalkKey);
+                if(attempted&&!inactiveHeld)RadioInputHealth.Report(settings.VoiceCommandsEnabled.Value?
+                    "Check multiplayer radio synchronization.":"Voice commands are off. Check Voice & controls.",false);
+                inactiveHeld=attempted;
+                return;
+            }
+            inactiveHeld=false;
             bool pressed=ptt.Update(DirectRadio.Held(settings,settings.VoicePushToTalkKey),DirectRadio.Held(settings,settings.VoiceAirPushToTalkKey),RadioNetPanel.Selected);
             IsPushToTalkHeld=pressed;
             try
@@ -51,13 +64,22 @@ namespace Overwatch.Speech
                 {
                     if(!capture.Matches(world))StopCapture(false);
                     else if(!pressed||Time.unscaledTime-capture.Started>=Limit)StopCapture(true);
-                    else MpVoiceCapture.Pump(capture.Clip,Microphone.GetPosition(capture.Device));
+                    else
+                    {
+                        var input=capture.Input;
+                        MpVoiceCapture.Pump(input.Clip,input.Poll());
+                        input.Meter(Time.unscaledTime);
+                    }
                 }
-                else if(pressed&&!lastHeld&&(!Running||MultiplayerRadio.PlayerVoiceEnabled))Begin(world);
+                else if(pressed&&!lastHeld)
+                {
+                    if(Running&&!MultiplayerRadio.PlayerVoiceEnabled)Warn("Previous call processing. Release PTT and try again.");
+                    else Begin(world);
+                }
             }
-            catch(Exception failure)
+            catch(Exception)
             {
-                StopCapture(false);Warn("Microphone unavailable: "+failure.GetType().Name);
+                StopCapture(false);Warn(RadioMicrophone.ReadFailed);
             }
             lastHeld=pressed;
         }
@@ -65,14 +87,16 @@ namespace Overwatch.Speech
         {
             if(world==null||!world.InMission||!world.Player.Valid||world.Player.Destroyed||world.Player.Ejected)return;
             if(PlayerRadioIdentity.Waiting&&!MultiplayerRadio.PlayerVoiceEnabled)return;
-            string preferred=settings.VoiceMicrophoneDevice.Value?.Trim();
-            if(Microphone.devices==null||Microphone.devices.Length==0){Warn("No microphone is available.");return;}
-            var next=new Capture{Device=string.IsNullOrEmpty(preferred)?null:preferred,Aircraft=world.Player.AircraftInstanceId,Mission=world.MissionInstanceId,Faction=world.LocalFactionInstanceId,Generation=generation,Started=Time.unscaledTime,MissionTime=world.Time,Selected=world.HasSelectedTarget?world.SelectedTarget.Id:0,Net=ptt.Net};
+            var next=new Capture{Aircraft=world.Player.AircraftInstanceId,Mission=world.MissionInstanceId,Faction=world.LocalFactionInstanceId,Generation=generation,Started=Time.unscaledTime,MissionTime=world.Time,Selected=world.HasSelectedTarget?world.SelectedTarget.Id:0,Net=ptt.Net};
             next.Station=next.Net==RadioNet.Tower?RadioNetPanel.TowerStation:settings.AwacsCallsign.Value;
             next.Recognize=ControllerAvailable(world)&&!Running&&!PlayerRadioIdentity.Waiting&&!ptt.AirOverride&&next.Net!=RadioNet.Air;
+            if(!RadioMicrophone.Open(settings.VoiceMicrophoneDevice.Value,(int)Math.Ceiling(Limit),out next.Input,out string reason))
+            {
+                Warn(reason);
+                return;
+            }
             capture=next;
-            next.Clip=Microphone.Start(next.Device,false,(int)Math.Ceiling(Limit)+1,16000);
-            if(next.Clip==null){StopCapture(false);Warn("The microphone could not start.");return;}
+            RadioInputHealth.ClearNotice();
             MpVoiceCapture.Begin(next.Net);
         }
         void StopCapture(bool submit)
@@ -82,38 +106,38 @@ namespace Overwatch.Speech
             float[] audio=null;int rate=16000,channels=1;
             try
             {
-                if(owned.Clip!=null&&submit)
+                if(!submit)return;
+                var input=owned.Input;
+                rate=input.Clip.frequency;channels=input.Clip.channels;
+                MpVoiceCapture.Pump(input.Clip,input.Poll(),true);
+                if(!owned.Recognize)
                 {
-                    rate=owned.Clip.frequency;channels=Math.Max(1,owned.Clip.channels);
-                    int position=Microphone.GetPosition(owned.Device);
-                    if(position<=0)position=Math.Min(owned.Clip.samples,(int)Math.Round((Time.unscaledTime-owned.Started)*rate));
-                    position=Math.Max(0,Math.Min(position,owned.Clip.samples));
-                    MpVoiceCapture.Pump(owned.Clip,position,true);
-                    if(owned.Recognize&&position>=.35f*rate){audio=new float[checked(position*channels)];if(!owned.Clip.GetData(audio,0))audio=null;}
+                    if(owned.Net==RadioNet.Air)RadioInputHealth.Report("Air-to-Air is players only. Use Command for a radio check.",false);
+                    else if(!settings.VoiceCommandsEnabled.Value)RadioInputHealth.Report("Voice commands are off. Check Voice & controls.",false);
+                    else if(PlayerRadioIdentity.Waiting)RadioInputHealth.Report("Waiting for radio synchronization.",false);
+                    else if(Running)RadioInputHealth.Report("Previous call processing. Try again after release.",false);
+                    else RadioInputHealth.Report("Voice chat only. Check multiplayer radio settings.",false);
+                    return;
                 }
+                string issue=input.Read(Time.unscaledTime-owned.Started,out audio);
+                if(issue!=null){Warn(issue);return;}
             }
-            catch(Exception failure){log?.LogWarning("Capture ended without recognition: "+failure.GetType().Name);}
+            catch(Exception){Warn(RadioMicrophone.ReadFailed);return;}
             finally
             {
-                MpVoiceCapture.End();
-                try{Microphone.End(owned.Device);}catch(Exception){}
-                if(owned.Clip!=null)UnityEngine.Object.Destroy(owned.Clip);
+                try{MpVoiceCapture.End();}finally{owned.Input.Dispose();}
             }
-            if(audio==null||!Audible(audio)||owned.Generation!=generation||disposed)return;
+            if(owned.Generation!=generation||disposed)return;
+            if(recognizer==null || recognizer.RecognitionState!=RadioServiceState.Ready)
+            {
+                var state=recognizer?.RecognitionState??RadioServiceState.Offline;
+                Warn("Audio detected. Recognition "+ServiceHealthPolicy.Label(state)+". Wait for READY.");
+                return;
+            }
             string vocabulary=SpeechRecognitionVocabulary.BuildWithPriority(settings.EffectivePlayerCallsign,settings.AwacsCallsign.Value,RadioRuntime.RecognitionSnapshot,id=>FriendlyTacticalRegistry.Current.UnitCallsign(id),RadioSpeechContext.Targets(RadioRuntime.RecognitionSnapshot),owned.Net==RadioNet.Tower?RadioNetPanel.TowerDisplay:null);
             if(Interlocked.CompareExchange(ref running,1,0)!=0)return;
-            workGeneration=owned.Generation;workNet=owned.Net;RadioInputHealth.Busy=true;RadioInputHealth.Error=null;
+            workGeneration=owned.Generation;workNet=owned.Net;RadioInputHealth.Busy=true;RadioInputHealth.ClearNotice();
             Task.Run(()=>Recognize(owned,audio,rate,channels,vocabulary));
-        }
-        static bool Audible(float[] audio)
-        {
-            double power=0;float peak=0;
-            foreach(float sample in audio)
-            {
-                if(float.IsNaN(sample)||float.IsInfinity(sample))continue;
-                power+=(double)sample*sample;peak=Math.Max(peak,Math.Abs(sample));
-            }
-            return peak>=.006f||Math.Sqrt(power/Math.Max(1,audio.Length))>=.0008;
         }
         void Recognize(Capture context,float[] audio,int rate,int channels,string vocabulary)
         {
@@ -123,7 +147,12 @@ namespace Overwatch.Speech
                 string words=recognizer.Transcribe(WaveCodec.Encode(audio,rate,channels),vocabulary);
                 lock(publication)
                 {
-                    if(disposed||context.Generation!=generation||!SpeechTranscriptFilter.HasWords(words))return;
+                    if(disposed||context.Generation!=generation)return;
+                    if(!SpeechTranscriptFilter.HasWords(words))
+                    {
+                        RadioInputHealth.Report("Audio detected. No words recognized. Try a longer call.");
+                        return;
+                    }
                     var fact=new RadioEvent();fact.Type=RadioEventType.PlayerVoiceCommand;fact.Text=words.Trim();
                     fact.PlayerAircraftInstanceId=context.Aircraft;fact.SourceMissionInstanceId=context.Mission;fact.SourceFactionInstanceId=context.Faction;
                     fact.SourceCapturedAt=context.MissionTime;fact.SourceSelectedContact=context.Selected;fact.SourceRadioNet=context.Net;fact.SourceStation=context.Station;
@@ -132,7 +161,7 @@ namespace Overwatch.Speech
             }
             catch(Exception failure)
             {
-                lock(publication)if(!disposed&&context.Generation==generation)RadioInputHealth.Error="Recognition failed. Check the speech service.";
+                lock(publication)if(!disposed&&context.Generation==generation)RadioInputHealth.Report("Audio detected. Recognition failed. Check the speech service.");
                 log?.LogWarning("Recognition request failed: "+failure.GetType().Name);
             }
             finally
@@ -148,16 +177,28 @@ namespace Overwatch.Speech
             // A canceled native inference retains its physical slot until its worker returns.
         }
         internal void Shutdown(){disposed=true;Suspend();}
-        void Warn(string text){if(!warned){warned=true;log?.LogWarning(text);}}
+        void Warn(string text)
+        {
+            RadioInputHealth.Report(text);
+            if(text==lastWarning&&Time.unscaledTime<nextWarning)return;
+            lastWarning=text;nextWarning=Time.unscaledTime+10;
+            log?.LogWarning("Radio input: "+text);
+        }
         public void DrawGui()
         {
             if(disposed||settings?.Enabled.Value!=true)return;
-            string text=capture!=null?"VOICE TRANSMITTING":CurrentWork?"VOICE PROCESSING":PlayerRadioIdentity.Waiting&&!MultiplayerRadio.PlayerVoiceEnabled?"RADIO SYNCHRONIZING":null;
+            string text=CurrentWork?"VOICE PROCESSING":PlayerRadioIdentity.Waiting&&!MultiplayerRadio.PlayerVoiceEnabled?"RADIO SYNCHRONIZING":RadioInputHealth.Recent;
+            if(capture!=null)
+            {
+                var input=capture.Input;
+                text=input.Position==0?"PTT HELD · MIC STARTING":input.Heard?"VOICE TRANSMITTING · AUDIO DETECTED":"PTT HELD · MIC QUIET";
+                if(capture.Net==RadioNet.Air)text+=" · AIR-TO-AIR ONLY";
+            }
             if(text==null)return;
             if(indicator==null)indicator=new GUIStyle(GUI.skin.label){fontSize=13,alignment=TextAnchor.MiddleCenter};
             indicator.normal.textColor=capture!=null?new Color(1,.45f,.35f,.95f):Color.white;
             var extent=indicator.CalcSize(new GUIContent(text));
-            var box=new Rect(Screen.width-extent.x-48,Screen.height-62,extent.x+24,26);
+            var box=new Rect(Screen.width-extent.x-48,Screen.height-(settings.SidecarStatusDisplay.Value?180:62),extent.x+24,26);
             GUI.Box(box,GUIContent.none);GUI.Label(box,text,indicator);
         }
     }

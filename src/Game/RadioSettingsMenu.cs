@@ -70,6 +70,7 @@ namespace Overwatch.Game {
         }
         void OnDisable(){StopCapture();if(_counted){RadioSettingsMenu.OpenPages=Math.Max(0,RadioSettingsMenu.OpenPages-1);_counted=false;}}
         void Build(){
+            StopMicCheck();
             if(_root!=null){_root.gameObject.SetActive(false);Object.Destroy(_root.gameObject);}
             _root=Rect("Contents",transform);Stretch(_root);Image(_root,Panel);
             if (!_standaloneTutorial)
@@ -344,9 +345,23 @@ namespace Overwatch.Game {
             }else if(item.Entry.Description.AcceptableValues is BepInEx.Configuration.AcceptableValueList<string> choices){
                 var options=choices.AcceptableValues;var button=Button(control,item.Draft.ToString(),null);Stretch(button.transform as RectTransform);var text=button.GetComponentInChildren<TMP_Text>();button.onClick.AddListener(()=>{int index=Array.IndexOf(options,(string)item.Draft);item.Draft=options[(index+1)%options.Length];text.text=item.Draft.ToString();});
             }else if(item.Entry==Plugin.Cfg.VoiceMicrophoneDevice){
-                var options=new List<string>{"Default"};foreach(string device in Microphone.devices)if(!options.Contains(device))options.Add(device);
-                string selected=string.IsNullOrWhiteSpace((string)item.Draft)?"Default":(string)item.Draft;if(!options.Contains(selected))options.Add(selected);
-                var button=Button(control,selected,null);Stretch(button.transform as RectTransform);var text=button.GetComponentInChildren<TMP_Text>();button.onClick.AddListener(()=>{selected=options[(options.IndexOf(selected)+1)%options.Count];item.Draft=selected=="Default"?"":selected;text.text=selected;});
+                var button=Button(control,"",null);Stretch(button.transform as RectTransform);
+                var text=button.GetComponentInChildren<TMP_Text>();
+                text.richText=false;
+                string selected=(string)item.Draft??"";
+                text.text=selected.Length==0?"Default":selected;
+                button.onClick.AddListener(()=>
+                {
+                    StopCapture();
+                    var options=new List<string>{""};
+                    foreach(string device in Speech.RadioMicrophone.Devices())
+                        if(!string.IsNullOrWhiteSpace(device)&&!options.Contains(device))options.Add(device);
+                    selected=options[(options.IndexOf(selected)+1)%options.Count];
+                    item.Draft=selected;
+                    text.text=selected.Length==0?"Default":selected;
+                    testResult.text=TestPrompt;
+                });
+                BuildMicCheck(item);
             }
         }
         static string Format(RadioSetting x)=>x.Percent?Mathf.RoundToInt((float)x.Draft*100)+"%":((float)x.Draft).ToString("0.###")+(x.Entry.Definition.Key=="ChancePerMissionPercent"?"%":"");
@@ -394,6 +409,7 @@ namespace Overwatch.Game {
 
         void StopCapture()
         {
+            StopMicCheck();
             ClosePicker();
             if (_capture != null && _captureLabel != null) _captureLabel.text = _capture.Draft.ToString();
             _capture = null;
@@ -436,6 +452,7 @@ namespace Overwatch.Game {
         }
         void Update()
         {
+            TickMicCheck();
             if (!_standaloneTutorial) RefreshSupport();
             if (_syncRetry != null) _syncRetry.interactable = Comms.MultiplayerRadio.CanRetrySynchronization;
             if (_capture == null) return;

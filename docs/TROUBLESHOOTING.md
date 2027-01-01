@@ -32,11 +32,11 @@ Read the **exact phase/message** and note free space on **both C: and the game/d
 - “Cannot create a file when that file already exists” needs its operation/path from logs; it is not automatically evidence of a bad download. Keep that message and the surrounding log.
 - Do not delete your data bank, saved controls or the entire BepInEx folder as the first repair.
 
-The [installation guide](INSTALLATION.md) explains the correct ZIP and folder layout. For manual installation, use **OVERWATCH-1.12-NO-0.35-Full.zip**. The archive creates the plugin folder when extracted into the game folder.
+The [installation guide](INSTALLATION.md) explains the correct ZIP and folder layout. For manual installation, use **OVERWATCH-1.12.1-NO-0.35-Full.zip**. The archive creates the plugin folder when extracted into the game folder.
 
 ## Recognition not ready, wrong input or bad transcripts
 
-1. Choose the microphone in **Voice & controls** and select **Apply**. Check Windows' recording device too.
+1. Open **Settings → OVERWATCH → Voice & controls**, choose the input and click **Test microphone**. Speak for five seconds without holding PTT. The test checks local audio, then discards it. Select **Apply** to keep the device. If there are no samples, check the Windows input meter and microphone access for desktop apps.
 2. Wait for recognition **READY**.
 3. Use selected-channel PTT for Overwatch/Tower. Dedicated Air-to-Air PTT intentionally does not run AI recognition.
 4. Say a short call: **“Overwatch, [your callsign], radio check.”**
@@ -49,6 +49,12 @@ Repeated “say again” can mean a misheard phrase, the wrong callsign or stati
 The recognition service turns your microphone audio into text. The bundled recordings can still play if recognition is unavailable.
 
 Check recognition status and the startup error before opening another copy of the service. If a runtime failed to launch, report the file/dependency error. Do not download random model packages into the live plugin folder.
+
+## Throttle buttons or double presses
+
+Under **Voice & controls**, select **Any device**, click a radio action and select **Game**. Hold the button, click its **HELD** row and select **Apply**. If the controller is missing at the main menu, try again in a solo flight. Avoid buttons already assigned to flight actions. For identical devices or POV hats, try **DirectInput**.
+
+**Repeat delay** filters repeated menu commands. Start with 200 ms and increase it if a single press still skips options. Zero disables filtering. PTT responds immediately.
 
 ## Missing HUD or prompts
 

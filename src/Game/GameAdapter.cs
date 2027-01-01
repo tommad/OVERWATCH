@@ -175,10 +175,9 @@ namespace Overwatch.Game
             result.Velocity=aircraft.rb==null?Vector3.zero:aircraft.rb.velocity;result.SpeedMs=aircraft.speed;result.HeadingDeg=HeadingOf(aircraft.transform);
             result.GearDown=aircraft.gearDeployed;result.FuelFraction=SafeFuelLevel(aircraft);
             result.Destroyed=aircraft.disabled||aircraft.unitState==global::Unit.UnitState.Destroyed;result.Ejected=aircraft.HasEjected();
-            result.Grounded=aircraft.IsLanded()||HasWeightOnWheels(aircraft)||(result.GearDown&&result.AltitudeAglM<2&&result.SpeedMs<45);
-            result.VerticalOperationsSupported=parameters!=null&&parameters.verticalLanding;
-            result.RunwayProceduresSupported=parameters!=null&&!parameters.verticalLanding;
-            result.ConventionalVtolDepartureSupported=result.VerticalOperationsSupported&&TowerDepartureModePolicy.SupportsBoth(aircraft.definition?.jsonKey);
+            result.DeckContact=aircraft.IsLanded()||HasWeightOnWheels(aircraft);
+            result.Grounded=result.DeckContact||(result.GearDown&&result.AltitudeAglM<2&&result.SpeedMs<45);
+            if(parameters!=null)TowerDepartureModePolicy.SetCapabilities(ref result,parameters.verticalLanding,aircraft.definition?.jsonKey);
             return result;
         }
 
@@ -209,7 +208,7 @@ namespace Overwatch.Game
                     bool native=assigned&&assignment.Runway==strip;
                     if(strip.Start==null||strip.End==null||!native&&RunwayDirectionField==null)continue;
                     bool reverse=native?assignment.Reverse:(bool)RunwayDirectionField.GetValue(strip);
-                    strips.Add(DescribeRunway(strip,index,reverse,native,landing,ready,player));
+                    strips.Add(DescribeRunway(strip,index,reverse,native,landing,ready,player,pilot));
                 }
             var pads=new System.Collections.Generic.List<LandingPadInfo>();
             if(field.verticalLandingPoints!=null)
@@ -220,7 +219,17 @@ namespace Overwatch.Game
                     try
                     {
                         var queue=point.GetLandingQueue();pad.Assigned=queue?.Contains(player)==true;
+                        pad.EmptyQueue=queue!=null&&queue.Count==0;
                         pad.FirstInQueue=queue!=null&&queue.Count>0&&queue.Peek()==player;pad.Occupied=point.IsOccupied(player);pad.Available=point.IsAvailable();pad.TrafficKnown=global::UnitRegistry.allUnits!=null;
+                        // Only a single-player controller can pick an unclaimed pad by itself.
+                        // Never insert an aircraft into a native AI queue or promise a slot to a peer.
+                        if(global::GameManager.gameState==global::GameState.SinglePlayer&&pilot.VerticalOperationsSupported&&
+                           pad.EmptyQueue&&pad.TrafficKnown&&pad.Available&&!pad.Occupied){
+                            pad.LocalArrivalAvailable=!pilot.Grounded;
+                            if(field.AttachedAirbase&&pilot.Grounded&&pilot.DeckContact&&pilot.NonTaxiTransport&&
+                               GPos.Distance2D(pilot.Position,pad.Position)<=DeckPadProcedureSession.LiftRadiusM)
+                                pad.DeckLiftAvailable=!_trafficAircraft.Any(a=>GPos.Distance(PositionOf(a),pilot.Position)<25);
+                        }
                     }
                     catch(Exception){pad.TrafficKnown=false;}
                     pads.Add(pad);
@@ -251,7 +260,7 @@ namespace Overwatch.Game
             return false;
         }
 
-        RunwayInfo DescribeRunway(global::Airbase.Runway strip,int index,bool reverse,bool assigned,bool landing,bool ready,global::Aircraft player)
+        RunwayInfo DescribeRunway(global::Airbase.Runway strip,int index,bool reverse,bool assigned,bool landing,bool ready,global::Aircraft player,PlayerState pilot)
         {
             var result=new RunwayInfo();var direction=strip.GetDirection(reverse);
             result.Index=index;result.Name=strip.GetName(reverse);result.OperatingReversed=reverse;
@@ -263,7 +272,10 @@ namespace Overwatch.Game
             try
             {
                 result.PlayerOnRunway=strip.AircraftOnRunway(player);
-                result.PlayerOnFinal=strip.AircraftOnApproach(player,5556,true)&&Vector3.Dot(player.transform.forward,direction)>.866f;
+                result.CenterlineFinal=TowerRunwaySelection.OnCenterlineFinal(pilot,result);
+                result.PlayerOnFinal=result.CenterlineFinal||
+                    strip.AircraftOnApproach(player,5556,true)&&Vector3.Dot(player.transform.forward,direction)>.866f;
+                result.NativeArrivalRegistered=!pilot.Grounded&&strip.GetLandingList()?.Contains(player)==true;
                 result.TrafficConflict=strip.OtherAircraftUsingRunway(player)||CrossingLandingActive(strip)||_trafficAircraft.Any(traffic=>strip.AircraftOnRunway(traffic));
                 result.TrafficKnown=global::UnitRegistry.allUnits!=null;
             }

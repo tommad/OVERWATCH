@@ -1,6 +1,6 @@
 # Bug reports and contributions
 
-Start with the [player manual](docs/README.md), [troubleshooting](docs/TROUBLESHOOTING.md) and [release status](docs/RELEASE-STATUS.md). The stable release is **1.12**. This revision is **1.12.1 RC 2**. Use the source from the release tag when checking a shipped build.
+Start with the [player manual](docs/README.md), [troubleshooting](docs/TROUBLESHOOTING.md) and [release status](docs/RELEASE-STATUS.md). The stable release is **1.12.1**. Use the source from the release tag when checking a shipped build.
 
 ## Report a bug
 

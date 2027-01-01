@@ -12,7 +12,7 @@ namespace Overwatch.Audio {
    if(_style==null)_style=new GUIStyle(GUI.skin.label){fontSize=13,alignment=TextAnchor.MiddleLeft,clipping=TextClipping.Clip};
    var recognition=!cfg.VoiceCommandsEnabled.Value?RadioServiceState.Disabled:sidecar.RecognitionState;
    if(recognition!=_last){_last=recognition;_since=now;}
-   if(now>=_micNext){_micNext=now+2;try{var devices=Microphone.devices;_micPresent=devices!=null&&devices.Length>0;string selected=cfg.VoiceMicrophoneDevice.Value;string stamp=selected+"|"+string.Join(";",devices??new string[0]);if(stamp!=_inputStamp){RadioInputHealth.ResetInput();_inputStamp=stamp;}if(!string.IsNullOrEmpty(selected)){_micPresent=Array.Exists(devices??new string[0],x=>x==selected);_mic=_micPresent?"Selected input detected":"Selected input missing";}else _mic=_micPresent?"Default input detected":"No input device detected";}catch{_micPresent=false;_mic="Input device check failed";}}
+   if(now>=_micNext){_micNext=now+2;try{var devices=Microphone.devices;_micPresent=devices!=null&&devices.Length>0;string selected=cfg.VoiceMicrophoneDevice.Value;string stamp=selected+"|"+string.Join(";",devices??new string[0]);if(stamp!=_inputStamp){if(_inputStamp!=null)RadioInputHealth.ResetInput();_inputStamp=stamp;}if(!string.IsNullOrEmpty(selected)){_micPresent=Array.Exists(devices??new string[0],x=>x==selected);_mic=_micPresent?"Selected input detected":"Selected input missing";}else _mic=_micPresent?"Default input detected":"No input device detected";}catch{_micPresent=false;_mic="Input device check failed";}}
    float width=Mathf.Min(470,Screen.width-20),height=138;var rect=new Rect(Screen.width-width-10,Screen.height-height-10,width,height);
    Color saved=GUI.color;GUI.color=new Color(.65f,1f,.75f,.96f);GUI.Box(rect,GUIContent.none);GUI.color=saved;
    float y=rect.y+4;Row(rect.x,y,width,"OVERWATCH  |  RADIO SERVICES",RadioServiceState.Ready);y+=21;
@@ -26,7 +26,7 @@ namespace Overwatch.Audio {
    Row(rect.x,y,width,"Microphone: "+mic,!input?RadioServiceState.Disabled:!string.IsNullOrEmpty(RadioInputHealth.Error)||!_micPresent?RadioServiceState.Failed:RadioInputHealth.Busy?RadioServiceState.Loading:RadioInputHealth.LastDecoded.Ticks>0?RadioServiceState.Ready:RadioServiceState.Loading);y+=19;
    bool panel=cfg.RadioNetsEnabled.Value&&cfg.RadioNetDisplay.Value;
    Row(rect.x,y,width,"Radio panel: "+(panel?"ENABLED (cockpit)":"DISABLED - see OVERWATCH settings"),panel?RadioServiceState.Ready:RadioServiceState.Disabled);y+=19;
-   string detail=recognition==RadioServiceState.Failed||recognition==RadioServiceState.Offline?sidecar.FailureReason:recognition==RadioServiceState.Loading||recognition==RadioServiceState.Warming?"First recognition load can take 1-2 minutes.":"Use PTT to verify microphone input.";
+   string detail=recognition==RadioServiceState.Failed||recognition==RadioServiceState.Offline?sidecar.FailureReason:recognition==RadioServiceState.Loading||recognition==RadioServiceState.Warming?"First recognition load can take 1-2 minutes.":"Try Test microphone in Voice & controls.";
    Row(rect.x,y,width,detail,RadioServiceState.Disabled);
   }
   void Row(float x,float y,float width,string text,RadioServiceState state){_style.normal.textColor=Tone(state);GUI.Label(new Rect(x+8,y,width-16,18),Clip(text),_style);}

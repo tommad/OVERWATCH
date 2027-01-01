@@ -12,6 +12,24 @@ namespace Overwatch.Comms {
         internal static bool SupportsBoth(string definitionKey) =>
             definitionKey == "VTOLTrainer1" || definitionKey == "EW1" || definitionKey == "SmallFighter1";
 
+        // Aircraft packs can use their own JSON key. The game also supplies a
+        // display name. Only add the named hybrid, never every vertical airframe.
+        static bool Fenrir(string name) => !string.IsNullOrEmpty(name) &&
+            (name.IndexOf("Fenrir",StringComparison.OrdinalIgnoreCase)>=0 ||
+             name.IndexOf("XFA-33",StringComparison.OrdinalIgnoreCase)>=0 ||
+             name.IndexOf("XFA 33",StringComparison.OrdinalIgnoreCase)>=0 ||
+             name.IndexOf("XFA33",StringComparison.OrdinalIgnoreCase)>=0);
+
+        internal static void SetCapabilities(ref PlayerState player, bool vertical, string key) {
+            player.VerticalOperationsSupported = vertical;
+            player.NonTaxiTransport = vertical && (key=="QuadVTOL1" ||
+                (player.AircraftName??"").IndexOf("Tarantula",StringComparison.OrdinalIgnoreCase)>=0 ||
+                (player.AircraftName??"").IndexOf("VL-49",StringComparison.OrdinalIgnoreCase)>=0);
+            player.ConventionalVtolDepartureSupported = vertical &&
+                (SupportsBoth(key) || Fenrir(key) || Fenrir(player.AircraftName));
+            player.RunwayProceduresSupported = !vertical || player.ConventionalVtolDepartureSupported;
+        }
+
         internal static bool CanOffer(PlayerState player, AirbaseInfo field) =>
             player.Valid && player.Grounded && !player.Destroyed && !player.Ejected &&
             player.VerticalOperationsSupported && player.ConventionalVtolDepartureSupported &&

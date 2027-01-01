@@ -147,6 +147,25 @@ namespace Overwatch.Comms {
    check(Ask(8,12).LineUp,"line-up resumes when crossing clears");
    NativeTowerTraffic.Tick(21,id=>true);
    check(strip.takeoffQueue.Count==0,"stale player ticket expires");
+   lead.wheel=false;
+   TowerTrafficAdvice Inbound(float at)=>NativeTowerTraffic.Query(8,new TowerTrafficRequest{Aircraft=8,Field="Maris",Arrival=true},at);
+   cross.landing.Add(lead);
+   var permit=Inbound(22);
+   check(permit.Land&&permit.Position==1&&strip.landing.Contains(lead)&&cross.landing.Contains(lead),
+    "own crossing ticket never blocks or deletes the native registration");
+   cross.landing.Add(apron);
+   var conflict=Inbound(23);
+   check(!conflict.Land&&conflict.Conflict&&conflict.Blocker=="crossing queue","other aircraft crossing ticket blocks arrival");
+   cross.landing.Clear();cross.takeoffQueue.Enqueue(apron);
+   check(Inbound(24).Conflict,"other aircraft crossing departure still blocks");
+   cross.takeoffQueue.Clear();cross.occupant=apron;
+   check(Inbound(25).Blocker=="crossing occupied","occupied intersection identified");
+   cross.occupant=null;strip.occupant=apron;
+   check(Inbound(26).Blocker=="runway occupied","occupied landing runway identified");
+   strip.occupant=null;
+   check(Inbound(27).Land,"arrival recovers after conflicting traffic leaves");
+   NativeTowerTraffic.Release(8);lead.wheel=true;
+   check(strip.landing.Count==0,"plugin-owned landing ticket released");
   }
  }
  public static class ClearanceTests {
@@ -193,7 +212,99 @@ namespace Overwatch.Comms {
    p.Ejected=true;
    Check(d.Next(p,h)==null,name+" ejected pilot receives no grant");
   }
+  static void ReportedApproach(){
+   var p=Pilot(true);
+   var h=Field();
+   var r=Strip(0);
+   r.Name="Runway 30";r.HeadingDeg=300;
+   r.End=new GPos(-866,0,500);
+   p.Position=new GPos(2598,165,-1500);p.HeadingDeg=300;
+   Check(TowerRunwaySelection.OnCenterlineFinal(p,r),"Maris Runway 30 genuine final");
+   p.HeadingDeg=120;
+   Check(!TowerRunwaySelection.OnCenterlineFinal(p,r),"wrong direction is not a final");
+   p.HeadingDeg=300;p.Position.y=2200;
+   Check(!TowerRunwaySelection.OnCenterlineFinal(p,r),"high overflight does not qualify");
+   p.Position.y=165;p.Position.z=-500;
+   Check(!TowerRunwaySelection.OnCenterlineFinal(p,r),"offset track does not qualify");
+   p.Position=r.End;
+   Check(!TowerRunwaySelection.OnCenterlineFinal(p,r),"past threshold does not qualify");
+   p.Position=new GPos(2598,165,-1500);
+   r.QueueKnown=r.QueueRequired=r.QueueLand=true;r.QueuePosition=1;
+   p.GearDown=false;
+   Check(!TowerProcedureSession.CanLand(p,r),"report 3 queue grant with gear up is not a clearance");
+   p.GearDown=true;r.TrafficConflict=true;r.QueueLand=false;
+   Check(!TowerProcedureSession.CanLand(p,r),"report 3 traffic blocks clearance even after gear down");
+   r.CenterlineFinal=r.PlayerOnFinal=true;r.NativeArrivalRegistered=true;
+   Check(!TowerProcedureSession.CanLand(p,r),"alignment alone never defeats traffic");
+   r.TrafficConflict=false;r.QueueLand=true;
+   Check(TowerProcedureSession.CanLand(p,r),"fresh first-place host grant plus registered human final without HUD");
+   r.NativeAssigned=true;
+   Check(!TowerProcedureSession.CanLand(p,r),"explicit unapproved native runway does not clear");
+   r.NativeAssigned=false;r.NativeArrivalRegistered=false;
+   Check(!TowerProcedureSession.CanLand(p,r),"unregistered arrival does not clear");
+   r.NativeArrivalRegistered=true;r.QueueKnown=false;
+   Check(!TowerProcedureSession.CanLand(p,r),"stale host response does not clear");
+   r.QueueKnown=true;r.QueuePosition=2;
+   Check(!TowerProcedureSession.CanLand(p,r),"second place does not clear");
+   r.QueuePosition=1;r.PlayerOnRunway=true;
+   Check(!TowerProcedureSession.CanLand(p,r),"flying over the strip does not enable fallback");
+   r.PlayerOnRunway=false;r.QueueLand=false;
+   var t=new TowerProcedureSession();
+   h.Runways[0]=r;h.Runways[0].CenterlineFinal=false;h.Runways[0].PlayerOnFinal=false;
+   h.Runways[1].Landing=false;
+   Check(t.Begin(p,h,true)&&t.RunwayIndex==0,"provisional approach runway selected");
+   h.Runways[1]=Strip(1);h.Runways[1].CenterlineFinal=h.Runways[1].PlayerOnFinal=true;
+   Check(t.Refresh(p,h)&&t.RunwayIndex==1&&t.Next(p,h)!=TowerProcedureAction.LandClear,"real final replaces provisional strip without inheriting clearance");
+   t.Commit(TowerProcedureAction.LandClear);h.Runways[0]=r;h.Runways[1].CenterlineFinal=false;
+   Check(!t.Refresh(p,h)&&t.RunwayIndex==1,"issued landing clearance stays tied to its runway");
+  }
+  static void ReportedDeck(){
+   var h=Field();h.IsCarrier=true;
+   var p=Pilot(true);p.VerticalOperationsSupported=true;p.Position=new GPos(1000,90,0);
+   var a=new LandingPadInfo{Index=4,RadiusM=20,TrafficKnown=true,Available=true,EmptyQueue=true};
+   var b=a;b.Index=5;b.Position=new GPos(-60,0,0);
+   h.LandingPads=new[]{a,b};
+   var d=new DeckPadProcedureSession();
+   Check(d.Request(p,h,true,true)=="continue","no local pad reservation in multiplayer");
+   h.LandingPads[0].LocalArrivalAvailable=h.LandingPads[1].LocalArrivalAvailable=true;
+   p.Position.x=2600;
+   Check(d.Request(p,h,true,true)=="continue","no distant deck clearance");
+   p.Position.x=1000;p.GearDown=false;
+   Check(d.Request(p,h,true,true)=="continue"&&d.WaitReason=="gear up","Vortex gear check");
+   p.GearDown=true;
+   Check(d.Request(p,h,true,true)=="land"&&d.LocalPad&&d.SurfaceIndex==4,"Vortex can recover on an empty solo pad");
+   d.Commit("land");p.Position.x=-90;
+   Check(d.Request(p,h,true,true)=="land"&&d.SurfaceIndex==4,"selected moving pad remains fixed");
+   h.LandingPads[0].Occupied=true;
+   Check(d.Next(p,h)=="waveoff","new occupancy revokes local recovery");
+   d.Reset();h.LandingPads[1].EmptyQueue=false;
+   Check(d.Request(p,h,true,true)=="continue","occupied and queued pads cannot be claimed");
+   h.LandingPads[1].Assigned=true;
+   Check(d.Request(p,h,true,true)=="continue","native pad assignment still requires first place");
+   h.LandingPads[1].FirstInQueue=true;
+   Check(d.Request(p,h,true,true)=="land"&&!d.LocalPad,"native priority restored");
+   d.Reset();p=Pilot(false);p.VerticalOperationsSupported=p.DeckContact=p.NonTaxiTransport=true;
+   p.RunwayProceduresSupported=false;p.Position=new GPos(31,3,0);h.LandingPads=new[]{a};
+   Check(d.Request(p,h,false,false)=="hold","no spot departure without single-player deck check");
+   h.LandingPads[0].DeckLiftAvailable=true;
+   Check(d.Request(p,h,false,false)=="depart"&&d.SpotLift,"Tarantula can lift from clear spawn 31 m from pad");
+   p.NonTaxiTransport=false;
+   Check(d.Request(p,h,false,false)=="hold","spot exception does not affect other VTOLs");
+   p.NonTaxiTransport=true;p.DeckContact=false;
+   Check(d.Request(p,h,false,false)=="hold","hover alone is not deck contact");
+   p.DeckContact=true;h.IsCarrier=false;
+   Check(d.Request(p,h,false,false)=="hold","no spot exception on land");
+   h.IsCarrier=true;p.Position.x=41;
+   Check(d.Request(p,h,false,false)=="hold","outside 40 m stays on hold");
+   p.Position.x=31;h.LandingPads[0].EmptyQueue=false;
+   Check(d.Request(p,h,false,false)=="hold","Tarantula must respect the native queue");
+   h.LandingPads[0].EmptyQueue=true;h.LandingPads[0].TrafficKnown=false;
+   Check(d.Request(p,h,false,false)=="hold","unknown traffic blocks lift");
+   h.LandingPads[0].TrafficKnown=true;h.LandingPads[0].Occupied=true;
+   Check(d.Request(p,h,false,false)=="hold","occupied pad blocks lift");
+  }
   public static void Run(){
+   ReportedApproach();ReportedDeck();
    Reassign(false);Reassign(true);
    var t=new TowerProcedureSession();var p=Pilot(false);var h=Field();t.Begin(p,h,false);
    h.Runways[1].PlayerOnRunway=true;p.Position=h.Runways[1].Start;

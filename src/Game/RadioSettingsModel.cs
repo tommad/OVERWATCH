@@ -31,6 +31,7 @@ namespace Overwatch.Game {
             Add("Audio","Monitor Air-to-Air",c.RadioAirMonitor);
             Add("Audio","Monitor Tower",c.RadioTowerMonitor);
             Add("Voice & controls","Voice commands",c.VoiceCommandsEnabled);
+            Add("Voice & controls","Microphone",c.VoiceMicrophoneDevice,"Use Default for your Windows default recording device.");
             Add("Voice & controls","Digital radio menu",c.QuickRadioEnabled);
             Add("Voice & controls","Repeat delay (ms)",c.RadioRepeatDelayMs,"First press is immediate. Filters repeats per command. Set to 0 to disable. PTT is unaffected.",0,500);
             Add("Voice & controls","Open radio menu",c.QuickRadioOpen,binding:true);
@@ -40,7 +41,6 @@ namespace Overwatch.Game {
             Add("Voice & controls","Menu down",c.QuickRadioDown,binding:true);
             Add("Voice & controls","Menu confirm",c.QuickRadioConfirm,binding:true);
             Add("Voice & controls","Menu cancel",c.QuickRadioCancel,binding:true);
-            Add("Voice & controls","Microphone",c.VoiceMicrophoneDevice,"Use Default for your Windows default recording device.");
             Add("Voice & controls","Selected-channel push-to-talk",c.VoicePushToTalkKey,"Hold to transmit on your selected channel.",binding:true);
             Add("Voice & controls","Air-to-Air push-to-talk",c.VoiceAirPushToTalkKey,"Hold to transmit directly on Air-to-Air.",binding:true);
             Add("Voice & controls","Channel up",c.RadioChannelNext,binding:true);
@@ -71,7 +71,7 @@ namespace Overwatch.Game {
             Add("HUD","Friendly HUD callsigns",c.FriendlyAircraftCallsigns,"Show assigned callsigns for selected friendly aircraft, ground units and ships.");
             Add("HUD","Friendly map callsigns",c.FriendlyFormationLabels);
             Add("HUD","Relay coverage on hover",c.RadioRelayMapCoverage);
-            Add("Gameplay","Shared approach and tower areas",c.TowerAirspaceEnabled,"Approach manages arrivals outside local tower zones; both use the Tower channel.");
+            Add("Gameplay","Shared approach and tower areas",c.TowerAirspaceEnabled,"Approach and local controllers share the Tower channel. Cyan rings show 6 km around friendly carriers. The active ring brightens.");
             Add("Gameplay","Aircraft chatter",c.BattlefieldChatter);
             Add("Gameplay","Reduced radio congestion",c.ReducedRadioCongestion,"Fewer routine reports and casual conversations. Help requests, emergencies, weapons calls and replies to you retain normal handling.");
             Add("Gameplay","Ground help requests",c.GroundSupportRequests);

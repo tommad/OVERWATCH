@@ -14,7 +14,7 @@ namespace Overwatch.Comms {
   internal GPos Position;
   internal float Radius;
   internal bool Friendly,Operational;
-  internal float LocalRadius=>Math.Max(4500,Math.Min(8000,Radius+3000));
+  internal float LocalRadius=>TowerDepartureContext.LandRangeM(Radius);
  }
  internal sealed class TowerAirspaceArea {
   internal TowerAirspaceSite Site;
@@ -113,6 +113,13 @@ namespace Overwatch.Comms {
    if(world==null||!world.InMission||!world.Player.Valid||world.Player.Destroyed||world.Player.Ejected||!TowerAirspacePolicy.Valid(world.Player.Position)){Reset();return;}
    if(!_begun||_mission!=world.MissionInstanceId||_faction!=world.LocalFactionInstanceId||_aircraft!=world.Player.AircraftInstanceId||world.Time<ChangedAt){Reset();_begun=true;_mission=world.MissionInstanceId;_faction=world.LocalFactionInstanceId;_aircraft=world.Player.AircraftInstanceId;}
    var next=layout.At(world.Player.Position);var current=Current==null?null:layout.ByKey(Current.Key);
+   // Use the local field for a grounded aircraft at overlapping friendly sites.
+   // Never turn a hostile or disabled tower into a working controller.
+   if(next!=null&&world.Player.Grounded&&TowerDepartureContext.GroundStation(world,out var home)&&
+      !home.IsCarrier&&next.Site.Id!=home.InstanceId){
+    var local=layout.ByKey(home.Name);
+    if(local!=null&&local.Site.Id==home.InstanceId)next=local;
+   }
    if(current!=null&&next!=null&&current.Key!=next.Key&&!world.Player.Grounded){
     float currentDistance=GPos.Distance2D(current.Site.Position,world.Player.Position);
     if(!current.Approach&&next.Approach&&next.Site.Name==current.Site.Parent&&currentDistance<current.Site.LocalRadius+TowerAirspacePolicy.LocalExitBuffer)next=current;

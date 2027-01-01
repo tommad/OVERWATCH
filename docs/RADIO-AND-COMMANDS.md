@@ -129,6 +129,14 @@ Replace **Falcon one-one** and the example crew with your real identities.
 
 Named assists require a real available requester. Resupply requires a current requesting ship; saying it does not create a supply task for any arbitrary vessel. Pictures/vectors require game information the controller can actually use.
 
+### Overlapping towers and carriers
+
+On the ground, contact the controller for the field or deck you occupy. In flight, check the local station when coverage areas overlap. Friendly carrier rings move with the ship and cover 6 km. The nearer local controller can change as you fly.
+
+For a runway landing, follow the handoff, report the field in sight, lower the gear and establish final on the assigned runway. A request or an instruction to continue is not permission to land.
+
+In solo play, Carrier Control can offer a free pad if none has been assigned. Approach within 2 km and 450 m of deck height with gear down. For vertical departure from a clear deck, a confirmed deck position within 40 m of a free pad can qualify. Traffic and queues still apply. Wait for clearance.
+
 ### Tower / Approach examples — Tower
 
 | Intent | Example |

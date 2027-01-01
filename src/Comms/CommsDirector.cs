@@ -1517,6 +1517,14 @@ private void PublishTransmission(PendingTransmission item)
 
         private bool TryGetHomeBase(Snapshot snapshot,out AirbaseInfo home,out float distanceM)
         {
+            // Respawning at a new field must supersede the prior sortie's home
+            // before the first callsign request, even if that base still exists.
+            if(TowerDepartureContext.GroundStation(snapshot,out home))
+            {
+                distanceM=GPos.Distance2D(home.Position,snapshot.Player.Position);
+                _homeAirbaseInstanceId=home.InstanceId;_homeAirbaseIsCarrier=home.IsCarrier;
+                return true;
+            }
             var eligible=snapshot.FriendlyAirbases.Where(b=>TowerVoiceStation.Supports(b)).OrderByDescending(b=>b.InstanceId==_homeAirbaseInstanceId).ThenBy(b=>GPos.Distance2D(b.Position,snapshot.Player.Position)).ThenBy(b=>b.InstanceId).Take(1).ToArray();
             home=eligible.Length>0?eligible[0]:default;
             distanceM=eligible.Length>0?GPos.Distance2D(home.Position,snapshot.Player.Position):float.PositiveInfinity;

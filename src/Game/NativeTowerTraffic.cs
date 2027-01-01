@@ -94,16 +94,23 @@ namespace Overwatch.Game {
    int at=ordered.IndexOf(aircraft);answer.Position=at+1;
    if(at>0)answer.AheadSlot=PlayerCallsignRoster.SlotFor(MultiplayerRadio.CallsignForPlayer(ordered[at-1].Player));
    var protectedRunways=crossing.Concat(new Airbase.Runway[]{runway}).Where(x=>x!=null).Distinct().ToArray();
+   bool Other(Aircraft a)=>a!=aircraft&&Alive(a);
    bool blocked=false;
-   if(!request.Arrival&&!ownOnRunway&&runway.GetLandingList().Any(a=>Alive(a)&&a!=aircraft))blocked=true;
+   if(!request.Arrival&&!ownOnRunway&&runway.GetLandingList().Any(Other)){
+    blocked=true;answer.Blocker="inbound traffic";
+   }
    foreach(var strip in protectedRunways){
     foreach(var unit in UnitRegistry.allUnits){if(!(unit is Aircraft other)||other==aircraft||!Alive(other))continue;
-     if(strip.AircraftOnRunway(other)){blocked=true;break;}
+     if(strip.AircraftOnRunway(other)){answer.Blocker=strip==runway?"runway occupied":"crossing occupied";blocked=true;break;}
      // An arrival queued behind this one is not itself runway occupancy.
-     if(!request.Arrival&&other.gearDeployed&&strip.AircraftOnApproach(other,8000,true)){blocked=true;break;}
+     if(!request.Arrival&&other.gearDeployed&&strip.AircraftOnApproach(other,8000,true)){answer.Blocker="other traffic on final";blocked=true;break;}
     }
     if(blocked)break;
-    if(strip!=runway&&(strip.GetLandingList().Any(Alive)||Takeoff(strip)?.Any(Alive)==true)){blocked=true;break;}
+    // The aircraft can have a native ticket on a crossing strip too.
+    // Keep that ticket intact and still respect every other aircraft.
+    if(strip!=runway&&(strip.GetLandingList().Any(Other)||Takeoff(strip)?.Any(Other)==true)){
+     answer.Blocker="crossing queue";blocked=true;break;
+    }
    }
    answer.Known=true;answer.Conflict=blocked;
    if(answer.Position!=1||blocked){
@@ -114,7 +121,7 @@ namespace Overwatch.Game {
    // Native approach queues and physical occupancy still protect traffic.
    bool inRange=request.Arrival?distance<8000:entry.NearDeparture;
    if(!inRange){Reservations.Release(owner);return answer;}
-   if(!Reservations.Reserve(owner,Key(runway),protectedRunways.Select(Key),now)){answer.Conflict=true;return answer;}
+   if(!Reservations.Reserve(owner,Key(runway),protectedRunways.Select(Key),now)){answer.Blocker="intersecting reservation";answer.Conflict=true;return answer;}
    // An aircraft requesting clearance from its parking spot is a tower ticket,
    // not yet a native runway occupant. Register only the first aircraft near
    // the strip; early apron requests must not block native AI arrivals.

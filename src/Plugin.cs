@@ -40,8 +40,8 @@ namespace Overwatch
 
         public const string Version = "1.12.1";
 
-        internal const string ReleaseSuffix = "-rc.2";
-        internal const string DisplayVersion = "1.12.1 RC 2";
+        internal const string ReleaseSuffix = "";
+        internal const string DisplayVersion = Version;
 
 
 

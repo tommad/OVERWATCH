@@ -18,6 +18,7 @@ function Get-VerificationInputs {
 }
 $inputsBefore=Get-VerificationInputs
 $suites=@(
+    @{Name='microphone-input';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-VoiceInput.ps1")}
     @{Name='settings-and-support';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-Support.ps1")}
     @{Name='tower-clearances';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-Clearances.ps1")}
     @{Name='assigned-cast';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-AssignedCast.ps1")}
@@ -46,6 +47,7 @@ if(!$SkipGame){
         @{Name='command-routing';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-Routing.ps1",'-GameDir',$GameDir)}
         @{Name='ground-roster';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-GroundRoster.ps1",'-GameDir',$GameDir)}
         @{Name='reported-radio-requests';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-ReportedRadioRequests.ps1",'-GameDir',$GameDir)}
+        @{Name='tower-routing';Program=$pwsh;Args=@('-NoProfile','-File',"$PSScriptRoot/Test-TowerRouting.ps1",'-GameDir',$GameDir)}
     )
 }
 $results=foreach($suite in $suites){
